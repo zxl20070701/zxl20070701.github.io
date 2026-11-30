@@ -1,3 +1,207 @@
 [dialog-view='type-practice'] {
-   
+    left: max(16px, calc(50vw - 450px));
+    top: max(16px, calc(50vh - 300px));
+    width: min(900px, calc(100vw - 32px));
+    height: min(550px, calc(100vh - 32px));
+
+    .content.typing-practice.pinyin-practice {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        height: calc(100% - 50px);
+        padding: 16px 30px 18px;
+        background-color: #fafafa;
+        color: #222;
+
+        .practice-view {
+            width: 100%;
+            min-height: 0;
+            flex: 1;
+
+            &[active='no'] {
+                display: none;
+            }
+        }
+
+        .guide {
+            margin: 0 0 10px;
+            color: #0b71c1;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .prompt {
+            box-sizing: border-box;
+            width: 100%;
+            max-height: 275px;
+            min-height: 150px;
+            margin: 0 0 12px;
+            padding: 12px 16px;
+            overflow: auto;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background: #fff;
+            color: #666;
+            font-family: 'Songti SC', 'SimSun', serif;
+            font-size: 21px;
+            line-height: 1.85;
+            text-align: left;
+
+            .practice-row {
+                box-sizing: border-box;
+                width: 100%;
+                margin: 0 0 4px;
+                padding: 7px 8px;
+                border-radius: 5px;
+                letter-spacing: 0.06em;
+                white-space: normal;
+            }
+
+            .character {
+                border-radius: 3px;
+
+                &.typed {
+                    color: #25845c;
+                }
+
+                &.current {
+                    color: #222;
+                    background: #ffe49a;
+                }
+
+                &.wrong {
+                    color: #b42318;
+                    background: #ffe3df;
+                }
+            }
+        }
+
+        .entry {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 70px;
+            padding: 12px 14px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            outline: none;
+            background: #fff;
+            color: #222;
+            font-family: inherit;
+            font-size: 15px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 140ms ease, box-shadow 140ms ease;
+
+            &:focus {
+                border-color: #0b71c1;
+                box-shadow: 0 0 0 2px rgba(11, 113, 193, 0.15);
+            }
+
+            &::placeholder {
+                color: #888;
+            }
+        }
+
+        .endinfo {
+            display: none;
+            min-height: 220px;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            color: #25845c;
+            font-size: 24px;
+            font-weight: 700;
+
+            &[active='yes'] {
+                display: flex;
+            }
+
+            button {
+                padding: 5px 10px;
+                margin-left: 12px;
+                border: 0;
+                border-radius: 20px;
+                background: #f44336;
+                color: #fff;
+                font: inherit;
+                font-size: 14px;
+                cursor: pointer;
+            }
+        }
+
+        .info {
+            width: 700px;
+            max-width: 100%;
+            margin: 12px auto 0;
+            border-radius: 5px;
+            background-color: #e5e5e5;
+            box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+            line-height: 35px;
+
+            & > span {
+                display: inline-block;
+                width: 120px;
+                font-size: 14px;
+                white-space: nowrap;
+
+                & > i {
+                    padding: 0 5px;
+                    color: #ff5722;
+                    font-size: 12px;
+                    font-style: normal;
+                    font-weight: 800;
+                }
+            }
+        }
+    }
+
+    @media (max-width: 960px) {
+        left: 16px;
+        top: 16px;
+        width: calc(100vw - 32px);
+        height: calc(100vh - 32px);
+
+        .content.typing-practice.pinyin-practice {
+            padding: 14px 18px;
+
+            .prompt {
+                min-height: 130px;
+                font-size: 19px;
+            }
+        }
+    }
+
+    @media (max-width: 560px) {
+        .content.typing-practice.pinyin-practice {
+            padding: 12px;
+
+            .guide {
+                font-size: 20px;
+            }
+
+            .prompt {
+                max-height: 36vh;
+                min-height: 110px;
+                padding: 8px;
+                font-size: 17px;
+
+                .practice-row {
+                    letter-spacing: 0;
+                }
+            }
+
+            .info {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 4px;
+                margin-top: 10px;
+
+                & > span {
+                    width: auto;
+                    padding: 4px 8px;
+                }
+            }
+        }
+    }
 }

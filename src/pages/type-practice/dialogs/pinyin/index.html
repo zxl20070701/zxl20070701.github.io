@@ -1,4 +1,4 @@
-<header ui-dragdrop:desktop>
+<header class="pinyin-dialog-header" ui-dragdrop:desktop>
     <h2>
         拼音打字
     </h2>
@@ -6,7 +6,21 @@
         <button class="close" ui-on:click.stop="$closeDialog">关闭</button>
     </div>
 </header>
-<div class="content"
-    style="font-size: 24px;color: #5f5f5f;padding-top: 100px;font-family: cursive;font-weight: 800;">
-    温馨提示：时间问题，推迟开发，敬请期待~
+<div class="content typing-practice pinyin-practice">
+    <div class="practice-view" ui-bind:active="flag=='end'?'no':'yes'">
+        <div ref="guide" class="guide"></div>
+        <div ref="prompt" class="prompt"></div>
+        <textarea ref="entry" class="entry" rows="3" spellcheck="false" autocomplete="off"
+            placeholder="点击这里，使用中文输入法输入文章"></textarea>
+    </div>
+    <div class="endinfo" ui-bind:active="flag=='end'?'yes':'no'">
+        🎉 练习完成！
+        <button ui-on:click="reopen">再来一次</button>
+    </div>
+    <div class="info">
+        <span>时间<i ui-bind="time"></i></span>
+        <span>速度<i ui-bind="speed"></i></span>
+        <span>进度<i ui-bind="process"></i></span>
+        <span>正确率<i ui-bind="rate"></i></span>
+    </div>
 </div>
