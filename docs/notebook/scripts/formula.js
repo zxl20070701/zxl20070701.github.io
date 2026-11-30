@@ -8,7 +8,7 @@ var drawBracket = function (painter, type, position, x, y, size) {
             painter.moveTo(x + 10, y);
             painter.quadraticCurveTo(x, y + size * 0.5, x + 10, y + size);
             painter.stroke();
-        } else if (position = 'right') {
+        } else if (position == 'right') {
             painter.beginPath();
             painter.moveTo(x, y);
             painter.quadraticCurveTo(x + 10, y + size * 0.5, x, y + size);
@@ -25,7 +25,7 @@ var drawBracket = function (painter, type, position, x, y, size) {
             painter.lineTo(x + 10, y + size);
             painter.stroke();
 
-        } else if (position = 'right') {
+        } else if (position == 'right') {
             painter.beginPath();
             painter.lineTo(x, y);
             painter.lineTo(x + 5, y);
@@ -47,7 +47,7 @@ var drawBracket = function (painter, type, position, x, y, size) {
             painter.lineTo(x + 5, y + size - 3);
             painter.lineTo(x + 10, y + size);
             painter.stroke();
-        } else if (position = 'right') {
+        } else if (position == 'right') {
             painter.beginPath();
             painter.lineTo(x, y);
             painter.lineTo(x + 5, y + 3);
