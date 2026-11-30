@@ -67,13 +67,13 @@ export default function (obj) {
 
             // 刷新视图
             updateView: function () {
-                var i;
+                var i, context = painter.painter;
 
                 painter.clearRect(0, 0, 500, 500);
 
                 // 先绘制格子
                 painter.config({
-                    strokeStyle: "white"
+                    strokeStyle: "#e7eee2"
                 });
                 for (i = 0; i < 25; i++) {
                     painter
@@ -86,15 +86,98 @@ export default function (obj) {
 
                 }
 
-                //  然后绘制小格子
+                // 蛇身使用圆角分段，头部根据前进方向绘制眼睛
                 for (i = 0; i < this.blocks.length; i++) {
-                    painter.config({
-                        fillStyle: i == 0 ? "#aaaaaa" : "white"
-                    }).fillRect(this.blocks[i][0] * 20, this.blocks[i][1] * 20, 20, 20);
+                    var x = this.blocks[i][0] * 20 + 2;
+                    var y = this.blocks[i][1] * 20 + 2;
+                    var size = 16;
+
+                    context.beginPath();
+                    context.moveTo(x + 6, y);
+                    context.lineTo(x + size - 6, y);
+                    context.quadraticCurveTo(x + size, y, x + size, y + 6);
+                    context.lineTo(x + size, y + size - 6);
+                    context.quadraticCurveTo(x + size, y + size, x + size - 6, y + size);
+                    context.lineTo(x + 6, y + size);
+                    context.quadraticCurveTo(x, y + size, x, y + size - 6);
+                    context.lineTo(x, y + 6);
+                    context.quadraticCurveTo(x, y, x + 6, y);
+                    context.closePath();
+
+                    var bodyGradient = context.createLinearGradient(x, y, x + size, y + size);
+                    if (i === 0) {
+                        bodyGradient.addColorStop(0, "#69c98d");
+                        bodyGradient.addColorStop(1, "#269565");
+                    } else {
+                        var shade = Math.max(0, 1 - i / Math.max(this.blocks.length, 12));
+                        bodyGradient.addColorStop(0, "rgba(136, 219, 157, " + (0.72 + shade * 0.28) + ")");
+                        bodyGradient.addColorStop(1, "rgba(65, 174, 113, " + (0.72 + shade * 0.28) + ")");
+                    }
+                    context.fillStyle = bodyGradient;
+                    context.shadowColor = "rgba(31, 112, 71, 0.16)";
+                    context.shadowBlur = 3;
+                    context.fill();
+                    context.shadowBlur = 0;
+
+                    if (i === 0) {
+                        var direction = this.mulpD && this.mulpD.length ? this.mulpD : [0, -1];
+                        var centerX = x + size / 2 + direction[0] * 2;
+                        var centerY = y + size / 2 + direction[1] * 2;
+                        var perpendicularX = -direction[1] * 4;
+                        var perpendicularY = direction[0] * 4;
+
+                        [[-1, 1], [1, -1]].forEach(function (side) {
+                            var eyeX = centerX + perpendicularX * side[0];
+                            var eyeY = centerY + perpendicularY * side[0];
+                            context.beginPath();
+                            context.arc(eyeX, eyeY, 2.5, 0, Math.PI * 2);
+                            context.fillStyle = "#fff";
+                            context.fill();
+                            context.beginPath();
+                            context.arc(eyeX + direction[0], eyeY + direction[1], 1.2, 0, Math.PI * 2);
+                            context.fillStyle = "#174d3b";
+                            context.fill();
+                        });
+                    }
                 }
 
-                // 最后绘制食物
-                painter.config('fillStyle', 'red').fillRect(this.foodBlock[0] * 20, this.foodBlock[1] * 20, 20, 20);
+                // 食物绘制成带叶子的苹果
+                if (this.foodBlock.length) {
+                    var foodX = this.foodBlock[0] * 20 + 10;
+                    var foodY = this.foodBlock[1] * 20 + 10;
+
+                    context.save();
+                    context.shadowColor = "rgba(190, 67, 58, 0.22)";
+                    context.shadowBlur = 5;
+                    context.beginPath();
+                    context.moveTo(foodX, foodY - 5);
+                    context.bezierCurveTo(foodX - 2, foodY - 9, foodX - 9, foodY - 5, foodX - 8, foodY + 1);
+                    context.bezierCurveTo(foodX - 7, foodY + 9, foodX - 2, foodY + 10, foodX, foodY + 7);
+                    context.bezierCurveTo(foodX + 3, foodY + 10, foodX + 8, foodY + 8, foodX + 8, foodY + 1);
+                    context.bezierCurveTo(foodX + 9, foodY - 5, foodX + 2, foodY - 9, foodX, foodY - 5);
+                    var foodGradient = context.createRadialGradient(foodX - 3, foodY - 3, 1, foodX, foodY, 10);
+                    foodGradient.addColorStop(0, "#ff9b83");
+                    foodGradient.addColorStop(1, "#e94e55");
+                    context.fillStyle = foodGradient;
+                    context.fill();
+                    context.shadowBlur = 0;
+
+                    context.beginPath();
+                    context.moveTo(foodX, foodY - 5);
+                    context.quadraticCurveTo(foodX + 1, foodY - 9, foodX + 3, foodY - 10);
+                    context.strokeStyle = "#79563c";
+                    context.lineWidth = 1.5;
+                    context.lineCap = "round";
+                    context.stroke();
+
+                    context.beginPath();
+                    context.moveTo(foodX + 1, foodY - 8);
+                    context.bezierCurveTo(foodX + 5, foodY - 12, foodX + 9, foodY - 8, foodX + 6, foodY - 6);
+                    context.bezierCurveTo(foodX + 4, foodY - 5, foodX + 2, foodY - 6, foodX + 1, foodY - 8);
+                    context.fillStyle = "#57ae70";
+                    context.fill();
+                    context.restore();
+                }
 
             },
 
