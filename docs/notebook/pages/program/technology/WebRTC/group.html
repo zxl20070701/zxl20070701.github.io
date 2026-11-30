@@ -1,0 +1,132 @@
+<header>
+    多人会议与媒体服务器
+</header>
+<h2>
+    为什么需要媒体拓扑
+</h2>
+<p>
+    一对一通话通常只需要一个 RTCPeerConnection。多人会议中，如果每个参与者都向其他所有人直接发送音视频，上传带宽、编码和解码开销会迅速增长，因此需要选择合适的媒体拓扑。
+</p>
+<h2>
+    Mesh 全网状连接
+</h2>
+<pre>
+A ── B
+│ ╲  │
+│  ╲ │
+D ── C
+</pre>
+<ul>
+    <li>每两个人之间建立连接，架构简单，服务端媒体成本较低。</li>
+    <li>参与者需要向每个对端发送一路或多路媒体，上传带宽随人数快速增长。</li>
+    <li>适合人数很少的场景，不适合大型会议。</li>
+</ul>
+<h2>
+    SFU 选择性转发单元
+</h2>
+<p>
+    SFU 接收参与者发布的媒体，再按订阅关系转发给其他参与者，通常不对每路媒体进行完整解码和混流。
+</p>
+<pre>
+发布者 A ──上行──&gt; SFU ──┬──&gt; 订阅者 B
+发布者 B ──上行──&gt;  SFU ├──&gt; 订阅者 C
+发布者 C ──上行──&gt;  SFU └──&gt; 订阅者 D
+</pre>
+<ul>
+    <li>每个参与者通常只向 SFU 上传自己的媒体，降低上行压力。</li>
+    <li>服务端转发多份下行流，仍需要大量带宽，但计算开销相对可控。</li>
+    <li>支持按需订阅、 dominant speaker、simulcast 和 SVC。</li>
+    <li>是现代多人互动会议常用架构。</li>
+</ul>
+<h2>
+    MCU 多点控制单元
+</h2>
+<p>
+    MCU 在服务端解码、混合音频或合成视频，再向参与者发送较少的合成流。
+</p>
+<ul>
+    <li>客户端下行流数量少，兼容传统会议和固定布局输出。</li>
+    <li>服务端转码、混音和合屏计算成本高。</li>
+    <li>客户端难以自由调整其他参与者的独立流和布局。</li>
+    <li>也常用于生成统一录制文件或向直播系统输出一路合成流。</li>
+</ul>
+<h2>
+    Simulcast 与 SVC
+</h2>
+<h3>
+    Simulcast
+</h3>
+<p>
+    发布者同时发送同一视频的多个分辨率和码率版本，SFU 根据订阅者窗口大小和网络状况选择一层转发。
+</p>
+<pre tag="javascript">
+const sender = peerConnection.addTrack(videoTrack, localStream);
+const parameters = sender.getParameters();
+
+parameters.encodings = [
+  { rid: 'high', maxBitrate: 1_500_000 },
+  { rid: 'medium', scaleResolutionDownBy: 2, maxBitrate: 500_000 },
+  { rid: 'low', scaleResolutionDownBy: 4, maxBitrate: 150_000 }
+];
+
+await sender.setParameters(parameters);
+</pre>
+<p>
+    Simulcast 会增加发布者编码和上传开销，rid 及协商行为也需要媒体服务器和浏览器共同支持。
+</p>
+<h3>
+    SVC
+</h3>
+<p>
+    Scalable Video Coding 在一路编码流中组织多个时间、空间或质量层，接收端可以选择适合层。它可以减少多路独立编码，但依赖编解码器、浏览器和 SFU 支持。
+</p>
+<h2>
+    带宽自适应
+</h2>
+<ul>
+    <li>WebRTC 根据丢包、往返时间、接收反馈和拥塞控制估计可用带宽。</li>
+    <li>应用可以订阅更少视频、降低分辨率、关闭非关键参与者视频或优先保留音频。</li>
+    <li>网络抖动时不能只根据单个 RTCPeerConnection.connectionState 判断体验，应结合 getStats。</li>
+    <li>布局变化时可以动态调整订阅层，例如缩略图使用低码率，主画面使用高码率。</li>
+</ul>
+<h2>
+    媒体服务器选型
+</h2>
+<p>
+    常见开源或自建方案包括 Janus、mediasoup、Jitsi、LiveKit、Galene、ion-sfu 等。它们定位不同：有的偏 SFU 库，有的提供完整房间、客户端 SDK 和会议系统。
+</p>
+<p>
+    选型时应评估：</p>
+<ul>
+    <li>客户端 SDK、浏览器和移动端兼容性。</li>
+    <li>房间、认证、订阅和集群能力。</li>
+    <li>Simulcast、SVC、录制、直播和 SIP 接入。</li>
+    <li>运维复杂度、监控、扩缩容和社区维护。</li>
+    <li>数据驻留、隐私、审计和许可证要求。</li>
+</ul>
+<h2>
+    录制
+</h2>
+<ul>
+    <li><span class="important">客户端录制</span>：MediaRecorder 录制本地或组合流，实现简单，但受页面生命周期和设备性能影响。</li>
+    <li><span class="important">SFU 转发录制</span>：服务端记录独立媒体流，便于后期布局，但需要同步、转封装和可靠存储。</li>
+    <li><span class="important">MCU 合成录制</span>：直接生成统一布局文件，服务端计算成本较高。</li>
+</ul>
+<p>
+    录制前必须完成业务授权和隐私告知。录制文件、密钥和访问权限应与会议数据采用一致的安全策略。
+</p>
+<h2>
+    直播与大规模分发
+</h2>
+<p>
+    WebRTC 适合低延迟互动，但不一定是海量单向观看的最经济方案。大型直播常把互动媒体接入媒体服务器，再转交 HLS、LL-HLS、DASH、CDN 或其他分发系统。互动参与者与观众可以使用不同传输链路。
+</p>
+<h2>
+    集群与容灾
+</h2>
+<ul>
+    <li>同一场会议的媒体转发通常需要明确的节点调度策略。</li>
+    <li>信令集群与媒体集群分别扩容，不能只看 HTTP QPS。</li>
+    <li>监控节点带宽、端口、包速率、CPU、丢包和每房间参与者数。</li>
+    <li>节点故障时通过重连、重新加入房间和重新发布媒体恢复，而不是假设连接可无损迁移。</li>
+</ul>

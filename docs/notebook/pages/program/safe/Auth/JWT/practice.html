@@ -1,0 +1,204 @@
+<header>
+    JWT 工程实践：存放、生命周期与漏洞
+</header>
+<p>
+    验签只是第一步。令牌放在哪里、过期后怎么续、被盗或权限变更后怎么撤销、哪些写法会直接让签名形同虚设，决定了 JWT 在真实系统里是否真的安全。本篇接着令牌本身的安全边界往下讲。
+</p>
+<h2>
+    token 放哪里
+</h2>
+<table>
+    <thead>
+        <tr>
+            <th>位置</th>
+            <th>XSS 风险</th>
+            <th>CSRF 风险</th>
+            <th>说明</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>内存变量（JS closure）</td>
+            <td>有（脚本可读）</td>
+            <td>无（不会自动携带）</td>
+            <td>最推荐放 access token，刷新页面即丢失，配合 refresh 机制</td>
+        </tr>
+        <tr>
+            <td>localStorage / sessionStorage</td>
+            <td>有（且持久化，XSS 一键打包带走）</td>
+            <td>无</td>
+            <td>方便但有代价，不要存长期 token</td>
+        </tr>
+        <tr>
+            <td>Cookie（HttpOnly）</td>
+            <td>无（JS 读不到）</td>
+            <td><b>有</b>（需要 SameSite + CSRF token）</td>
+            <td>适合放 refresh token / 会话令牌</td>
+        </tr>
+        <tr>
+            <td>URL 参数</td>
+            <td>有</td>
+            <td>有</td>
+            <td>会进日志、Referer、历史记录，禁止</td>
+        </tr>
+    </tbody>
+</table>
+<p>
+    折中方案：access token 放内存（短 TTL，5~15 分钟），refresh token 放 <b>HttpOnly + Secure + SameSite=Strict</b> 的 Cookie，并且 refresh 接口校验 Origin 与 CSRF token。这样 XSS 拿不到长期凭据，CSRF 也打不动刷新接口。
+</p>
+<h2>
+    生命周期与撤销
+</h2>
+<p>
+    JWT 天生“无状态”：签出去之后服务端不再保存，因此<b>默认无法撤销</b>。要撤销，只能引入状态：
+</p>
+<ol>
+    <li>
+        <b>短 TTL</b>：把 exp 设得很短（分钟级），把“撤销”变成“等它过期”。这是最省事的方案，也是主流做法。
+    </li>
+    <li>
+        <b>黑名单</b>：按 jti 维护 Redis 集合，TTL 与 token 一致；验签后查一次。代价是每次请求多一次查询。
+    </li>
+    <li>
+        <b>版本号 / 会话表</b>：用户表存 tokenVersion，token 里带版本；改密码、踢下线时版本 +1，旧 token 全失效。查询成本低，语义清晰。
+    </li>
+    <li>
+        <b>refresh token 轮换</b>：每次刷新换发新的 refresh token，旧的一律作废；同一个 refresh token 被用两次视为被盗，整条链注销（检测重放）。
+    </li>
+</ol>
+<pre tag="text">
+    典型双 token 流程：
+
+    登录 → access(15m) + refresh(7d, HttpOnly Cookie)
+    access 过期 → 带 refresh 调 /auth/refresh → 新 access + 新 refresh（轮换）
+    退出 → 服务端删除 refresh 记录；access 靠短 TTL 自然失效
+</pre>
+<h2>
+    典型漏洞
+</h2>
+<h3>
+    1. alg: none
+</h3>
+<pre tag="javascript">
+    // 攻击者把 header 改成 {"alg":"none"}，签名段留空
+    // 有缺陷的库会把“无签名”当成“验签通过”
+    {"alg":"none","typ":"JWT"}.{"sub":"admin"}.
+</pre>
+<p>
+    防御：验签时显式指定算法白名单；升级到会拒绝 none 的库；不要“根据 header 的 alg 动态选择验证函数”。
+</p>
+<h3>
+    2. 算法混淆（RS256 → HS256）
+</h3>
+<pre tag="text">
+    服务端原本用 RS256，验签时用“公钥”当密钥。
+    攻击者把 alg 改成 HS256，并用【公开的公钥字符串】做 HMAC 密钥重新签名。
+    如果库按 header 选算法、且把公钥当 HMAC key 传进去 → 验签通过 → 伪造任意身份。
+</pre>
+<p>
+    防御：固定算法；HS 与 RS 的密钥类型严格区分；不要把公钥字符串当对称密钥传给 verify。
+</p>
+<h3>
+    3. 其它常见问题
+</h3>
+<ul>
+    <li>
+        <b>不校验 exp</b>：token 永久有效。
+    </li>
+    <li>
+        <b>不校验 iss / aud</b>：给 A 系统的 token 被 B 系统接受（跨服务越权）。
+    </li>
+    <li>
+        <b>弱 HS256 密钥</b>：用 “secret”、“123456” 做密钥，可离线暴力破解后任意伪造。
+    </li>
+    <li>
+        <b>kid 注入</b>：kid 拼进文件路径（目录穿越读任意文件）、拼进 SQL（注入）、拼进命令。
+    </li>
+    <li>
+        <b>jku / x5u / jwk 头</b>：让服务端去攻击者指定的 URL 取公钥，或直接信任 token 内嵌的 jwk → 自签自验。
+    </li>
+    <li>
+        <b>typ 混淆</b>：把 JWT 当 SAML / 其它令牌类型塞进同一验签逻辑。
+    </li>
+    <li>
+        <b>token 进 URL</b>：出现在访问日志、Referer、浏览器历史、截图里。
+    </li>
+    <li>
+        <b>前端只 decode 不 verify</b>：把 payload 里的 role 直接当权限用——payload 是明文，改起来零成本。
+    </li>
+</ul>
+<pre tag="javascript">
+    // 危险：前端把 payload 当可信数据
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    if (payload.role === "admin") { /* 放行 */ }   // 改一个字符就能变 admin
+
+    // 正确：权限判断只发生在服务端验签之后
+</pre>
+<h2>
+    与 Session-Cookie 对比
+</h2>
+<table>
+    <thead>
+        <tr>
+            <th>维度</th>
+            <th>JWT</th>
+            <th>Session-Cookie</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>状态</td>
+            <td>无状态（服务端不存）</td>
+            <td>有状态（服务端存 session）</td>
+        </tr>
+        <tr>
+            <td>水平扩展</td>
+            <td>天然容易（多实例只验签）</td>
+            <td>需要共享存储（Redis）或粘性会话</td>
+        </tr>
+        <tr>
+            <td>撤销</td>
+            <td>困难（要额外机制）</td>
+            <td>容易（删 session 即可）</td>
+        </tr>
+        <tr>
+            <td>体积</td>
+            <td>随 claims 增长（每请求都传）</td>
+            <td>只有一个 ID，很小</td>
+        </tr>
+        <tr>
+            <td>典型风险</td>
+            <td>算法混淆、只 decode 不 verify、存错位置</td>
+            <td>会话固定、CSRF、会话存储泄漏</td>
+        </tr>
+    </tbody>
+</table>
+<h2>
+    落地检查清单
+</h2>
+<ul>
+    <li>
+        验签时<b>固定算法白名单</b>，拒绝 none。
+    </li>
+    <li>
+        校验 iss、aud、exp、nbf，并留时钟容差。
+    </li>
+    <li>
+        HS256 密钥 ≥ 32 字节随机值；绝不硬编码。
+    </li>
+    <li>
+        kid 只用于<b>查表</b>，不参与任何拼接。
+    </li>
+    <li>
+        不信任 jku / x5u / 内嵌 jwk（除非你自己控制的受信源）。
+    </li>
+    <li>
+        access token 短 TTL + refresh 轮换，退出时服务端可撤销。
+    </li>
+    <li>
+        前端不做权限判断，只做展示；一切以服务端验签结果为准。
+    </li>
+    <li>
+        日志脱敏：不要把完整 token 打出来。
+    </li>
+</ul>

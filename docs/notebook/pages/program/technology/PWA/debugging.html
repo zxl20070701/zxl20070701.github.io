@@ -1,0 +1,147 @@
+<header>
+    安全、调试与发布
+</header>
+<h2>
+    开发者工具检查项
+</h2>
+<ul>
+    <li>
+        <span class="important">Application → Manifest</span>：检查 id、start_url、scope、图标和安装字段是否解析正确。
+    </li>
+    <li>
+        <span class="important">Application → Service Workers</span>：检查注册 scope、installing、waiting、activated、redundant 状态及控制台错误。
+    </li>
+    <li>
+        <span class="important">Application → Cache Storage</span>：确认缓存版本和实际 Response，不只是看到一个缓存名称。
+    </li>
+    <li>
+        <span class="important">Application → IndexedDB</span>：检查数据库版本、对象仓库、离线队列和用户数据隔离。
+    </li>
+    <li>
+        <span class="important">Network → Offline</span>：模拟断网并重新加载，观察失败请求是否确实有缓存回退。
+    </li>
+</ul>
+<p>
+    Update on reload 会改变开发时的更新行为，Bypass for network 会绕过 Service Worker 网络拦截。它们适合调试，但不能代表真实用户的更新过程。
+</p>
+<h2>
+    必测场景
+</h2>
+<ol>
+    <li>
+        首次在线访问、首次安装、第二次访问和离线冷启动。
+    </li>
+    <li>
+        start_url、scope 内深层链接、刷新、前进后退和新窗口启动。
+    </li>
+    <li>
+        所有懒加载路由、动态 import、Web Worker、WASM、字体和大文件资源。
+    </li>
+    <li>
+        离线新增与修改、网络恢复同步、重复提交、冲突和永久失败。
+    </li>
+    <li>
+        新旧版本并存、多标签页、等待中的 Worker、数据库升级和强制刷新。
+    </li>
+    <li>
+        登录、退出、账号切换、权限撤销、订阅失效和隐私数据清理。
+    </li>
+    <li>
+        存储不足、浏览器回收缓存、跨域资源失败、弱网和请求超时。
+    </li>
+</ol>
+<h2>
+    Lighthouse 的边界
+</h2>
+<p>
+    Lighthouse 可以帮助检查 Manifest、HTTPS、部分 Service Worker 与性能问题，但一次审计通过不等于完整离线体验正确。它不能代替真实业务路径、更新兼容、数据冲突和不同平台安装测试。
+</p>
+<h2>
+    安全要求
+</h2>
+<ul>
+    <li>
+        全站使用 HTTPS，避免 Service Worker 注册后被降级内容或混合内容破坏安全边界。
+    </li>
+    <li>
+        防止 XSS。Service Worker 权限较高，同源恶意脚本可以注册 Worker、读写缓存和数据库。
+    </li>
+    <li>
+        不要无差别缓存带 Cookie、Authorization 或用户私有数据的响应。按用户、租户和权限隔离，并在退出时清理。
+    </li>
+    <li>
+        对推送、分享目标、协议处理和文件处理输入进行校验，不能信任来自系统集成的数据。
+    </li>
+    <li>
+        VAPID 私钥、接口密钥和服务端凭据不能放在页面、Manifest 或 Service Worker 中。
+    </li>
+</ul>
+<h2>
+    性能与体积
+</h2>
+<ul>
+    <li>
+        预缓存越多，首次安装下载越大，任一关键资源失败都可能阻塞安装。区分启动必需资源和可选资源。
+    </li>
+    <li>
+        大媒体通常不适合全部预缓存，可使用按需下载、明确离线包和配额提示。
+    </li>
+    <li>
+        静态资源使用内容哈希和长期 HTTP 缓存；HTML 与 Service Worker 更新入口采用可重新验证的策略。
+    </li>
+    <li>
+        监控缓存命中率、离线启动失败、安装失败、同步失败和存储使用量。
+    </li>
+</ul>
+<h2>
+    发布检查
+</h2>
+<ol>
+    <li>
+        确认构建已生成完整缓存清单，没有空列表、重复旧文件或不存在的 URL。
+    </li>
+    <li>
+        确认资源内容变化会改变缓存版本和 Service Worker 文件内容。
+    </li>
+    <li>
+        确认 activate 只清理当前项目旧缓存，不删除同源其他项目数据。
+    </li>
+    <li>
+        确认导航请求与静态资源、API 分别采用明确策略。
+    </li>
+    <li>
+        确认懒加载资源的查询参数、跨域和 206 响应不会造成缓存异常。
+    </li>
+    <li>
+        保留旧客户端仍需要的资源与接口，验证从上一版本直接升级。
+    </li>
+</ol>
+<h2>
+    常见故障与原因
+</h2>
+<ul>
+    <li>
+        <span class="warn">安装后断网白屏</span>：缓存列表为空，或没有缓存 start_url 对应的 index.html。
+    </li>
+    <li>
+        <span class="warn">首页离线可用，工具或路由不可用</span>：懒加载 JS、数据或图片未预缓存，或查询参数导致缓存未命中。
+    </li>
+    <li>
+        <span class="warn">Service Worker 安装失败</span>：addAll 中某个文件不存在、响应非成功状态或出现跨域问题。
+    </li>
+    <li>
+        <span class="warn">一直使用旧版本</span>：缓存名未变化、Worker 未更新、新版本一直处于 waiting，或静态缓存策略没有重新验证。
+    </li>
+    <li>
+        <span class="warn">离线打开显示其他用户数据</span>：缓存和 IndexedDB 没有按用户隔离，退出登录时也没有清理。
+    </li>
+    <li>
+        <span class="warn">后台任务偶尔不执行</span>：浏览器未授予后台执行机会，或把非保证性的后台 API 当成了常驻任务。
+    </li>
+</ul>
+<h2>
+    生产排障建议
+</h2>
+<p>
+    为 Worker 安装、激活、缓存写入和同步失败增加可观测日志，但避免记录敏感请求体和用户隐私。出现问题时先确认 Worker 状态、scope、缓存版本和失败 URL，再检查策略代码，不要一开始就要求所有用户清站点数据。
+</p>

@@ -1,0 +1,120 @@
+<header>
+    速查：WebSocket 属性、事件与关闭码
+</header>
+<h2>
+    构造函数
+</h2>
+<pre tag="javascript">
+const socket = new WebSocket(url);
+const socketWithProtocol = new WebSocket(url, ['json.v2', 'json.v1']);
+</pre>
+<p>
+    url 使用 ws:// 或 wss://；第二个参数是可选子协议字符串或数组。
+</p>
+<h2>
+    readyState 常量
+</h2>
+<ul>
+    <li>WebSocket.CONNECTING = 0：握手中。</li>
+    <li>WebSocket.OPEN = 1：可发送数据。</li>
+    <li>WebSocket.CLOSING = 2：关闭握手中。</li>
+    <li>WebSocket.CLOSED = 3：已关闭或建立失败。</li>
+</ul>
+<h2>
+    实例属性
+</h2>
+<ul>
+    <li><span class="important">url</span>：连接的绝对 URL。</li>
+    <li><span class="important">readyState</span>：当前连接状态。</li>
+    <li><span class="important">protocol</span>：服务器选择的子协议。</li>
+    <li><span class="important">extensions</span>：协商成功的扩展字符串。</li>
+    <li><span class="important">binaryType</span>：blob 或 arraybuffer。</li>
+    <li><span class="important">bufferedAmount</span>：尚未发送到网络的排队字节数。</li>
+</ul>
+<h2>
+    方法
+</h2>
+<pre tag="javascript">
+socket.send('text');
+socket.send(new Blob(['data']));
+socket.send(new ArrayBuffer(8));
+socket.close();
+socket.close(1000, '正常关闭');
+</pre>
+<p>
+    send 在 CONNECTING 时调用会抛出异常；CLOSING 或 CLOSED 时数据会被丢弃或按规范处理，不应继续作为有效业务发送。
+</p>
+<h2>
+    事件
+</h2>
+<pre tag="javascript">
+socket.onopen = event =&gt; {};
+socket.onmessage = event =&gt; console.log(event.data);
+socket.onerror = event =&gt; {};
+socket.onclose = event =&gt; {
+  console.log(event.code, event.reason, event.wasClean);
+};
+</pre>
+<p>
+    也可使用 addEventListener。CloseEvent 额外提供 code、reason 和 wasClean。
+</p>
+<h2>
+    常用关闭码
+</h2>
+<ul>
+    <li>1000 Normal Closure：正常关闭。</li>
+    <li>1001 Going Away：页面离开或服务停止。</li>
+    <li>1002 Protocol Error：协议错误。</li>
+    <li>1003 Unsupported Data：不支持的数据类型。</li>
+    <li>1006 Abnormal Closure：异常关闭，仅用于本地报告，不能在 Close 帧中发送。</li>
+    <li>1007 Invalid Frame Payload Data：无效 UTF-8 等负载错误。</li>
+    <li>1008 Policy Violation：违反业务或安全策略。</li>
+    <li>1009 Message Too Big：消息过大。</li>
+    <li>1010 Mandatory Extension：客户端要求扩展未满足，由客户端使用。</li>
+    <li>1011 Internal Error：服务端内部错误。</li>
+    <li>1012 Service Restart：服务重启。</li>
+    <li>1013 Try Again Later：临时过载，可稍后重试。</li>
+    <li>1015 TLS Handshake：TLS 握手失败，仅用于本地报告，不能在线路 Close 帧中发送。</li>
+    <li>3000～3999：注册用途；4000～4999：应用私有用途。</li>
+</ul>
+<h2>
+    握手字段
+</h2>
+<ul>
+    <li><span class="important">Upgrade: websocket</span>：请求协议升级。</li>
+    <li><span class="important">Connection: Upgrade</span>：声明 Upgrade 为逐跳连接选项。</li>
+    <li><span class="important">Sec-WebSocket-Key</span>：客户端随机握手值。</li>
+    <li><span class="important">Sec-WebSocket-Accept</span>：服务端根据 Key 计算的确认值。</li>
+    <li><span class="important">Sec-WebSocket-Version</span>：协议版本，通常为 13。</li>
+    <li><span class="important">Sec-WebSocket-Protocol</span>：子协议协商。</li>
+    <li><span class="important">Sec-WebSocket-Extensions</span>：扩展协商。</li>
+    <li><span class="important">Origin</span>：浏览器来源，服务端应结合认证校验。</li>
+</ul>
+<h2>
+    opcode
+</h2>
+<ul>
+    <li>0x0：Continuation。</li>
+    <li>0x1：Text。</li>
+    <li>0x2：Binary。</li>
+    <li>0x8：Close。</li>
+    <li>0x9：Ping。</li>
+    <li>0xA：Pong。</li>
+</ul>
+<h2>
+    常见 Node.js ws 对象
+</h2>
+<pre tag="javascript">
+const { WebSocketServer, WebSocket } = require('ws');
+const wss = new WebSocketServer({ server, maxPayload: 65536 });
+
+wss.on('connection', socket =&gt; {
+  socket.send('hello');
+  socket.ping();
+  socket.close(1000, 'done');
+  socket.terminate();
+});
+</pre>
+<p>
+    ws 的 terminate 是立即中止底层连接，close 是开始正常关闭流程；二者用途不同。
+</p>

@@ -1,0 +1,115 @@
+<header>
+    PWA 入门 02：搭建开发环境
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    准备一个可以运行、调试和验证 PWA 的本地环境。完成本课后，你应能通过 localhost 打开静态页面，并找到浏览器中的 Manifest、Service Worker 和 Cache Storage 调试面板。
+</p>
+<h2>
+    需要的软件
+</h2>
+<ul>
+    <li><span class="important">Node.js LTS</span>：运行本地静态服务器和后续构建工具。</li>
+    <li><span class="important">npm</span>：通常随 Node.js 一起安装。</li>
+    <li><span class="important">Chromium 浏览器</span>：例如 Chrome 或 Edge，用于 PWA 开发者工具检查。</li>
+    <li><span class="important">代码编辑器</span>：任意支持 HTML、CSS 和 JavaScript 的编辑器。</li>
+</ul>
+<h2>
+    检查 Node.js
+</h2>
+<pre>
+node --version
+npm --version
+</pre>
+<p>
+    如果命令不存在，先安装仍处于维护期的 Node.js LTS，再重新打开终端。
+</p>
+<h2>
+    创建学习项目
+</h2>
+<pre>
+mkdir pwa-learning
+cd pwa-learning
+npm init -y
+npm install --save-dev serve
+</pre>
+<p>
+    serve 只用于本地静态文件服务，不是 PWA 必需依赖。也可以使用已有的 Nginx、Python 静态服务器或编辑器开发服务器。
+</p>
+<h2>
+    配置启动命令
+</h2>
+<p>
+    在 package.json 的 scripts 中添加：
+</p>
+<pre tag="json">
+{
+  "scripts": {
+    "dev": "serve . -l 3000"
+  }
+}
+</pre>
+<p>
+    如果原文件已有其他 scripts，请合并字段，不要直接删除现有配置。
+</p>
+<h2>
+    创建第一个测试页面
+</h2>
+<pre tag="html">
+&lt;!-- index.html --&gt;
+&lt;!doctype html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;PWA 学习环境&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;PWA 学习环境已就绪&lt;/h1&gt;
+  &lt;p id="result"&gt;正在检测浏览器能力&lt;/p&gt;
+  &lt;script&gt;
+    const result = document.querySelector('#result');
+    const supported = 'serviceWorker' in navigator &amp;&amp; 'caches' in window;
+    result.textContent = supported
+      ? '当前浏览器支持 Service Worker 与 Cache Storage'
+      : '当前浏览器缺少 PWA 基础能力';
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+<h2>
+    启动服务器
+</h2>
+<pre>
+npm run dev
+</pre>
+<p>
+    浏览器访问 http://localhost:3000。localhost 被视为安全上下文，可以开发 Service Worker；普通局域网 IP 的 HTTP 地址不一定具备相同待遇。
+</p>
+<h2>
+    为什么不用 file://
+</h2>
+<p>
+    直接双击 HTML 会使用 file:// 协议，Service Worker、Manifest 请求和部分存储能力与真实网站不同，通常无法完成有效验证。PWA 必须通过 HTTP/HTTPS 服务访问。
+</p>
+<h2>
+    打开开发者工具
+</h2>
+<ul>
+    <li>Application → Manifest：后续检查清单字段和图标。</li>
+    <li>Application → Service Workers：查看注册、安装、等待和激活状态。</li>
+    <li>Application → Cache Storage：查看预缓存与运行时缓存。</li>
+    <li>Network → Offline：模拟断网验证离线启动。</li>
+    <li>Console：查看注册失败、资源缺失和 JavaScript 错误。</li>
+</ul>
+<h2>
+    本课检查
+</h2>
+<ol>
+    <li>npm run dev 能启动本地服务。</li>
+    <li>localhost 页面能正常刷新。</li>
+    <li>页面显示支持 Service Worker 与 Cache Storage。</li>
+    <li>开发者工具中可以找到 Application 和 Network 面板。</li>
+</ol>

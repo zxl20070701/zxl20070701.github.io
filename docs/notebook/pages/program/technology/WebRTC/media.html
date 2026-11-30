@@ -1,0 +1,196 @@
+<header>
+    媒体采集与轨道管理
+</header>
+<h2>
+    MediaStream 与 MediaStreamTrack
+</h2>
+<p>
+    MediaStream 是媒体流容器，可以包含多个音频和视频轨道。MediaStreamTrack 表示单个摄像头、麦克风或其他媒体来源，可以独立启停、静音、调整约束和监听结束状态。
+</p>
+<h2>
+    获取摄像头与麦克风
+</h2>
+<pre tag="javascript">
+async function openCameraAndMicrophone() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error('当前环境不支持媒体采集');
+  }
+
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: {
+      width: { ideal: 1280 },
+      height: { ideal: 720 },
+      frameRate: { ideal: 30, max: 30 },
+      facingMode: 'user'
+    },
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true
+    }
+  });
+
+  document.querySelector('#local-video').srcObject = stream;
+  return stream;
+}
+</pre>
+<p>
+    video 或 audio 可以直接写 true，也可以使用约束对象。ideal 表示期望，max、min 和 exact 表示更强约束；不支持的 exact 或必填组合可能导致 OverconstrainedError。
+</p>
+<h2>
+    权限与错误
+</h2>
+<pre tag="javascript">
+try {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: true,
+    audio: true
+  });
+} catch (error) {
+  switch (error.name) {
+    case 'NotAllowedError':
+      console.error('用户拒绝权限或当前上下文不允许采集');
+      break;
+    case 'NotFoundError':
+      console.error('没有找到所需设备');
+      break;
+    case 'NotReadableError':
+      console.error('设备被占用或系统无法读取');
+      break;
+    case 'OverconstrainedError':
+      console.error('无法满足约束', error.constraint);
+      break;
+    case 'SecurityError':
+      console.error('安全策略阻止采集');
+      break;
+    default:
+      console.error(error);
+  }
+}
+</pre>
+<p>
+    应先解释采集用途，再由用户操作触发请求。不要在页面加载时无上下文地同时索取摄像头、麦克风、通知和定位权限。
+</p>
+<h2>
+    本地预览与静音
+</h2>
+<pre tag="html">
+&lt;video id="local-video" autoplay muted playsinline&gt;&lt;/video&gt;
+&lt;video id="remote-video" autoplay playsinline&gt;&lt;/video&gt;
+</pre>
+<p>
+    本地视频通常设置 muted，避免麦克风声音经扬声器播放形成回声。playsinline 有助于避免移动浏览器自动进入全屏。远程媒体自动播放仍可能受浏览器策略限制，需要用户点击播放。
+</p>
+<h2>
+    轨道启停的区别
+</h2>
+<pre tag="javascript">
+const [videoTrack] = stream.getVideoTracks();
+
+// 暂时停止发送内容，但设备不一定立即释放
+videoTrack.enabled = false;
+
+// 永久停止该轨道，并释放对应采集资源
+videoTrack.stop();
+
+// 只静音音频轨道
+stream.getAudioTracks().forEach(track =&gt; {
+  track.enabled = false;
+});
+</pre>
+<ul>
+    <li>enabled=false 适合临时开关，轨道仍是 live 状态。</li>
+    <li>stop 会结束轨道，不能通过 enabled=true 恢复；需要重新采集。</li>
+    <li>从 MediaStream 移除 Track 不一定停止设备采集，必须显式 stop。</li>
+</ul>
+<h2>
+    屏幕共享
+</h2>
+<pre tag="javascript">
+async function shareScreen() {
+  const screenStream = await navigator.mediaDevices.getDisplayMedia({
+    video: {
+      frameRate: { ideal: 15, max: 30 }
+    },
+    audio: true
+  });
+
+  const [screenTrack] = screenStream.getVideoTracks();
+
+  screenTrack.addEventListener('ended', () =&gt; {
+    console.log('用户通过系统界面结束了共享');
+    restoreCameraTrack();
+  });
+
+  return screenStream;
+}
+</pre>
+<p>
+    getDisplayMedia 通常需要明确的用户激活，不能强制指定任意窗口绕过系统选择器。是否能共享系统音频取决于平台、浏览器和共享目标。
+</p>
+<h2>
+    动态替换轨道
+</h2>
+<pre tag="javascript">
+const sender = peerConnection
+  .getSenders()
+  .find(item =&gt; item.track?.kind === 'video');
+
+if (sender) {
+  await sender.replaceTrack(screenTrack);
+}
+</pre>
+<p>
+    replaceTrack 可以替换发送内容而不重新进行完整的 Offer/Answer 协商，但编码能力、方向和业务状态仍需正确处理。结束屏幕共享后可再替换回摄像头轨道。
+</p>
+<h2>
+    调整发送参数
+</h2>
+<pre tag="javascript">
+const sender = peerConnection
+  .getSenders()
+  .find(item =&gt; item.track?.kind === 'video');
+
+const parameters = sender.getParameters();
+if (!parameters.encodings) parameters.encodings = [{}];
+
+parameters.encodings[0].maxBitrate = 1_500_000;
+parameters.encodings[0].maxFramerate = 30;
+
+await sender.setParameters(parameters);
+</pre>
+<p>
+    码率上限不是固定码率保证，浏览器还会根据网络、设备和内容动态调整。修改参数前应读取现有对象，避免覆盖其他编码配置。
+</p>
+<h2>
+    设备枚举与切换
+</h2>
+<pre tag="javascript">
+const devices = await navigator.mediaDevices.enumerateDevices();
+const cameras = devices.filter(device =&gt; device.kind === 'videoinput');
+
+const stream = await navigator.mediaDevices.getUserMedia({
+  video: { deviceId: { exact: cameras[0].deviceId } },
+  audio: false
+});
+
+navigator.mediaDevices.addEventListener('devicechange', () =&gt; {
+  console.log('设备列表发生变化');
+});
+</pre>
+<p>
+    未获得相应权限时，设备 label 可能为空，deviceId 也可能受隐私策略影响。处理插拔、系统默认设备变化和移动端前后摄像头切换时要重新评估轨道状态。
+</p>
+<h2>
+    结束通话时释放资源
+</h2>
+<pre tag="javascript">
+function stopAllMedia(...streams) {
+  for (const stream of streams) {
+    stream.getTracks().forEach(track =&gt; track.stop());
+  }
+}
+</pre>
+<div class="tips">
+    关闭 RTCPeerConnection 不一定会替你停止本地摄像头和麦克风。页面退出、挂断和异常清理时都应显式停止所有本地 Track。
+</div>

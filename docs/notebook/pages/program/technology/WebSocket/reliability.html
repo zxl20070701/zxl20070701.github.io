@@ -1,0 +1,160 @@
+<header>
+    重连、心跳与可靠消息
+</header>
+<h2>
+    连接建立不等于业务可靠
+</h2>
+<p>
+    TCP 保证单条连接内的有序字节传输，但无法防止网络切换、进程重启、代理超时或应用崩溃。WebSocket 也不会自动确认消息已经被业务处理，因此可靠通信必须由应用协议补充。
+</p>
+<h2>
+    心跳的层次
+</h2>
+<ul>
+    <li>
+        <span class="important">TCP Keepalive</span>：由操作系统管理，默认周期通常较长，不足以替代应用保活。
+    </li>
+    <li>
+        <span class="important">WebSocket Ping/Pong</span>：协议控制帧，适合服务端和客户端库检测连接活性。
+    </li>
+    <li>
+        <span class="important">应用 Heartbeat</span>：可以携带会话、时间和服务状态，但产生额外业务流量。
+    </li>
+</ul>
+<p>
+    浏览器不能直接发送协议 Ping，服务端可以主动 Ping 浏览器。需要页面主动报告状态时，可发送低频应用心跳，但页面进入后台后计时器可能被节流。
+</p>
+<h2>
+    指数退避与抖动
+</h2>
+<pre tag="javascript">
+function reconnectDelay(attempt) {
+  const base = 1000;
+  const maximum = 30000;
+  const exponential = Math.min(maximum, base * 2 ** attempt);
+
+  // Full Jitter，避免大量客户端同时重连形成惊群
+  return Math.floor(Math.random() * exponential);
+}
+</pre>
+<p>
+    重连策略还应设置最大尝试次数或提示用户手动重试。对于 1000 正常关闭、认证失败、权限撤销和协议不兼容，不应盲目永久重连。
+</p>
+<h2>
+    区分连接恢复与业务恢复
+</h2>
+<ol>
+    <li>重新建立 WebSocket 连接。</li>
+    <li>重新认证并绑定用户会话。</li>
+    <li>恢复房间、频道和订阅关系。</li>
+    <li>携带最后收到的消息序号或游标拉取遗漏事件。</li>
+    <li>重发仍在本地待确认队列中的操作。</li>
+</ol>
+<pre tag="json">
+{
+  "type": "session.resume",
+  "payload": {
+    "sessionId": "s-123",
+    "lastEventId": 98231,
+    "subscriptions": ["room:general"]
+  }
+}
+</pre>
+<p>
+    sessionId 和 lastEventId 应由服务端验证。会话过期或游标过旧时，需要执行完整快照同步，不能假设服务器永久保留历史事件。
+</p>
+<h2>
+    消息确认 ACK
+</h2>
+<pre tag="javascript">
+async function sendWithAck(socket, message, timeout = 5000) {
+  const requestId = crypto.randomUUID();
+  const packet = { ...message, requestId };
+
+  return new Promise((resolve, reject) =&gt; {
+    const timer = setTimeout(() =&gt; {
+      pending.delete(requestId);
+      reject(new Error('等待确认超时'));
+    }, timeout);
+
+    pending.set(requestId, {
+      packet,
+      resolve: value =&gt; {
+        clearTimeout(timer);
+        pending.delete(requestId);
+        resolve(value);
+      }
+    });
+
+    socket.send(JSON.stringify(packet));
+  });
+}
+</pre>
+<p>
+    pending 需要持久化或有明确的断线处理，否则刷新页面后队列会丢失。ACK 超时不等于操作失败，也可能只是 ACK 在返回途中丢失。
+</p>
+<h2>
+    幂等与去重
+</h2>
+<p>
+    发送方重试后，服务器可能收到同一个 requestId 多次。服务端应为写操作建立幂等记录，并返回第一次处理的结果，而不是重复扣款、重复创建消息或重复修改库存。
+</p>
+<pre>
+客户端                         服务端
+   │ ── requestId=A 创建消息 ──&gt; │ 处理成功，保存 A 的结果
+   │        ACK 丢失             │
+   │ ── requestId=A 重试 ───────&gt; │ 不重复创建，返回第一次结果
+   │ &lt;────────── ACK ─────────── │
+</pre>
+<h2>
+    消息顺序
+</h2>
+<p>
+    单条连接中的消息有序，但多个异步任务完成顺序不一定与接收顺序相同。聊天室可以使用房间级递增 sequence，协作文档可以使用版本向量或操作日志版本。
+</p>
+<ul>
+    <li>客户端按 sequence 检测空洞，发现缺失时请求补拉。</li>
+    <li>写操作携带 baseVersion，服务端检测并发冲突。</li>
+    <li>重连后先恢复遗漏事件，再接收新事件，或使用可重放的统一事件流。</li>
+</ul>
+<h2>
+    离线发送队列
+</h2>
+<pre tag="javascript">
+async function enqueueOrSend(operation) {
+  if (socket.readyState !== WebSocket.OPEN) {
+    await saveOperationToIndexedDB(operation);
+    return;
+  }
+
+  try {
+    await sendWithAck(socket, operation);
+  } catch (error) {
+    await saveOperationToIndexedDB(operation);
+  }
+}
+</pre>
+<p>
+    队列应限制大小和有效期，并处理重复操作、失败状态与用户取消。敏感数据离线保存前需要评估本地存储风险。
+</p>
+<h2>
+    背压与流量控制
+</h2>
+<ul>
+    <li>发送端检查 bufferedAmount，对慢连接暂停非关键消息。</li>
+    <li>高频状态更新可以按固定窗口合并，只发送最新值。</li>
+    <li>事件流可以使用批量消息和窗口确认，而不是每字节一次往返。</li>
+    <li>服务端必须限制单连接队列，超过阈值时降级或关闭慢客户端。</li>
+</ul>
+<h2>
+    页面生命周期
+</h2>
+<p>
+    移动端锁屏、后台标签页和系统省电策略都可能暂停 JavaScript。不要仅依赖 beforeunload 或 unload 发送关闭消息，因为它们不保证执行；服务端必须通过心跳和资源超时清理失联连接。
+</p>
+<h2>
+    降级策略
+</h2>
+<p>
+    如果 WebSocket 无法穿过特定网络环境，可以根据业务降级为 SSE 加普通 HTTP 写入、长轮询或定期同步。标准 WebSocket API 本身没有自动降级机制，Socket.IO 等框架可能提供自己的回退方案。
+</p>

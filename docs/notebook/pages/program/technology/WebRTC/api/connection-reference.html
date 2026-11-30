@@ -1,0 +1,149 @@
+<header>
+    速查：PeerConnection 与 DataChannel API
+</header>
+<h2>
+    创建 RTCPeerConnection
+</h2>
+<pre tag="javascript">
+const pc = new RTCPeerConnection({
+  iceServers: [{
+    urls: ['stun:stun.example.com:3478']
+  }],
+  iceTransportPolicy: 'all',
+  bundlePolicy: 'balanced',
+  rtcpMuxPolicy: 'require'
+});
+</pre>
+<ul>
+    <li>iceTransportPolicy：all 允许所有候选，relay 仅使用 TURN 中继候选。</li>
+    <li>bundlePolicy：balanced、max-compat 或 max-bundle。</li>
+    <li>peerIdentity / certificates：特殊身份与证书配置，按需求使用。</li>
+</ul>
+<h2>
+    SDP 协商
+</h2>
+<pre tag="javascript">
+const offer = await pc.createOffer();
+const restartedOffer = await pc.createOffer({ iceRestart: true });
+const answer = await pc.createAnswer();
+
+await pc.setLocalDescription(offer);
+await pc.setRemoteDescription(answer);
+await pc.setLocalDescription();
+</pre>
+<p>
+    不带参数调用 setLocalDescription 可让浏览器自动创建当前状态所需的 Offer 或 Answer，适合 Perfect Negotiation。
+</p>
+<h2>
+    ICE
+</h2>
+<pre tag="javascript">
+await pc.addIceCandidate(candidate);
+await pc.addIceCandidate();
+await pc.restartIce();
+</pre>
+<ul>
+    <li>localDescription / remoteDescription：当前本地与远端描述。</li>
+    <li>currentLocalDescription / currentRemoteDescription：最近一次成功协商的描述。</li>
+    <li>pendingLocalDescription / pendingRemoteDescription：正在协商的描述。</li>
+    <li>iceGatheringState：new、gathering、complete。</li>
+    <li>iceConnectionState：new、checking、connected、completed、disconnected、failed、closed。</li>
+</ul>
+<h2>
+    媒体轨道
+</h2>
+<pre tag="javascript">
+const sender = pc.addTrack(track, stream);
+pc.removeTrack(sender);
+await sender.replaceTrack(newTrack);
+
+const transceiver = pc.addTransceiver('video', {
+  direction: 'sendrecv',
+  streams: [stream]
+});
+
+transceiver.stop();
+</pre>
+<pre tag="javascript">
+pc.getSenders();
+pc.getReceivers();
+pc.getTransceivers();
+</pre>
+<h2>
+    Sender 参数
+</h2>
+<pre tag="javascript">
+const parameters = sender.getParameters();
+await sender.setParameters(parameters);
+const capabilities = RTCRtpSender.getCapabilities('video');
+
+sender.track;
+sender.transport;
+sender.dtmf;
+</pre>
+<p>
+    Receiver 提供 track、transport 和 getParameters 等能力；Transceiver 提供 mid、sender、receiver、direction、currentDirection 和 stopped。
+</p>
+<h2>
+    DataChannel
+</h2>
+<pre tag="javascript">
+const channel = pc.createDataChannel('chat', {
+  ordered: true,
+  negotiated: false,
+  protocol: 'json'
+});
+</pre>
+<ul>
+    <li>label：通道名称。</li>
+    <li>readyState：connecting、open、closing、closed。</li>
+    <li>ordered：是否有序。</li>
+    <li>maxRetransmits / maxPacketLifeTime：部分可靠配置。</li>
+    <li>negotiated / id：是否带外协商及通道 ID。</li>
+    <li>protocol：应用子协议字符串。</li>
+    <li>binaryType：blob 或 arraybuffer。</li>
+    <li>bufferedAmount / bufferedAmountLowThreshold：发送队列与低水位。</li>
+</ul>
+<pre tag="javascript">
+channel.send(data);
+channel.close();
+</pre>
+<h2>
+    PeerConnection 常用事件
+</h2>
+<pre tag="javascript">
+pc.addEventListener('icecandidate', event =&gt; {});
+pc.addEventListener('icecandidateerror', event =&gt; {});
+pc.addEventListener('icegatheringstatechange', () =&gt; {});
+pc.addEventListener('iceconnectionstatechange', () =&gt; {});
+pc.addEventListener('connectionstatechange', () =&gt; {});
+pc.addEventListener('signalingstatechange', () =&gt; {});
+pc.addEventListener('negotiationneeded', () =&gt; {});
+pc.addEventListener('track', event =&gt; {});
+pc.addEventListener('datachannel', event =&gt; {});
+</pre>
+<h2>
+    DataChannel 事件
+</h2>
+<pre tag="javascript">
+channel.addEventListener('open', () =&gt; {});
+channel.addEventListener('message', event =&gt; {});
+channel.addEventListener('bufferedamountlow', () =&gt; {});
+channel.addEventListener('closing', () =&gt; {});
+channel.addEventListener('close', () =&gt; {});
+channel.addEventListener('error', event =&gt; {});
+</pre>
+<h2>
+    状态与清理
+</h2>
+<pre tag="javascript">
+pc.connectionState;
+pc.signalingState;
+pc.canTrickleIceCandidates;
+pc.sctp;
+const stats = await pc.getStats();
+pc.close();
+</pre>
+<p>
+    connectionState 包括 new、connecting、connected、disconnected、failed、closed；signalingState 包括 stable、have-local-offer、have-remote-offer、have-local-pranswer、have-remote-pranswer、closed。
+</p>

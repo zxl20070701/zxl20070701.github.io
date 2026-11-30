@@ -1,0 +1,111 @@
+<header>
+    PWA 基础概念
+</header>
+<h2>
+    什么是 PWA
+</h2>
+<p>
+    Progressive Web App（渐进式 Web 应用）是一套构建高质量 Web 应用的技术与设计方法，而不是一个单独的 API。它使用 Web App Manifest、Service Worker、Cache Storage、IndexedDB、Web Push 等标准能力，让 Web 应用具备可靠、可安装、可离线以及与操作系统集成的体验。
+</p>
+<p>
+    “渐进式”表示应用应先作为普通网页工作，再根据浏览器、设备和用户授权逐步增强能力。不能因为某个高级 API 不存在，就阻止用户访问核心内容。
+</p>
+<h2>
+    核心目标
+</h2>
+<ul>
+    <li>
+        <span class="important">可靠</span>：弱网或断网时仍能展示已缓存的页面、数据或明确的离线状态。
+    </li>
+    <li>
+        <span class="important">快速</span>：通过应用外壳、预缓存和合适的请求策略减少重复网络请求。
+    </li>
+    <li>
+        <span class="important">可安装</span>：符合条件的应用可以添加到主屏幕或安装为独立窗口应用。
+    </li>
+    <li>
+        <span class="important">可参与</span>：通过通知、快捷方式、分享、文件处理等能力与系统集成。
+    </li>
+</ul>
+<h2>
+    三项基础技术
+</h2>
+<h3>
+    Web App Manifest
+</h3>
+<p>
+    描述应用名称、图标、启动地址、显示方式和主题色等信息。它主要解决应用身份与安装展示问题，<span class="warn">不会自动提供离线能力</span>。
+</p>
+<h3>
+    Service Worker
+</h3>
+<p>
+    运行在浏览器后台的脚本，能够拦截其控制页面发出的网络请求，并处理缓存、推送和部分后台同步事件。它不能直接访问 DOM。
+</p>
+<h3>
+    Cache Storage 与 IndexedDB
+</h3>
+<p>
+    Cache Storage 用于保存 Request 与 Response，适合页面、脚本、样式、图片和接口响应；IndexedDB 用于保存结构化业务数据、索引和离线操作队列。二者都是异步 API。
+</p>
+<h2>
+    常见架构：App Shell
+</h2>
+<p>
+    App Shell 是启动界面所需的最小 HTML、CSS、JavaScript 和静态资源集合。外壳被预缓存后，应用可以先展示界面，再根据网络状态加载动态内容。
+</p>
+<pre>
+页面导航
+  │
+  ├─ 在线：获取新内容，并按策略更新缓存
+  │
+  └─ 离线：返回缓存的 index.html
+               │
+               ├─ 从 Cache Storage 读取静态资源
+               └─ 从 IndexedDB 读取业务数据
+</pre>
+<div class="tips">
+    单页应用通常把 index.html 作为导航回退页；多页应用应缓存真实存在的独立 HTML，或为每个导航地址配置明确回退规则。
+</div>
+<h2>
+    运行条件与边界
+</h2>
+<ul>
+    <li>
+        Service Worker、推送等能力要求安全上下文，生产环境通常必须使用 HTTPS；localhost 可用于本地开发。
+    </li>
+    <li>
+        Service Worker 受同源和 scope 限制，不能任意拦截其他网站或其他源下的请求。
+    </li>
+    <li>
+        安装不等于离线可用。没有缓存入口页面和运行资源的应用，安装后断网仍然无法打开。
+    </li>
+    <li>
+        缓存不保证永久存在。浏览器可能在存储压力下回收数据，重要数据仍应保存在服务端。
+    </li>
+    <li>
+        各浏览器对安装提示、后台同步和系统集成能力的支持不同，必须进行能力检测。
+    </li>
+</ul>
+<h2>
+    能力检测
+</h2>
+<pre tag="javascript">
+const capabilities = {
+  serviceWorker: 'serviceWorker' in navigator,
+  cacheStorage: 'caches' in window,
+  indexedDB: 'indexedDB' in window,
+  notifications: 'Notification' in window,
+  push: 'PushManager' in window,
+  backgroundSync: 'serviceWorker' in navigator &amp;&amp; 'SyncManager' in window
+};
+</pre>
+<p>
+    对不支持的能力，应退化为普通在线请求、手动重试或系统原生分享等方案，而不是只显示空白页面。
+</p>
+<h2>
+    PWA 与原生应用的关系
+</h2>
+<p>
+    PWA 可以复用 Web 技术、链接传播和跨平台部署优势，但后台执行、硬件访问、应用商店规则和部分系统能力仍可能受平台限制。技术选型应依据实际业务能力，而不是把“可安装”视为完全替代原生应用的保证。
+</p>

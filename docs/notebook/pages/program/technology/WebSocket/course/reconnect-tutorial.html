@@ -1,0 +1,158 @@
+<header>
+    WebSocket 入门 05：添加重连与心跳
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    让回声应用在服务器重启后可以自动恢复连接，并让服务器定期清理失效客户端。本课只实现入门级连接恢复，消息 ACK、离线队列和订阅恢复在快速使用中继续深入。
+</p>
+<h2>
+    第一步：把连接过程封装成函数
+</h2>
+<p>
+    将浏览器中创建 socket 的语句替换为下面的连接管理代码。appendMessage 和状态元素沿用上一课。
+</p>
+<pre tag="javascript">
+let socket;
+let reconnectTimer;
+let reconnectAttempts = 0;
+let manuallyClosed = false;
+
+function connect() {
+  clearTimeout(reconnectTimer);
+  socket = new WebSocket(`ws://${location.host}`);
+  status.textContent = '连接中';
+
+  socket.addEventListener('open', () =&gt; {
+    reconnectAttempts = 0;
+    status.textContent = '已连接';
+  });
+
+  socket.addEventListener('message', event =&gt; {
+    const message = JSON.parse(event.data);
+
+    if (message.type === 'error') {
+      appendMessage(`错误：${message.payload.message}`);
+    } else {
+      appendMessage(message.payload?.text || message.payload?.message);
+    }
+  });
+
+  socket.addEventListener('error', () =&gt; {
+    status.textContent = '连接异常';
+  });
+
+  socket.addEventListener('close', () =&gt; {
+    status.textContent = '已断开';
+
+    if (manuallyClosed) return;
+
+    reconnectAttempts += 1;
+    const maximum = Math.min(30000, 1000 * 2 ** reconnectAttempts);
+    const delay = Math.floor(Math.random() * maximum);
+
+    appendMessage(`将在 ${delay} 毫秒后尝试第 ${reconnectAttempts} 次重连`);
+    reconnectTimer = setTimeout(connect, delay);
+  });
+}
+
+connect();
+</pre>
+<p>
+    JSON.parse 在正式代码中仍需 try/catch。这里沿用上一课已经约定的服务端 JSON 消息格式，重点展示重连流程。
+</p>
+<h2>
+    第二步：调整发送入口
+</h2>
+<p>
+    表单提交时不能假设连接一定处于 OPEN：
+</p>
+<pre tag="javascript">
+function sendMessage(message) {
+  if (socket.readyState !== WebSocket.OPEN) {
+    appendMessage('连接尚未就绪，本次消息未发送');
+    return false;
+  }
+
+  socket.send(JSON.stringify(message));
+  return true;
+}
+</pre>
+<p>
+    把原来的 socket.send(JSON.stringify(message)) 替换为 sendMessage(message)。只有返回 true 时才清空输入框和记录“已发送”。
+</p>
+<div class="tips">
+    “未发送时提示用户”只是入门处理。可靠业务应把操作写入带 requestId 的待确认队列，恢复连接后重试，并由服务端幂等去重。
+</div>
+<h2>
+    第三步：服务端添加 Ping/Pong
+</h2>
+<p>
+    在 server.js 的 wss 声明之后添加：
+</p>
+<pre tag="javascript">
+const heartbeatTimer = setInterval(() =&gt; {
+  for (const socket of wss.clients) {
+    if (socket.isAlive === false) {
+      socket.terminate();
+      continue;
+    }
+
+    socket.isAlive = false;
+    socket.ping();
+  }
+}, 30000);
+
+wss.on('connection', socket =&gt; {
+  socket.isAlive = true;
+  socket.on('pong', () =&gt; {
+    socket.isAlive = true;
+  });
+
+  // 保留原来的 connection 业务处理
+});
+</pre>
+<p>
+    如果文件中已有 wss.on('connection')，应把 isAlive 和 pong 代码合并进原回调，不要让两套初始化逻辑分散维护。
+</p>
+<h2>
+    第四步：处理服务器关闭
+</h2>
+<pre tag="javascript">
+wss.on('close', () =&gt; {
+  clearInterval(heartbeatTimer);
+});
+</pre>
+<h2>
+    验证重连
+</h2>
+<ol>
+    <li>启动服务并打开页面，等待状态变为已连接。</li>
+    <li>停止 Node.js 进程，观察 close 和重连倒计时。</li>
+    <li>等待几次失败后重新执行 npm start。</li>
+    <li>客户端应自动恢复为已连接，并能再次发送 JSON 消息。</li>
+    <li>打开多个页面同时测试，观察抖动是否让重连时间错开。</li>
+</ol>
+<h2>
+    主动关闭时不要重连
+</h2>
+<pre tag="javascript">
+window.addEventListener('pagehide', () =&gt; {
+  manuallyClosed = true;
+  clearTimeout(reconnectTimer);
+  socket.close(1000, '页面离开');
+});
+</pre>
+<p>
+    pagehide 只是辅助清理，不保证在所有终止场景执行。服务端仍需通过心跳识别失效连接。
+</p>
+<h2>
+    本课之后的边界
+</h2>
+<ul>
+    <li>连接恢复不会自动补发刚才失败的业务消息。</li>
+    <li>心跳恢复不会自动恢复房间、订阅和最后消息游标。</li>
+    <li>认证失败和协议不兼容不应无限重连。</li>
+    <li>生产部署还要配置 WSS、代理超时、限流和跨节点消息分发。</li>
+</ul>

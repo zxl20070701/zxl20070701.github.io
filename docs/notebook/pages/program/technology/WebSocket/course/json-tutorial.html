@@ -1,0 +1,147 @@
+<header>
+    WebSocket 入门 04：使用 JSON 消息协议
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    把上一课的纯文本回声改成结构化消息，让客户端和服务器通过 type 区分操作，通过 requestId 关联请求与响应，并学会处理格式错误。
+</p>
+<h2>
+    为什么不用纯文本表达所有业务
+</h2>
+<p>
+    “你好”和“加入房间”如果都只是任意字符串，服务器无法稳定判断其含义。结构化协议可以明确消息类型、请求标识和负载，并为后续 ACK、重试和版本演进留出空间。
+</p>
+<h2>
+    约定消息格式
+</h2>
+<pre tag="json">
+{
+  "version": 1,
+  "type": "echo.request",
+  "requestId": "客户端生成的唯一 ID",
+  "payload": {
+    "text": "你好"
+  }
+}
+</pre>
+<p>
+    服务器成功时返回 echo.response，格式错误时返回 error。一个 requestId 只对应一次逻辑请求。
+</p>
+<h2>
+    第一步：浏览器发送 JSON
+</h2>
+<p>
+    把表单提交中的 socket.send(input.value) 替换为：
+</p>
+<pre tag="javascript">
+const message = {
+  version: 1,
+  type: 'echo.request',
+  requestId: crypto.randomUUID(),
+  payload: { text: input.value }
+};
+
+socket.send(JSON.stringify(message));
+appendMessage(`发送：${message.payload.text}`);
+input.value = '';
+</pre>
+<h2>
+    第二步：服务端解析与校验
+</h2>
+<p>
+    把回声服务的 message 处理替换为：
+</p>
+<pre tag="javascript">
+socket.on('message', data =&gt; {
+  let message;
+
+  try {
+    message = JSON.parse(data.toString());
+  } catch (error) {
+    socket.send(JSON.stringify({
+      type: 'error',
+      payload: { message: '消息必须是有效 JSON' }
+    }));
+    return;
+  }
+
+  if (message.type !== 'echo.request' ||
+      typeof message.requestId !== 'string' ||
+      typeof message.payload?.text !== 'string') {
+    socket.send(JSON.stringify({
+      type: 'error',
+      requestId: message.requestId,
+      payload: { message: '消息结构不符合约定' }
+    }));
+    return;
+  }
+
+  socket.send(JSON.stringify({
+    type: 'echo.response',
+    requestId: message.requestId,
+    payload: {
+      text: `服务器回声：${message.payload.text}`
+    }
+  }));
+});
+</pre>
+<h2>
+    第三步：浏览器解析响应
+</h2>
+<p>
+    把浏览器原来的 message 事件处理替换为：
+</p>
+<pre tag="javascript">
+socket.addEventListener('message', event =&gt; {
+  let message;
+
+  try {
+    message = JSON.parse(event.data);
+  } catch (error) {
+    appendMessage('收到无法解析的服务器消息');
+    return;
+  }
+
+  switch (message.type) {
+    case 'echo.response':
+      appendMessage(`${message.payload.text}（${message.requestId}）`);
+      break;
+    case 'error':
+      appendMessage(`服务器错误：${message.payload.message}`);
+      break;
+    default:
+      appendMessage(`未知消息类型：${message.type}`);
+  }
+});
+</pre>
+<p>
+    服务器启动时主动发送的欢迎文本也需要改成 JSON，或者删除该消息，避免客户端把纯文本欢迎消息当成 JSON 解析失败。
+</p>
+<pre tag="javascript">
+socket.send(JSON.stringify({
+  type: 'session.ready',
+  payload: { message: '欢迎连接 JSON 回声服务器' }
+}));
+</pre>
+<h2>
+    第四步：处理 session.ready
+</h2>
+<pre tag="javascript">
+case 'session.ready':
+  appendMessage(message.payload.message);
+  break;
+</pre>
+<h2>
+    验证错误分支
+</h2>
+<ol>
+    <li>正常发送文本，检查 requestId 在请求和响应中一致。</li>
+    <li>在浏览器控制台执行 socket.send('不是 JSON')，观察服务器错误响应。</li>
+    <li>执行 socket.send(JSON.stringify({ type: 'unknown' }))，观察结构校验。</li>
+    <li>在 Network → WS → Messages 中查看实际发送与接收内容。</li>
+</ol>
+<div class="tips">
+    控制台测试代码需要能访问页面中的 socket 变量。如果它位于 script 的局部作用域，可以临时在代码中暴露调试引用，测试完成后删除。
+</div>

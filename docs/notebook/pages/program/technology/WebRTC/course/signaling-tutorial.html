@@ -1,0 +1,241 @@
+<header>
+    WebRTC 入门 05：通过信令连接两个浏览器
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    把上一课同页面中的直接 SDP 传递改造成 WebSocket 信令，让两个浏览器页面分别扮演呼叫端和接收端。本课使用最简单的“输入对方 ID”方式，不包含完整房间系统。
+</p>
+<h2>
+    架构变化
+</h2>
+<pre>
+上一课：caller.setRemoteDescription(callee.localDescription)
+              ↑ 同一页面直接传递
+
+本课：  浏览器 A → WebSocket 信令服务器 → 浏览器 B
+              Offer / Answer / ICE Candidate
+</pre>
+<p>
+    信令只负责交换控制消息，真正媒体仍通过 RTCPeerConnection 建立的路径传输。
+</p>
+<h2>
+    第一步：创建信令服务器
+</h2>
+<p>
+    新建 server.js：
+</p>
+<pre tag="javascript">
+const { WebSocketServer, WebSocket } = require('ws');
+const wss = new WebSocketServer({ port: 8080 });
+let nextId = 1;
+
+wss.on('connection', socket =&gt; {
+  socket.clientId = String(nextId++);
+  socket.send(JSON.stringify({
+    type: 'welcome',
+    id: socket.clientId
+  }));
+
+  socket.on('message', data =&gt; {
+    let message;
+    try {
+      message = JSON.parse(data.toString());
+    } catch (error) {
+      return;
+    }
+
+    const target = [...wss.clients].find(client =&gt;
+      client.readyState === WebSocket.OPEN &amp;&amp;
+      client.clientId === message.to
+    );
+
+    if (!target) return;
+
+    // 服务端覆盖发送者身份，避免客户端自报 from
+    message.from = socket.clientId;
+    target.send(JSON.stringify(message));
+  });
+});
+
+console.log('信令服务：ws://localhost:8080');
+</pre>
+<p>
+    保持静态页面的 npm run dev 运行，再打开另一个终端执行：
+</p>
+<pre>
+npm run signal
+</pre>
+<h2>
+    第二步：建立客户端信令连接
+</h2>
+<p>
+    在页面中添加本地 ID 展示、远端 ID 输入框和呼叫按钮，然后建立信令：
+</p>
+<pre tag="javascript">
+const signaling = new WebSocket(`ws://${location.hostname}:8080`);
+let localId;
+let remoteId;
+let peerConnection;
+const pendingCandidates = [];
+
+function sendSignal(message) {
+  if (signaling.readyState !== WebSocket.OPEN) {
+    throw new Error('信令连接尚未就绪');
+  }
+
+  signaling.send(JSON.stringify({
+    ...message,
+    to: remoteId
+  }));
+}
+</pre>
+<p>
+    只有 welcome 到达、远端 ID 已填写且 signaling.readyState 为 OPEN 时，才允许点击呼叫。
+</p>
+<h2>
+    第三步：统一创建 PeerConnection
+</h2>
+<pre tag="javascript">
+function createPeerConnection() {
+  peerConnection = new RTCPeerConnection();
+
+  peerConnection.addEventListener('icecandidate', event =&gt; {
+    if (event.candidate) {
+      sendSignal({
+        type: 'candidate',
+        payload: event.candidate.toJSON()
+      });
+    }
+  });
+
+  peerConnection.addEventListener('track', event =&gt; {
+    remoteVideo.srcObject = event.streams[0];
+  });
+
+  for (const track of localStream.getTracks()) {
+    peerConnection.addTrack(track, localStream);
+  }
+
+  return peerConnection;
+}
+
+async function applyRemoteDescription(description) {
+  await peerConnection.setRemoteDescription(description);
+
+  while (pendingCandidates.length &gt; 0) {
+    await peerConnection.addIceCandidate(pendingCandidates.shift());
+  }
+}
+</pre>
+<p>
+    本课仍使用上一个教程的 localStream、localVideo 和 remoteVideo。localStream 应在 createPeerConnection 前通过 getUserMedia 获取。
+</p>
+<h2>
+    第四步：呼叫端发送 Offer
+</h2>
+<pre tag="javascript">
+async function callPeer(targetId) {
+  remoteId = targetId;
+
+  if (!localStream) {
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: true
+    });
+    localVideo.srcObject = localStream;
+  }
+
+  createPeerConnection();
+
+  const offer = await peerConnection.createOffer();
+  await peerConnection.setLocalDescription(offer);
+
+  sendSignal({
+    type: 'offer',
+    payload: {
+      type: peerConnection.localDescription.type,
+      sdp: peerConnection.localDescription.sdp
+    }
+  });
+}
+</pre>
+<h2>
+    第五步：接收 Offer、Answer 与 Candidate
+</h2>
+<pre tag="javascript">
+signaling.addEventListener('message', async event =&gt; {
+  const message = JSON.parse(event.data);
+
+  if (message.type === 'welcome') {
+    localId = message.id;
+    console.log('我的 ID：', localId);
+    return;
+  }
+
+  if (message.type === 'offer') {
+    remoteId = message.from;
+
+    if (!localStream) {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: true
+      });
+      localVideo.srcObject = localStream;
+    }
+
+    createPeerConnection();
+    await applyRemoteDescription(message.payload);
+
+    const answer = await peerConnection.createAnswer();
+    await peerConnection.setLocalDescription(answer);
+
+    sendSignal({
+      type: 'answer',
+      payload: {
+        type: peerConnection.localDescription.type,
+        sdp: peerConnection.localDescription.sdp
+      }
+    });
+    return;
+  }
+
+  if (message.type === 'answer') {
+    await applyRemoteDescription(message.payload);
+    return;
+  }
+
+  if (message.type === 'candidate') {
+    if (peerConnection?.remoteDescription) {
+      await peerConnection.addIceCandidate(message.payload);
+    } else {
+      pendingCandidates.push(message.payload);
+    }
+  }
+});
+</pre>
+<h2>
+    第六步：运行两个页面
+</h2>
+<ol>
+    <li>保持静态服务器和信令服务器同时运行。</li>
+    <li>打开两个 localhost 页面，分别记录 welcome 返回的 ID。</li>
+    <li>在页面 A 输入页面 B 的 ID，并由 A 发起呼叫。</li>
+    <li>两个页面都允许摄像头和麦克风权限。</li>
+    <li>观察 B 收到 Offer 并返回 Answer，A 设置 Answer 后进入连接状态。</li>
+    <li>在 chrome://webrtc-internals 中确认双方 Candidate 和统计信息。</li>
+</ol>
+<h2>
+    示例的明确边界
+</h2>
+<ul>
+    <li>仅适合 localhost 学习；远程设备需要 HTTPS/WSS 和可访问的服务地址。</li>
+    <li>没有配置 STUN/TURN，跨 NAT 的公网连接不保证成功。</li>
+    <li>没有处理双方同时呼叫、重复 Offer、重连和会话过期。</li>
+    <li>信令服务器没有认证、房间权限、限流和消息审计。</li>
+    <li>挂断时应同时 close PeerConnection 并 stop 所有本地 Track。</li>
+</ul>
+<p>
+    完成这条入门路径后，再在快速使用中系统学习 Trickle ICE、Perfect Negotiation、TURN、多人拓扑和生产部署。
+</p>

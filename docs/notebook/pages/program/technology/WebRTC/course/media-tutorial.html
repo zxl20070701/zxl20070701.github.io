@@ -1,0 +1,142 @@
+<header>
+    WebRTC 入门 03：采集并预览本地媒体
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    使用 getUserMedia 获取摄像头与麦克风，在页面中预览本地视频，并掌握静音、停止轨道和错误处理。完成本课后再把同一个 MediaStream 送入 PeerConnection。
+</p>
+<h2>
+    第一步：编写页面结构
+</h2>
+<p>
+    把 index.html 替换为：
+</p>
+<pre tag="html">
+&lt;!doctype html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;WebRTC 本地媒体&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;本地媒体采集&lt;/h1&gt;
+  &lt;button id="start"&gt;开启摄像头和麦克风&lt;/button&gt;
+  &lt;button id="mute" disabled&gt;切换麦克风&lt;/button&gt;
+  &lt;button id="stop" disabled&gt;停止采集&lt;/button&gt;
+  &lt;p id="status"&gt;尚未采集&lt;/p&gt;
+  &lt;video id="preview" autoplay muted playsinline width="480"&gt;&lt;/video&gt;
+
+  &lt;script&gt;
+    const startButton = document.querySelector('#start');
+    const muteButton = document.querySelector('#mute');
+    const stopButton = document.querySelector('#stop');
+    const status = document.querySelector('#status');
+    const preview = document.querySelector('#preview');
+
+    let localStream;
+
+    startButton.addEventListener('click', async () =&gt; {
+      try {
+        status.textContent = '正在请求权限';
+
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true
+          },
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+
+        preview.srcObject = localStream;
+        status.textContent = '采集中';
+        startButton.disabled = true;
+        muteButton.disabled = false;
+        stopButton.disabled = false;
+
+        for (const track of localStream.getTracks()) {
+          track.addEventListener('ended', () =&gt; {
+            console.log('轨道已结束：', track.kind);
+          });
+        }
+      } catch (error) {
+        console.error(error);
+        status.textContent = `${error.name}：${error.message}`;
+      }
+    });
+
+    muteButton.addEventListener('click', () =&gt; {
+      for (const track of localStream.getAudioTracks()) {
+        track.enabled = !track.enabled;
+      }
+
+      const enabled = localStream.getAudioTracks()[0]?.enabled;
+      status.textContent = enabled ? '麦克风已开启' : '麦克风已暂停输出';
+    });
+
+    function stopCapture() {
+      localStream?.getTracks().forEach(track =&gt; track.stop());
+      preview.srcObject = null;
+      status.textContent = '已停止采集';
+      startButton.disabled = false;
+      muteButton.disabled = true;
+      stopButton.disabled = true;
+    }
+
+    stopButton.addEventListener('click', stopCapture);
+    window.addEventListener('pagehide', stopCapture);
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+<h2>
+    第二步：理解 MediaStream
+</h2>
+<pre tag="javascript">
+console.log(localStream.id);
+console.log(localStream.active);
+console.log(localStream.getTracks());
+console.log(localStream.getAudioTracks());
+console.log(localStream.getVideoTracks());
+</pre>
+<p>
+    一次 getUserMedia 可以同时返回音频和视频 Track。以后加入 PeerConnection 时，通常遍历 getTracks，而不是把整个 Stream 当作单个 Track。
+</p>
+<h2>
+    第三步：区分 enabled 与 stop
+</h2>
+<ul>
+    <li>enabled=false 暂停该 Track 输出内容，轨道仍处于 live，可以再次开启。</li>
+    <li>stop 结束轨道并释放采集资源，readyState 变为 ended，不能再次启用。</li>
+    <li>把 video.srcObject=null 只是移除播放来源，不会自动停止设备。</li>
+</ul>
+<h2>
+    第四步：测试权限失败
+</h2>
+<ol>
+    <li>允许权限，确认预览和设备指示灯。</li>
+    <li>切换麦克风，观察 enabled 状态和本地声音行为。</li>
+    <li>点击停止，确认系统摄像头指示结束。</li>
+    <li>在站点权限中拒绝摄像头，再次点击开始，观察 NotAllowedError。</li>
+    <li>关闭其他占用摄像头程序或改用另一设备，理解 NotReadableError。</li>
+</ol>
+<h2>
+    本地预览为什么 muted
+</h2>
+<p>
+    muted 防止自己的麦克风声音经本地扬声器播放形成回声，不会修改音频 Track，也不会阻止下一课把声音发送给远端。
+</p>
+<h2>
+    本课检查
+</h2>
+<ol>
+    <li>能成功获取 MediaStream 并预览。</li>
+    <li>能独立控制音频 Track 的 enabled。</li>
+    <li>停止后所有 Track 都是 ended。</li>
+    <li>权限拒绝和设备错误能显示明确原因。</li>
+</ol>

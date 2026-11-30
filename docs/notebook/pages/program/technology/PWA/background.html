@@ -1,0 +1,142 @@
+<header>
+    后台同步与后台任务
+</header>
+<h2>
+    Service Worker 不是常驻后台进程
+</h2>
+<p>
+    Service Worker 由浏览器按事件启动，也可能随时被终止。后台同步 API 的触发时间、频率和执行时长均受浏览器、操作系统、电量、网络和用户设置影响，不能用来实现精确定时器或保证任务一定执行。
+</p>
+<h2>
+    Background Sync
+</h2>
+<p>
+    Background Sync 适合“用户离线提交了操作，网络恢复后补发一次”的场景。注册 sync 标签后，浏览器在合适时机向 Service Worker 派发 sync 事件。
+</p>
+<h3>
+    页面注册同步
+</h3>
+<pre tag="javascript">
+async function queueOperation(operation) {
+  await saveToOutbox(operation);
+
+  const registration = await navigator.serviceWorker.ready;
+  if ('sync' in registration) {
+    try {
+      await registration.sync.register('outbox-sync');
+      return;
+    } catch (error) {
+      console.warn('后台同步注册失败，改为页内重试', error);
+    }
+  }
+
+  await flushOutbox();
+}
+</pre>
+<h3>
+    Worker 处理同步
+</h3>
+<pre tag="javascript">
+self.addEventListener('sync', event =&gt; {
+  if (event.tag === 'outbox-sync') {
+    event.waitUntil(flushOutbox());
+  }
+});
+
+async function flushOutbox() {
+  const operations = await readOutbox();
+
+  for (const operation of operations) {
+    const response = await fetch(operation.url, {
+      method: operation.method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        operationId: operation.id,
+        payload: operation.payload
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('同步失败，保留队列等待重试');
+    }
+
+    await removeFromOutbox(operation.id);
+  }
+}
+</pre>
+<p>
+    lastChance 表示浏览器可能不再提供后续重试机会，此时应清理无法继续的任务并保存状态，而不是无限保留失败队列。真正不可重试的 4xx 错误应与网络错误区分。
+</p>
+<h2>
+    Periodic Background Sync
+</h2>
+<p>
+    Periodic Background Sync 允许已安装应用在浏览器决定的周期内同步少量内容，例如更新摘要。它通常依赖安装状态、用户参与度和平台支持，不能用于高频实时任务。
+</p>
+<pre tag="javascript">
+const registration = await navigator.serviceWorker.ready;
+
+if ('periodicSync' in registration) {
+  try {
+    await registration.periodicSync.register('refresh-content', {
+      minInterval: 24 * 60 * 60 * 1000
+    });
+  } catch (error) {
+    console.warn('无法注册周期同步', error);
+  }
+}
+</pre>
+<pre tag="javascript">
+self.addEventListener('periodicsync', event =&gt; {
+  if (event.tag === 'refresh-content') {
+    event.waitUntil(refreshCachedContent());
+  }
+});
+</pre>
+<p>
+    minInterval 只是应用表达的最小期望，不是调度承诺。使用前可查询权限状态，并始终保留应用打开时主动刷新的路径。
+</p>
+<h2>
+    Background Fetch
+</h2>
+<p>
+    Background Fetch 面向较大的文件下载或上传任务，可以让浏览器在任务执行期间展示进度并处理失败。支持范围有限，且大文件会显著消耗流量、存储和电量，必须提供普通页面内下载的替代方案。
+</p>
+<pre tag="javascript">
+const registration = await navigator.serviceWorker.ready;
+
+if ('backgroundFetch' in registration) {
+  const fetchGroup = await registration.backgroundFetch.fetch(
+    'offline-course-1',
+    ['./course/video.mp4', './course/notes.pdf'],
+    {
+      title: '下载课程',
+      icons: [{ src: './icons/icon-192.png', sizes: '192x192' }]
+    }
+  );
+
+  fetchGroup.addEventListener('progress', () =&gt; {
+    console.log(fetchGroup.downloaded, fetchGroup.downloadTotal);
+  });
+}
+</pre>
+<h2>
+    后台任务设计原则
+</h2>
+<ul>
+    <li>
+        任务状态必须写入 IndexedDB，不能只存在 Worker 内存中。
+    </li>
+    <li>
+        所有任务都应幂等，并允许重复触发、过期、取消和失败重试。
+    </li>
+    <li>
+        使用 waitUntil 包住完整异步任务；长时间任务仍可能被浏览器中止，应支持断点或分片恢复。
+    </li>
+    <li>
+        提供页面内在线执行和手动重试作为基础能力，后台 API 只负责增强。
+    </li>
+    <li>
+        不要把 Background Sync 当作 cron，不要依赖固定时间执行，也不要在后台偷偷进行大量网络活动。
+    </li>
+</ul>

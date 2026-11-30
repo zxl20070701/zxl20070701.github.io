@@ -1,0 +1,128 @@
+<header>
+    PWA 入门 04：添加 Manifest 与安装能力
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    为上一课的 App Shell 添加应用身份、启动地址、显示方式和真实图标，并学习如何检查安装信息。安装只改变应用启动和展示方式，本课结束时离线刷新仍会失败。
+</p>
+<h2>
+    准备真实图标
+</h2>
+<p>
+    在项目根目录创建 icons 文件夹，放入两张自行准备的 PNG 图标：
+</p>
+<pre>
+icons/
+├─ icon-192.png   # 真实尺寸 192×192
+└─ icon-512.png   # 真实尺寸 512×512
+</pre>
+<p>
+    文件名、尺寸和 MIME 类型必须一致。不要使用不存在或尺寸不符的占位图，否则 Manifest 检查和安装展示可能失败。
+</p>
+<h2>
+    创建 manifest.json
+</h2>
+<pre tag="json">
+{
+  "id": "./",
+  "name": "我的第一个 PWA",
+  "short_name": "第一个PWA",
+  "description": "用于学习应用外壳、安装和离线缓存",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#1976d2",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
+</pre>
+<h2>
+    在页面引入 Manifest
+</h2>
+<p>
+    在 index.html 的 head 中加入：
+</p>
+<pre tag="html">
+&lt;link rel="manifest" href="./manifest.json"&gt;
+&lt;meta name="theme-color" content="#1976d2"&gt;
+</pre>
+<h2>
+    添加可选安装按钮
+</h2>
+<p>
+    在 body 的应用外壳中添加按钮。默认隐藏，只有浏览器提供安装事件时才显示。
+</p>
+<pre tag="html">
+&lt;button id="install-app" type="button" hidden&gt;安装应用&lt;/button&gt;
+</pre>
+<p>
+    在 app.js 中追加：
+</p>
+<pre tag="javascript">
+let deferredInstallPrompt = null;
+const installButton = document.querySelector('#install-app');
+
+window.addEventListener('beforeinstallprompt', event =&gt; {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+
+installButton.addEventListener('click', async () =&gt; {
+  if (!deferredInstallPrompt) return;
+
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  console.log('安装选择：', choice.outcome);
+
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+
+window.addEventListener('appinstalled', () =&gt; {
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+  console.log('应用已安装');
+});
+</pre>
+<p>
+    不是所有浏览器都提供 beforeinstallprompt。按钮始终隐藏时，可以查看浏览器菜单中的“安装”或“添加到主屏幕”入口，不要假设代码一定出错。
+</p>
+<h2>
+    检查 Manifest
+</h2>
+<ol>
+    <li>打开 Application → Manifest。</li>
+    <li>确认 id、start_url 和 scope 没有解析错误。</li>
+    <li>确认两张图标都能显示，尺寸分别为 192×192 和 512×512。</li>
+    <li>检查 name、short_name、background_color 和 theme_color。</li>
+    <li>如果修改后未更新，刷新页面并检查 Network 中 manifest.json 的响应。</li>
+</ol>
+<h2>
+    验证安装与启动
+</h2>
+<ol>
+    <li>通过浏览器提供的安装入口安装应用。</li>
+    <li>从应用图标启动，确认打开的是 index.html。</li>
+    <li>观察独立窗口与普通标签页的差异。</li>
+    <li>安装状态下断网重新打开，记录失败现象。</li>
+</ol>
+<div class="tips">
+    本课最关键的结论：Manifest 完整且能够安装，并不代表应用已经离线可用。
+</div>

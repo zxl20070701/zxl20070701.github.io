@@ -1,0 +1,218 @@
+<header>
+    入门：完成第一次 PeerConnection 连接
+</header>
+<h2>
+    教程目标
+</h2>
+<p>
+    在同一个页面中创建两个 RTCPeerConnection，让“呼叫端”采集摄像头和麦克风，再通过 WebRTC 把媒体传给“接收端”。示例不需要信令服务器和 STUN/TURN，适合先理解 Offer、Answer、ICE 和 ontrack。
+</p>
+<p>
+    两个 PeerConnection 分别模拟两个浏览器。真实项目中，应把代码里的直接 SDP 传递替换为 WebSocket 或其他信令通道。
+</p>
+<h2>
+    第一步：准备 HTTPS 或 localhost
+</h2>
+<p>
+    摄像头和麦克风采集需要安全上下文。把下面的文件保存为 index.html，并通过 localhost 静态服务器访问，不要直接双击 file:// 文件。
+</p>
+<pre>
+npm install -g serve
+serve .
+</pre>
+<p>
+    也可以使用任意已有静态服务器。打开终端输出中的 localhost 地址，并允许摄像头和麦克风权限。
+</p>
+<h2>
+    第二步：完整页面
+</h2>
+<pre tag="html">
+&lt;!doctype html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;WebRTC 入门连接&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;同一页面内的 WebRTC 连接&lt;/h1&gt;
+  &lt;button id="start"&gt;开始连接&lt;/button&gt;
+  &lt;button id="hangup" disabled&gt;挂断&lt;/button&gt;
+  &lt;p id="status"&gt;尚未开始&lt;/p&gt;
+
+  &lt;h2&gt;本地采集&lt;/h2&gt;
+  &lt;video id="local" autoplay muted playsinline width="320"&gt;&lt;/video&gt;
+
+  &lt;h2&gt;通过 PeerConnection 接收&lt;/h2&gt;
+  &lt;video id="remote" autoplay playsinline width="320"&gt;&lt;/video&gt;
+
+  &lt;script&gt;
+    const startButton = document.querySelector('#start');
+    const hangupButton = document.querySelector('#hangup');
+    const status = document.querySelector('#status');
+    const localVideo = document.querySelector('#local');
+    const remoteVideo = document.querySelector('#remote');
+
+    let localStream;
+    let caller;
+    let callee;
+
+    function waitForIceGathering(peerConnection) {
+      if (peerConnection.iceGatheringState === 'complete') {
+        return Promise.resolve();
+      }
+
+      return new Promise(resolve =&gt; {
+        function checkState() {
+          if (peerConnection.iceGatheringState === 'complete') {
+            peerConnection.removeEventListener(
+              'icegatheringstatechange',
+              checkState
+            );
+            resolve();
+          }
+        }
+
+        peerConnection.addEventListener(
+          'icegatheringstatechange',
+          checkState
+        );
+      });
+    }
+
+    startButton.addEventListener('click', async () =&gt; {
+      startButton.disabled = true;
+
+      try {
+        status.textContent = '正在申请媒体权限';
+
+        // 1. 呼叫端采集媒体
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: true
+        });
+        localVideo.srcObject = localStream;
+
+        // 2. 创建两个 PeerConnection，模拟两个浏览器
+        caller = new RTCPeerConnection();
+        callee = new RTCPeerConnection();
+
+        caller.addEventListener('connectionstatechange', () =&gt; {
+          status.textContent = `呼叫端状态：${caller.connectionState}`;
+        });
+
+        // 3. 接收端拿到远端轨道后交给 video 播放
+        callee.addEventListener('track', event =&gt; {
+          remoteVideo.srcObject = event.streams[0];
+        });
+
+        // 4. 把本地音视频轨道加入呼叫端
+        for (const track of localStream.getTracks()) {
+          caller.addTrack(track, localStream);
+        }
+
+        // 5. 呼叫端创建 Offer
+        const offer = await caller.createOffer();
+        await caller.setLocalDescription(offer);
+
+        // 教程等待所有候选收集完成，直接传完整 SDP
+        await waitForIceGathering(caller);
+
+        // 6. 直接调用代表“信令服务器把 Offer 发给接收端”
+        await callee.setRemoteDescription(caller.localDescription);
+
+        // 7. 接收端创建 Answer
+        const answer = await callee.createAnswer();
+        await callee.setLocalDescription(answer);
+        await waitForIceGathering(callee);
+
+        // 8. 直接调用代表“信令服务器把 Answer 发回呼叫端”
+        await caller.setRemoteDescription(callee.localDescription);
+
+        status.textContent = 'SDP 协商完成，正在建立媒体连接';
+        hangupButton.disabled = false;
+      } catch (error) {
+        console.error(error);
+        hangup();
+        status.textContent = `启动失败：${error.message}`;
+      }
+    });
+
+    function hangup() {
+      caller?.close();
+      callee?.close();
+      localStream?.getTracks().forEach(track =&gt; track.stop());
+
+      localVideo.srcObject = null;
+      remoteVideo.srcObject = null;
+      status.textContent = '已挂断并释放媒体设备';
+      startButton.disabled = false;
+      hangupButton.disabled = true;
+    }
+
+    hangupButton.addEventListener('click', hangup);
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+<h2>
+    第三步：观察连接过程
+</h2>
+<ol>
+    <li>点击开始连接，允许摄像头和麦克风权限。</li>
+    <li>本地 video 直接显示 MediaStream。</li>
+    <li>呼叫端创建 Offer，接收端根据 Offer 创建 Answer。</li>
+    <li>双方设置本地与远端描述，并交换包含 ICE Candidate 的 SDP。</li>
+    <li>接收端触发 track，把远端 MediaStream 交给第二个 video。</li>
+    <li>当 caller.connectionState 变为 connected，说明连接已建立。</li>
+</ol>
+<h2>
+    为什么本地视频要 muted
+</h2>
+<p>
+    本地视频同时播放自己的麦克风声音容易形成回声，因此设置 muted。静音的是 video 播放元素，不是发送给远端的音频 Track。
+</p>
+<h2>
+    改造成真实两端通话
+</h2>
+<p>
+    把教程中的两次直接调用：</p>
+<pre tag="javascript">
+await callee.setRemoteDescription(caller.localDescription);
+await caller.setRemoteDescription(callee.localDescription);
+</pre>
+<p>
+    替换为信令发送与接收：</p>
+<pre tag="javascript">
+// 呼叫端发送 Offer
+signaling.send({ type: 'offer', payload: caller.localDescription });
+
+// 接收端收到 Offer 后返回 Answer
+await callee.setRemoteDescription(offer);
+const answer = await callee.createAnswer();
+await callee.setLocalDescription(answer);
+signaling.send({ type: 'answer', payload: callee.localDescription });
+
+// 呼叫端收到 Answer
+await caller.setRemoteDescription(answer);
+</pre>
+<p>
+    真实应用通常使用 Trickle ICE，在 icecandidate 事件产生候选时立即发送，而不是等待全部收集完成。跨公网还需要配置 STUN/TURN，并处理 Candidate 暂存、协商冲突、重连和权限。
+</p>
+<h2>
+    练习：添加数据通道
+</h2>
+<pre tag="javascript">
+// 在 createOffer 之前创建
+const channel = caller.createDataChannel('chat');
+channel.addEventListener('open', () =&gt; channel.send('你好'));
+
+callee.addEventListener('datachannel', event =&gt; {
+  event.channel.addEventListener('message', messageEvent =&gt; {
+    console.log('收到：', messageEvent.data);
+  });
+});
+</pre>
+<div class="tips">
+    挂断时必须同时 close 两个 PeerConnection 并 stop 所有本地 Track。只关闭视频元素不会释放摄像头和麦克风。
+</div>

@@ -1,0 +1,217 @@
+<header>
+    Node.js 服务端实现
+</header>
+<h2>
+    选择服务端库
+</h2>
+<p>
+    Node.js 可以使用 ws、Socket.IO、uWebSockets.js 等方案。ws 更接近标准 WebSocket 协议，Socket.IO 在其上提供房间、自动重连和回退等额外能力，但 Socket.IO 客户端不能直接与任意标准 WebSocket 服务端互换。
+</p>
+<h2>
+    安装 ws
+</h2>
+<pre tag="javascript">
+npm install ws
+</pre>
+<h2>
+    基础服务
+</h2>
+<pre tag="javascript">
+const http = require('http');
+const { WebSocketServer, WebSocket } = require('ws');
+
+const server = http.createServer();
+const wss = new WebSocketServer({
+  server,
+  path: '/chat',
+  maxPayload: 64 * 1024
+});
+
+wss.on('connection', (socket, request) =&gt; {
+  console.log('客户端连接：', request.socket.remoteAddress);
+
+  socket.on('message', data =&gt; {
+    console.log('收到：', data.toString());
+    socket.send(JSON.stringify({ type: 'ack' }));
+  });
+
+  socket.on('close', (code, reason) =&gt; {
+    console.log('连接关闭：', code, reason.toString());
+  });
+
+  socket.on('error', error =&gt; {
+    console.error('连接错误：', error);
+  });
+});
+
+server.listen(8080, () =&gt; {
+  console.log('WebSocket 服务监听在 8080 端口');
+});
+</pre>
+<p>
+    客户端连接地址为 ws://localhost:8080/chat。生产环境通常由 Nginx、负载均衡器或应用服务器终止 TLS，再把升级请求转发给 Node.js 服务。
+</p>
+<h2>
+    广播消息
+</h2>
+<pre tag="javascript">
+function broadcast(message) {
+  const data = JSON.stringify(message);
+
+  for (const client of wss.clients) {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(data, error =&gt; {
+        if (error) console.error('发送失败：', error);
+      });
+    }
+  }
+}
+
+wss.on('connection', socket =&gt; {
+  socket.on('message', data =&gt; {
+    broadcast({
+      type: 'chat.message',
+      payload: { text: data.toString() }
+    });
+  });
+});
+</pre>
+<p>
+    wss.clients 只包含当前 Node.js 进程内的连接。多进程或多服务器部署时，直接遍历它无法广播到其他节点。
+</p>
+<h2>
+    解析和校验业务消息
+</h2>
+<pre tag="javascript">
+socket.on('message', data =&gt; {
+  let message;
+
+  try {
+    message = JSON.parse(data.toString());
+  } catch (error) {
+    socket.close(1008, '消息不是有效 JSON');
+    return;
+  }
+
+  if (typeof message.type !== 'string' ||
+      !message.payload ||
+      typeof message.payload !== 'object') {
+    socket.close(1008, '消息结构不合法');
+    return;
+  }
+
+  handleMessage(socket, message).catch(error =&gt; {
+    console.error(error);
+    socket.send(JSON.stringify({
+      type: 'error',
+      requestId: message.requestId,
+      payload: { message: '处理失败' }
+    }));
+  });
+});
+</pre>
+<p>
+    1007 用于无效 UTF-8 等文本编码问题；JSON 结构或业务策略校验失败通常使用 1008，也可以先返回应用错误消息再决定是否关闭。实际项目应统一错误协议。
+</p>
+<h2>
+    握手认证与 Origin 校验
+</h2>
+<pre tag="javascript">
+const allowedOrigins = new Set(['https://app.example.com']);
+
+const wss = new WebSocketServer({
+  server,
+  path: '/chat',
+  maxPayload: 64 * 1024,
+  verifyClient: async (info, done) =&gt; {
+    try {
+      if (!allowedOrigins.has(info.origin)) {
+        done(false, 403, 'Forbidden origin');
+        return;
+      }
+
+      const user = await authenticateUpgrade(info.req);
+      if (!user) {
+        done(false, 401, 'Unauthorized');
+        return;
+      }
+
+      info.req.user = user;
+      done(true);
+    } catch (error) {
+      done(false, 500, 'Authentication failed');
+    }
+  }
+});
+</pre>
+<ul>
+    <li>Origin 校验用于降低跨站 WebSocket 劫持风险，但 Origin 不是用户身份凭证。</li>
+    <li>浏览器 WebSocket API 不能自定义 Authorization 握手头，可使用安全 Cookie 或短期一次性连接票据。</li>
+    <li>不要在 URL 查询参数中放长期令牌，因为 URL 容易进入代理、访问和历史日志。</li>
+    <li>握手通过只代表建立连接，发送每条敏感命令时仍要检查其资源权限。</li>
+</ul>
+<h2>
+    心跳保活
+</h2>
+<pre tag="javascript">
+function heartbeat() {
+  this.isAlive = true;
+}
+
+wss.on('connection', socket =&gt; {
+  socket.isAlive = true;
+  socket.on('pong', heartbeat);
+});
+
+const heartbeatTimer = setInterval(() =&gt; {
+  for (const socket of wss.clients) {
+    if (socket.isAlive === false) {
+      socket.terminate();
+      continue;
+    }
+
+    socket.isAlive = false;
+    socket.ping();
+  }
+}, 30000);
+
+wss.on('close', () =&gt; {
+  clearInterval(heartbeatTimer);
+});
+</pre>
+<p>
+    terminate 会立即中止失效连接，ping/pong 用于正常保活。心跳间隔应与应用延迟、服务器资源和代理空闲超时共同设计，不是越短越好。
+</p>
+<h2>
+    发送背压与资源限制
+</h2>
+<ul>
+    <li>限制 maxPayload、每个连接发送速率、每个用户连接数和广播频率。</li>
+    <li>关注 socket.bufferedAmount 与发送回调，避免向慢客户端无限堆积数据。</li>
+    <li>对非关键实时数据可以合并、采样或丢弃中间状态，只保留最新状态。</li>
+    <li>不要在 message 事件中执行没有并发上限的重型计算或数据库操作。</li>
+</ul>
+<h2>
+    优雅停机
+</h2>
+<pre tag="javascript">
+function shutdown() {
+  clearInterval(heartbeatTimer);
+
+  for (const socket of wss.clients) {
+    socket.close(1012, '服务器正在重启');
+  }
+
+  server.close(() =&gt; process.exit(0));
+
+  setTimeout(() =&gt; {
+    for (const socket of wss.clients) socket.terminate();
+    process.exit(1);
+  }, 10000).unref();
+}
+
+process.on('SIGTERM', shutdown);
+</pre>
+<p>
+    1012 告诉客户端服务正在重启，客户端应使用退避算法重连。负载均衡器需要提前停止向待下线节点分配新连接，并给旧连接留出退出时间。
+</p>

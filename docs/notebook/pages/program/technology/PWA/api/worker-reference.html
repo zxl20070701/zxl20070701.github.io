@@ -1,0 +1,134 @@
+<header>
+    速查：Service Worker 与 Cache API
+</header>
+<h2>
+    页面注册容器
+</h2>
+<pre tag="javascript">
+const registration = await navigator.serviceWorker.register('./sw.js', {
+  scope: './',
+  type: 'classic',
+  updateViaCache: 'imports'
+});
+
+const readyRegistration = await navigator.serviceWorker.ready;
+const currentRegistration = await navigator.serviceWorker.getRegistration('./');
+const allRegistrations = await navigator.serviceWorker.getRegistrations();
+</pre>
+<ul>
+    <li><span class="important">navigator.serviceWorker.controller</span>：当前控制页面的 Worker，未受控制时为 null。</li>
+    <li><span class="important">controllerchange</span>：控制 Worker 发生变化。</li>
+    <li><span class="important">message</span>：页面收到 Worker 的 postMessage。</li>
+    <li><span class="important">messageerror</span>：消息反序列化失败。</li>
+</ul>
+<h2>
+    ServiceWorkerRegistration
+</h2>
+<ul>
+    <li>installing：正在安装的 Worker。</li>
+    <li>waiting：已安装但等待激活的 Worker。</li>
+    <li>active：当前激活 Worker。</li>
+    <li>scope：注册控制范围。</li>
+    <li>updateViaCache：更新检查使用 HTTP 缓存的方式。</li>
+    <li>navigationPreload：导航预加载管理对象。</li>
+    <li>pushManager：推送订阅入口。</li>
+    <li>sync / periodicSync / backgroundFetch：支持时的后台能力入口。</li>
+</ul>
+<pre tag="javascript">
+await registration.update();
+await registration.unregister();
+
+registration.addEventListener('updatefound', () =&gt; {
+  const worker = registration.installing;
+  worker.addEventListener('statechange', () =&gt; {
+    console.log(worker.state);
+  });
+});
+</pre>
+<h2>
+    ServiceWorker 状态
+</h2>
+<p>
+    parsed → installing → installed → activating → activated；安装失败、被替换或注销后可进入 redundant。Worker 具有 scriptURL 和 state，并可接收 message 事件。
+</p>
+<h2>
+    Worker 全局常用事件
+</h2>
+<pre tag="javascript">
+self.addEventListener('install', event =&gt; {});
+self.addEventListener('activate', event =&gt; {});
+self.addEventListener('fetch', event =&gt; {});
+self.addEventListener('message', event =&gt; {});
+self.addEventListener('push', event =&gt; {});
+self.addEventListener('sync', event =&gt; {});
+self.addEventListener('periodicsync', event =&gt; {});
+self.addEventListener('notificationclick', event =&gt; {});
+</pre>
+<ul>
+    <li><span class="important">event.waitUntil(promise)</span>：延长功能事件生命周期。</li>
+    <li><span class="important">FetchEvent.respondWith(response)</span>：提供网络响应。</li>
+    <li><span class="important">FetchEvent.preloadResponse</span>：导航预加载响应 Promise。</li>
+    <li><span class="important">self.skipWaiting()</span>：请求跳过等待，注意版本混用。</li>
+    <li><span class="important">self.clients.claim()</span>：让激活 Worker 接管 scope 内已有客户端。</li>
+</ul>
+<h2>
+    Clients API
+</h2>
+<pre tag="javascript">
+const clients = await self.clients.matchAll({
+  type: 'window',
+  includeUncontrolled: true
+});
+
+await self.clients.openWindow('./index.html');
+await windowClient.focus();
+await windowClient.navigate('./new-page');
+client.postMessage({ type: 'refresh' });
+</pre>
+<h2>
+    CacheStorage
+</h2>
+<pre tag="javascript">
+const cache = await caches.open('app-v1');
+const response = await caches.match(request);
+const names = await caches.keys();
+const exists = await caches.has('app-v1');
+await caches.delete('app-old');
+</pre>
+<h2>
+    Cache 实例
+</h2>
+<pre tag="javascript">
+await cache.add(request);
+await cache.addAll(['./index.html', './app.js']);
+await cache.put(request, response.clone());
+
+const cached = await cache.match(request);
+const matches = await cache.matchAll(request);
+const requests = await cache.keys();
+await cache.delete(request);
+</pre>
+<h2>
+    match 选项
+</h2>
+<pre tag="javascript">
+cache.match(request, {
+  ignoreSearch: false,
+  ignoreMethod: false,
+  ignoreVary: false
+});
+</pre>
+<ul>
+    <li>ignoreSearch：忽略 URL 查询参数，适合明确的静态资源哈希参数。</li>
+    <li>ignoreMethod：忽略请求方法；Cache.put 仍只允许 GET。</li>
+    <li>ignoreVary：匹配时忽略响应 Vary 头约束，应谨慎使用。</li>
+</ul>
+<h2>
+    常见限制
+</h2>
+<ul>
+    <li>Cache.put 不能缓存非 GET 请求和 206 Partial Content。</li>
+    <li>Response Body 只能消费一次，写入缓存时使用 response.clone()。</li>
+    <li>cache.addAll 任一失败会使整体失败。</li>
+    <li>Worker 无 DOM、window、document 和 localStorage。</li>
+</ul>

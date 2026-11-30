@@ -1,0 +1,176 @@
+<header>
+    Service Worker
+</header>
+<h2>
+    基本特征
+</h2>
+<p>
+    Service Worker 是一种事件驱动的 Worker，运行在独立线程和独立生命周期中。它可以拦截网络请求、访问 Cache Storage 与 IndexedDB、接收推送，但不能访问 DOM、document 或 window，也不能使用同步 XHR 和 localStorage。
+</p>
+<p>
+    浏览器会在没有事件时终止它，因此不能把内存变量、setTimeout 或 setInterval 当作可靠的后台任务机制。需要延续的异步工作必须交给事件的 waitUntil，需要持久化的数据必须写入存储。
+</p>
+<h2>
+    注册
+</h2>
+<pre tag="javascript">
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', async () =&gt; {
+    try {
+      const registration = await navigator.serviceWorker.register('./sw.js');
+      console.log('注册成功，scope：', registration.scope);
+    } catch (error) {
+      console.error('注册失败：', error);
+    }
+  });
+}
+</pre>
+<p>
+    注册只声明脚本地址和选项，不代表安装、激活或控制已经完成。首次访问时页面通常由普通网络加载，Service Worker 激活后才可能控制后续请求或页面。
+</p>
+<h2>
+    scope 与脚本位置
+</h2>
+<p>
+    默认 scope 是 Service Worker 脚本所在目录。例如 /tools/sw.js 默认控制 /tools/ 下的页面。显式设置 scope: './' 通常与默认行为一致，不要把当前页面的完整 pathname 当作目录 scope。
+</p>
+<pre tag="javascript">
+await navigator.serviceWorker.register('./sw.js', {
+  scope: './'
+});
+</pre>
+<p>
+    要让脚本控制其所在目录之上的页面，需要同时满足同源规则，并由服务器通过 Service-Worker-Allowed 响应头允许更大的 scope。客户端控制范围也不能越过源。
+</p>
+<h2>
+    生命周期
+</h2>
+<ol>
+    <li>
+        <span class="important">注册</span>：浏览器解析注册信息并检查脚本。
+    </li>
+    <li>
+        <span class="important">安装中</span>：触发 install，常用于建立新版本缓存。
+    </li>
+    <li>
+        <span class="important">等待中</span>：如果仍有旧 Service Worker 控制页面，新版本通常进入 waiting。
+    </li>
+    <li>
+        <span class="important">激活中</span>：触发 activate，常用于清理旧缓存和迁移数据。
+    </li>
+    <li>
+        <span class="important">已激活</span>：处理 fetch、push、sync 等功能事件。
+    </li>
+    <li>
+        <span class="important">冗余</span>：脚本被替换、安装失败或被注销后进入 redundant。
+    </li>
+</ol>
+<h2>
+    install 与 activate
+</h2>
+<pre tag="javascript">
+const CACHE_NAME = 'my-app-v1';
+
+self.addEventListener('install', event =&gt; {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =&gt;
+      cache.addAll(['./', './index.html', './app.js', './app.css'])
+    )
+  );
+});
+
+self.addEventListener('activate', event =&gt; {
+  event.waitUntil(
+    caches.keys()
+      .then(keys =&gt; Promise.all(
+        keys
+          .filter(key =&gt; key.startsWith('my-app-') &amp;&amp; key !== CACHE_NAME)
+          .map(key =&gt; caches.delete(key))
+      ))
+      .then(() =&gt; self.clients.claim())
+  );
+});
+</pre>
+<div class="tips">
+    cache.addAll 中任意一个请求失败都会导致整个安装失败。只清理属于当前应用的缓存前缀，不要删除同源其他项目的缓存。
+</div>
+<h2>
+    fetch 事件
+</h2>
+<pre tag="javascript">
+self.addEventListener('fetch', event =&gt; {
+  if (event.request.method !== 'GET') return;
+
+  event.respondWith(
+    caches.match(event.request).then(cached =&gt; {
+      return cached || fetch(event.request);
+    })
+  );
+});
+</pre>
+<p>
+    没有调用 respondWith 的请求由浏览器按默认方式处理。实际项目应分别处理页面导航、静态资源、接口和跨域请求，并设计离线回退，而不是对所有请求使用同一种策略。
+</p>
+<h2>
+    waitUntil 与 respondWith
+</h2>
+<ul>
+    <li>
+        waitUntil(promise) 延长功能事件的生命周期，直到 Promise 完成；异步任务不放进 waitUntil 可能在执行途中被终止。
+    </li>
+    <li>
+        respondWith(promise) 为 fetch 事件提供 Response，参数可以是 Response 或最终解析为 Response 的 Promise。
+    </li>
+    <li>
+        一个事件可以多次调用 waitUntil，但 respondWith 必须在规定时机调用且只能响应一次。
+    </li>
+</ul>
+<h2>
+    更新机制
+</h2>
+<p>
+    浏览器重新获取 Service Worker 脚本并进行字节比较，发现变化后安装新版本。资源文件名和缓存名不变时，只修改业务文件不一定会更新 Service Worker，因此构建系统应在资源变化时更新缓存版本或 Service Worker 内容。
+</p>
+<p>
+    registration.update() 可以主动检查更新。updateViaCache 选项控制更新检查如何使用 HTTP 缓存，但不应把它当成完整的版本发布方案。
+</p>
+<h3>
+    skipWaiting 的代价
+</h3>
+<p>
+    self.skipWaiting() 可以让新版本跳过等待，但新旧页面与新旧资源可能短暂混用。对于包含懒加载模块、数据库迁移或不兼容接口的应用，最好先提示用户，在保存工作后主动触发更新。
+</p>
+<h2>
+    页面与 Worker 通信
+</h2>
+<pre tag="javascript">
+// 页面发送消息
+navigator.serviceWorker.controller?.postMessage({
+  type: 'SKIP_WAITING'
+});
+
+// 等待中的新 Worker 接收消息
+self.addEventListener('message', event =&gt; {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+</pre>
+<h2>
+    导航预加载
+</h2>
+<p>
+    Navigation Preload 允许浏览器在 Service Worker 启动期间并行请求导航资源，减少启动延迟。启用后应正确处理 event.preloadResponse，并确认服务器不会把带 Service-Worker-Navigation-Preload 请求头的导航错误地当成其他响应。
+</p>
+<h2>
+    页面被控制的判断
+</h2>
+<pre tag="javascript">
+if (navigator.serviceWorker.controller) {
+  console.log('当前页面已由 Service Worker 控制');
+}
+
+navigator.serviceWorker.addEventListener('controllerchange', () =&gt; {
+  console.log('控制当前页面的 Service Worker 已变化');
+});
+</pre>

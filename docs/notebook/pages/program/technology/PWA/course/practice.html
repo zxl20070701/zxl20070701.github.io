@@ -1,0 +1,192 @@
+<header>
+    最小完整实践
+</header>
+<h2>
+    目录结构
+</h2>
+<pre>
+my-pwa/
+├─ index.html
+├─ manifest.json
+├─ sw.js
+├─ app.js
+├─ app.css
+└─ icons/
+   ├─ icon-192.png
+   └─ icon-512.png
+</pre>
+<h2>
+    入口页面
+</h2>
+<pre tag="html">
+&lt;!doctype html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;meta name="theme-color" content="#1976d2"&gt;
+  &lt;link rel="manifest" href="./manifest.json"&gt;
+  &lt;link rel="stylesheet" href="./app.css"&gt;
+  &lt;title&gt;离线示例&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;h1&gt;离线示例&lt;/h1&gt;
+    &lt;p id="status"&gt;&lt;/p&gt;
+  &lt;/main&gt;
+  &lt;script src="./app.js" defer&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+<h2>
+    Manifest
+</h2>
+<pre tag="json">
+{
+  "id": "./",
+  "name": "离线示例",
+  "short_name": "离线示例",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1976d2",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
+</pre>
+<h2>
+    注册 Service Worker
+</h2>
+<pre tag="javascript">
+// app.js
+async function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) {
+    document.querySelector('#status').textContent = '当前浏览器不支持离线增强';
+    return;
+  }
+
+  try {
+    await navigator.serviceWorker.register('./sw.js');
+  } catch (error) {
+    document.querySelector('#status').textContent = '离线功能初始化失败';
+    console.error(error);
+  }
+}
+
+window.addEventListener('load', registerServiceWorker);
+</pre>
+<h2>
+    Service Worker
+</h2>
+<pre tag="javascript">
+const CACHE_PREFIX = 'minimal-pwa-';
+const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './app.js',
+  './app.css',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
+];
+
+self.addEventListener('install', event =&gt; {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =&gt; cache.addAll(APP_SHELL))
+  );
+});
+
+self.addEventListener('activate', event =&gt; {
+  event.waitUntil(
+    caches.keys()
+      .then(keys =&gt; Promise.all(
+        keys
+          .filter(key =&gt;
+            key.startsWith(CACHE_PREFIX) &amp;&amp; key !== CACHE_NAME
+          )
+          .map(key =&gt; caches.delete(key))
+      ))
+      .then(() =&gt; self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event =&gt; {
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (request.method !== 'GET' || url.origin !== self.location.origin) {
+    return;
+  }
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () =&gt; {
+        const cache = await caches.open(CACHE_NAME);
+        return cache.match('./index.html');
+      })
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.open(CACHE_NAME).then(async cache =&gt; {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+
+      const response = await fetch(request);
+      if (response.status === 200 &amp;&amp; response.type === 'basic') {
+        await cache.put(request, response.clone());
+      }
+      return response;
+    })
+  );
+});
+</pre>
+<h2>
+    构建时生成清单
+</h2>
+<p>
+    示例中的 APP_SHELL 适合说明机制。真实项目应在打包完成后扫描构建产物或读取资源图，自动生成缓存清单，并根据文件内容生成 CACHE_NAME。这样新增懒加载 chunk、图片或样式时不会因为漏填清单而失去离线能力。
+</p>
+<pre>
+构建完成
+  → 收集需要离线的文件
+  → 对“路径 + 文件内容”计算哈希
+  → 生成缓存版本和 APP_SHELL
+  → 写入 Service Worker
+  → 校验每个 URL 都存在
+</pre>
+<h2>
+    本地验证
+</h2>
+<ol>
+    <li>
+        使用 HTTPS 或 localhost 启动静态服务器，不能通过 file:// 测试 Service Worker。
+    </li>
+    <li>
+        在线打开页面，在开发者工具中确认 Manifest、Service Worker 和 Cache Storage 均正常。
+    </li>
+    <li>
+        等待 Worker 激活并完成预缓存，再启用 Offline 并刷新页面。
+    </li>
+    <li>
+        测试 start_url、深层导航、懒加载模块和更新流程，而不只是首页。
+    </li>
+</ol>
+<div class="tips">
+    如果缓存清单为空，或只缓存 manifest 而没有缓存 index.html、JS、CSS 和懒加载资源，安装后的应用仍会在断网时失败。
+</div>

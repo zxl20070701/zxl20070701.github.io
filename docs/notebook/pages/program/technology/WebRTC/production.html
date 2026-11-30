@@ -1,0 +1,169 @@
+<header>
+    安全、调试与生产部署
+</header>
+<h2>
+    安全模型
+</h2>
+<ul>
+    <li>摄像头、麦克风和屏幕采集依赖用户授权与安全上下文。</li>
+    <li>WebRTC 使用 DTLS 建立安全传输，音视频通常通过 SRTP 保护。</li>
+    <li>SDP 中的 DTLS 指纹用于验证对端安全参数，因此信令通道必须认证并防止篡改。</li>
+    <li>DataChannel 同样经过加密，但接收到的业务数据仍需校验。</li>
+</ul>
+<p>
+    传输加密不等于业务端到端信任。如果信令服务器可以替换参与者和会话描述，恶意服务仍可能实施中间人攻击。需要额外身份认证、房间授权和会话校验。
+</p>
+<h2>
+    TURN 凭据
+</h2>
+<p>
+    不要把长期 TURN 用户名和密码写死在前端。客户端应向自己的业务服务器请求短期 ICE 配置，服务端验证用户和房间权限后再签发有时间限制的 TURN 凭据。
+</p>
+<pre tag="javascript">
+async function createPeerConnectionWithFreshIceServers() {
+  const response = await fetch('/api/rtc/ice-servers', {
+    credentials: 'include'
+  });
+
+  if (!response.ok) throw new Error('无法获取 ICE 服务配置');
+
+  const configuration = await response.json();
+  return new RTCPeerConnection(configuration);
+}
+</pre>
+<p>
+    接口应返回浏览器可直接使用的 iceServers 等配置，并限制凭据有效期、可用用户和请求频率。过期凭据会影响重新连接，应用需要在适当时机刷新。
+</p>
+<h2>
+    信令安全
+</h2>
+<ul>
+    <li>通过 WSS/HTTPS 保护信令，并认证每个连接。</li>
+    <li>由服务端决定 from 身份，不信任客户端自报用户。</li>
+    <li>校验 roomId、to、Offer/Answer 目标和 Candidate 所属会话。</li>
+    <li>防止信令重放、跨房间注入、未授权订阅和枚举参与者。</li>
+    <li>用户退出或权限撤销后及时终止信令订阅并通知媒体层。</li>
+</ul>
+<h2>
+    隐私保护
+</h2>
+<ul>
+    <li>ICE 候选可能暴露网络拓扑和部分地址信息，应按需收集、传输和记录。</li>
+    <li>只在用户明确操作后开启采集，并显示摄像头、麦克风与屏幕共享状态。</li>
+    <li>结束通话时停止本地 Track，避免指示灯和系统采集状态持续存在。</li>
+    <li>录制、转写、内容审核和服务端媒体处理必须明确告知并授权。</li>
+    <li>iframe 中还需正确配置 Permissions Policy，例如 camera、microphone 和 display-capture。</li>
+</ul>
+<h2>
+    端到端加密增强
+</h2>
+<p>
+    浏览器到浏览器的直接 WebRTC 传输已经加密，但经过 SFU 时，标准媒体转发与额外应用级端到端加密是不同安全目标。某些方案使用 Insertable Streams、SFrame 或媒体服务器支持的帧加密能力，让服务端无法读取明文媒体。
+</p>
+<p>
+    引入应用级 E2EE 会影响录制、转码、服务端审核和兼容性，需要独立设计密钥交换、身份验证、轮换和恢复，不能只调用一个加密 API。
+</p>
+<h2>
+    getStats 统计
+</h2>
+<pre tag="javascript">
+async function collectStats(peerConnection) {
+  const report = await peerConnection.getStats();
+  const result = {
+    inboundVideo: [],
+    outboundVideo: [],
+    candidatePairs: []
+  };
+
+  report.forEach(stat =&gt; {
+    if (stat.type === 'inbound-rtp' &amp;&amp; stat.kind === 'video') {
+      result.inboundVideo.push({
+        packetsLost: stat.packetsLost,
+        packetsReceived: stat.packetsReceived,
+        framesPerSecond: stat.framesPerSecond,
+        frameWidth: stat.frameWidth,
+        frameHeight: stat.frameHeight,
+        jitter: stat.jitter,
+        bytesReceived: stat.bytesReceived
+      });
+    }
+
+    if (stat.type === 'outbound-rtp' &amp;&amp; stat.kind === 'video') {
+      result.outboundVideo.push({
+        bytesSent: stat.bytesSent,
+        packetsSent: stat.packetsSent,
+        framesPerSecond: stat.framesPerSecond,
+        frameWidth: stat.frameWidth,
+        frameHeight: stat.frameHeight,
+        qualityLimitationReason: stat.qualityLimitationReason
+      });
+    }
+
+    if (stat.type === 'candidate-pair' &amp;&amp; stat.nominated) {
+      result.candidatePairs.push({
+        state: stat.state,
+        currentRoundTripTime: stat.currentRoundTripTime,
+        availableOutgoingBitrate: stat.availableOutgoingBitrate
+      });
+    }
+  });
+
+  return result;
+}
+</pre>
+<p>
+    丢包率应结合前后两次采样的包数差值计算，瞬时字段不能直接代表整场会议质量。不同浏览器对统计字段的支持存在差异，应做缺省判断。
+</p>
+<h2>
+    常用诊断指标
+</h2>
+<ul>
+    <li>候选类型：判断是否使用 host、srflx 或 relay，定位 TURN 使用异常。</li>
+    <li>RTT：往返延迟，过高会影响互动体验。</li>
+    <li>丢包、NACK、PLI、jitter：判断网络损伤和恢复请求。</li>
+    <li>码率、帧率、分辨率：判断是否被带宽、CPU 或其他因素限制。</li>
+    <li>jitter buffer 和 audio level：辅助分析卡顿、无声和音频质量。</li>
+    <li>qualityLimitationReason：区分 bandwidth、cpu、none 等发送限制。</li>
+</ul>
+<h2>
+    浏览器诊断工具
+</h2>
+<ul>
+    <li>Chromium：chrome://webrtc-internals，可查看 SDP、Candidate、事件和统计曲线。</li>
+    <li>Firefox：about:webrtc，可检查 PeerConnection 和会话日志。</li>
+    <li>Safari：使用 Web Inspector 和控制台，结合 getStats 与系统网络工具排查。</li>
+</ul>
+<p>
+    生产日志应包含会话 ID、协商轮次、连接状态变化和候选对类型，但不要无差别记录完整 SDP、媒体内容、长期凭据和隐私地址。
+</p>
+<h2>
+    STUN/TURN 与网络部署
+</h2>
+<ul>
+    <li>确认客户端能够访问 STUN/TURN 的实际公网地址和端口。</li>
+    <li>TURN 同时准备 UDP、TCP，必要时提供 TURN over TLS 以穿越受限网络。</li>
+    <li>正确配置公网映射、Relay 地址、防火墙、路由和云安全组。</li>
+    <li>根据并发路数、每路码率、上下行方向和峰值估算带宽，而不是只统计用户数。</li>
+    <li>监控中继会话数、流量、端口分配、认证失败和区域延迟。</li>
+</ul>
+<h2>
+    必测场景
+</h2>
+<ol>
+    <li>无摄像头、无麦克风、拒绝权限、设备占用和设备热插拔。</li>
+    <li>不同浏览器、移动后台、锁屏、蓝牙音频和自动播放限制。</li>
+    <li>局域网直连、对称 NAT、禁用 UDP、防火墙和强制 TURN。</li>
+    <li>高延迟、抖动、丢包、带宽变化和网络切换。</li>
+    <li>双方同时 Offer、重复 Candidate、信令乱序和断线重连。</li>
+    <li>多人订阅、动态布局、Simulcast、媒体节点故障和录制恢复。</li>
+</ol>
+<h2>
+    常见故障
+</h2>
+<ul>
+    <li><span class="warn">一直 connecting</span>：信令未交换完整、Candidate 丢失、STUN/TURN 或防火墙配置错误。</li>
+    <li><span class="warn">connected 但无画面</span>：Track 未添加、srcObject 未设置、自动播放受阻或收发方向错误。</li>
+    <li><span class="warn">本地有画面远端无画面</span>：发送端 Track、编码协商、网络或远端 ontrack 处理异常。</li>
+    <li><span class="warn">只有部分网络失败</span>：缺少可用 TURN 中继，或 TURN UDP/TCP/TLS 路径不完整。</li>
+    <li><span class="warn">通话后摄像头仍亮</span>：只关闭 PeerConnection，没有停止本地 MediaStreamTrack。</li>
+</ul>

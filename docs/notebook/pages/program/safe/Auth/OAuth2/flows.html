@@ -1,0 +1,134 @@
+<header>
+    OAuth 2.0 授权流程：角色、授权码与 PKCE
+</header>
+<p>
+    OAuth 2.0 解决的是<b>“授权”</b>而不是“认证”：让第三方应用在用户不交出密码的前提下，拿到访问某个资源（如网盘里的一个文件夹）的<b>有限权限</b>。把 OAuth 当登录用，是历史上“OAuth  confused deputy”类漏洞的根源，后来才由 OIDC 正式补上身份层。
+</p>
+
+<h2>
+    四个角色
+</h2>
+<table>
+    <thead>
+        <tr>
+            <th>角色</th>
+            <th>说明</th>
+            <th>典型实现</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Resource Owner（资源所有者）</td>
+            <td>用户本人，能授权访问自己资源的人</td>
+            <td>浏览器前的你</td>
+        </tr>
+        <tr>
+            <td>Client（客户端）</td>
+            <td>请求访问资源的第三方应用</td>
+            <td>你的 Web / App / 小程序</td>
+        </tr>
+        <tr>
+            <td>Authorization Server（授权服务器）</td>
+            <td>认证用户、签发令牌</td>
+            <td>统一登录中心</td>
+        </tr>
+        <tr>
+            <td>Resource Server（资源服务器）</td>
+            <td>持有资源、校验令牌</td>
+            <td>业务 API</td>
+        </tr>
+    </tbody>
+</table>
+<h2>
+    授权码模式（最常用）
+</h2>
+<pre tag="text">
+    1. 客户端把用户重定向到授权服务器：
+       GET https://auth.example.com/authorize
+           ?response_type=code
+           &client_id=web-app
+           &redirect_uri=https://app.example.com/callback
+           &scope=profile%20files.read
+           &state=xyz-random
+           &code_challenge=BASE64URL(SHA256(verifier))
+           &code_challenge_method=S256
+
+    2. 用户在授权服务器登录并同意 → 重定向回：
+       https://app.example.com/callback?code=AUTH_CODE&state=xyz-random
+
+    3. 客户端后端用 code + code_verifier 换令牌：
+       POST https://auth.example.com/token
+       grant_type=authorization_code
+       &code=AUTH_CODE
+       &redirect_uri=https://app.example.com/callback
+       &client_id=web-app
+       &code_verifier=原始随机串
+
+    4. 返回：
+       { "access_token": "...", "token_type": "Bearer", "expires_in": 3600, "refresh_token": "..." }
+
+    5. 客户端调用 API：
+       GET https://api.example.com/files
+       Authorization: Bearer &lt;access_token&gt;
+</pre>
+<h3>
+    为什么要有 code 这一跳
+</h3>
+<p>
+    如果直接把 access token 从授权服务器的重定向 URL 返回（隐式模式），token 会出现在浏览器历史、Referer、日志里。授权码模式让 token 只在<b>后端到后端</b>的通道里传输，前端只接触一个一次性的、短命的 code。
+</p>
+<h3>
+    PKCE：给公开客户端补上“客户端认证”
+</h3>
+<pre tag="text">
+    verifier  = 随机 43~128 字符
+    challenge = BASE64URL( SHA256(verifier) )
+
+    授权请求只带 challenge；换 token 时才出示 verifier。
+    授权服务器校验 SHA256(verifier) == challenge。
+
+    作用：即使攻击者截获了 code（如通过自定义 URL Scheme、Referer），
+          没有 verifier 也换不到 token。
+</pre>
+<p>
+    移动端、SPA、桌面应用都属于“公开客户端”，<b>无法安全保存 client_secret</b>，必须用 PKCE。OAuth 2.1 已要求所有授权码流程默认带 PKCE。
+</p>
+<h2>
+    其它授权类型
+</h2>
+<table>
+    <thead>
+        <tr>
+            <th>类型</th>
+            <th>流程</th>
+            <th>现状</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>authorization_code</td>
+            <td>上面的标准流程</td>
+            <td>推荐，必须配 PKCE（公开客户端）</td>
+        </tr>
+        <tr>
+            <td>client_credentials</td>
+            <td>客户端用自己的凭据直接换 token，无用户参与</td>
+            <td>服务间调用可用；token 只代表“应用”不代表“用户”</td>
+        </tr>
+        <tr>
+            <td>implicit</td>
+            <td>token 直接从 authorize 的 fragment 返回</td>
+            <td><b>已废弃</b>，token 易泄漏，无 refresh</td>
+        </tr>
+        <tr>
+            <td>password（资源所有者密码）</td>
+            <td>客户端收集用户密码再换 token</td>
+            <td><b>已废弃</b>，等于绕过授权服务器收密码</td>
+        </tr>
+        <tr>
+            <td>device_code</td>
+            <td>电视 / CLI 显示码，用户在手机上确认</td>
+            <td>适用于无浏览器设备</td>
+        </tr>
+    </tbody>
+</table>

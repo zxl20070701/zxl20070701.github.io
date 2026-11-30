@@ -1,0 +1,120 @@
+<header>
+    帧格式与协议细节
+</header>
+<h2>
+    为什么需要帧
+</h2>
+<p>
+    TCP 只提供字节流，不知道应用消息的边界。WebSocket 在 TCP 之上定义帧，用帧头描述消息类型、长度、是否结束等信息，因此接收方可以还原文本、二进制和控制消息。
+</p>
+<h2>
+    帧结构
+</h2>
+<pre>
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 0 1 2 3 4 5 6 7 0 1 2 3 4 5 6 7 0 1 2 3 4 5 6 7
++-+-+-+-+-------+-+-------------+-------------------------------+
+|F|R|R|R| opcode|M| Payload len |    Extended payload length    |
+|I|S|S|S|  (4)  |A|     (7)     |             (16/64)           |
+|N|V|V|V|       |S|             |   if payload len == 126/127   |
++-+-+-+-+-------+-+-------------+-------------------------------+
+: Masking-key (if MASK=1)       |          Payload Data          :
++-------------------------------+-------------------------------+
+</pre>
+<ul>
+    <li><span class="important">FIN</span>：表示当前帧是不是消息的最后一个片段。</li>
+    <li><span class="important">RSV1～RSV3</span>：预留给扩展，例如 permessage-deflate 会使用 RSV1。</li>
+    <li><span class="important">opcode</span>：描述帧类型，例如文本、二进制、关闭、Ping 和 Pong。</li>
+    <li><span class="important">MASK</span>：标识负载是否经过掩码处理。</li>
+    <li><span class="important">Payload len</span>：7 位基础长度，必要时扩展到 16 位或 64 位。</li>
+    <li><span class="important">Masking-key</span>：掩码开启时包含 4 字节随机密钥。</li>
+</ul>
+<h2>
+    常见 opcode
+</h2>
+<ul>
+    <li>0x0：Continuation，表示上一个分片消息的延续。</li>
+    <li>0x1：Text，文本消息，负载必须是有效 UTF-8。</li>
+    <li>0x2：Binary，二进制消息。</li>
+    <li>0x8：Close，开始关闭握手。</li>
+    <li>0x9：Ping，用于协议层保活。</li>
+    <li>0xA：Pong，对 Ping 的响应。</li>
+</ul>
+<h2>
+    掩码机制
+</h2>
+<p>
+    客户端发往服务器的帧必须进行掩码处理，服务器发往客户端的帧通常不加掩码。掩码使用随机 4 字节密钥对负载逐字节异或，服务器使用相同密钥还原。
+</p>
+<pre tag="javascript">
+for (let index = 0; index &lt; payload.length; index += 1) {
+  payload[index] ^= maskingKey[index % 4];
+}
+</pre>
+<p>
+    掩码不是加密，不能隐藏消息内容。需要保密时必须使用 WSS/TLS；掩码主要用于改善与中间代理交互时的安全性。
+</p>
+<h2>
+    消息分片
+</h2>
+<p>
+    一条逻辑消息可以拆成多个帧。首帧携带 Text 或 Binary opcode，中间帧使用 Continuation，最后一帧 FIN 为 1。接收方需要按顺序重组，并限制总消息大小，避免攻击者用无限分片耗尽内存。
+</p>
+<pre>
+Text(FIN=0) → Continuation(FIN=0) → Continuation(FIN=1)
+</pre>
+<p>
+    控制帧可以插入分片数据消息之间，但控制帧自身不能分片，负载长度不能超过 125 字节。
+</p>
+<h2>
+    Ping 与 Pong
+</h2>
+<p>
+    Ping/Pong 是协议控制帧，可用于检测连接是否仍然可达。浏览器 JavaScript API 不提供主动发送 Ping/Pong 的方法，Node.js 等服务端库通常提供 ping、pong 事件或方法。
+</p>
+<p>
+    协议 Ping 只能证明连接路径近期有响应，不一定代表业务服务健康。因此还可以增加应用层 heartbeat、版本信息和订阅恢复流程。
+</p>
+<h2>
+    Close 帧
+</h2>
+<p>
+    Close 帧可以包含两字节的网络字节序状态码和 UTF-8 原因。发起方发送 Close 后，对端应回应 Close，随后关闭底层连接。
+</p>
+<ul>
+    <li>1000：正常关闭。</li>
+    <li>1001：端点离开，例如页面关闭或服务器关机。</li>
+    <li>1002：协议错误。</li>
+    <li>1003：收到不支持的数据类型。</li>
+    <li>1007：文本消息不是有效 UTF-8。</li>
+    <li>1008：违反应用策略。</li>
+    <li>1009：消息过大。</li>
+    <li>1011：服务器遇到未预期错误。</li>
+    <li>1012：服务重启。</li>
+    <li>1013：临时过载，客户端可以稍后重试。</li>
+</ul>
+<h2>
+    子协议
+</h2>
+<p>
+    子协议在握手时通过 Sec-WebSocket-Protocol 协商，用来明确双方如何解释消息。例如可以约定 json.v1、json.v2，或者使用 STOMP、MQTT 等基于 WebSocket 的应用协议。
+</p>
+<pre>
+客户端：Sec-WebSocket-Protocol: json.v2, json.v1
+服务端：Sec-WebSocket-Protocol: json.v1
+</pre>
+<p>
+    子协议名称不是任意附加请求头，也不应被用来绕过认证。服务端必须校验客户端列表，并明确拒绝无法支持的协议版本。
+</p>
+<h2>
+    扩展与压缩
+</h2>
+<p>
+    permessage-deflate 是常见的消息压缩扩展。文本压缩可能明显降低流量，但会增加 CPU、内存和延迟，并可能扩大压缩侧信道风险。传输敏感数据与攻击者可控数据混合的消息时，应评估是否禁用压缩。
+</p>
+<h2>
+    大小与资源限制
+</h2>
+<p>
+    协议长度字段允许很大的负载，但实际服务器和库必须配置 maxPayload、最大消息数、连接数和内存上限。不能因为协议允许，就无限接收消息或无限缓存分片。
+</p>

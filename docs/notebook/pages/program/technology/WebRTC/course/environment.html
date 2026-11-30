@@ -1,0 +1,121 @@
+<header>
+    WebRTC 入门 02：搭建开发环境
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    准备支持媒体采集的 localhost 环境、浏览器权限与调试工具，并为最后一课的信令服务器安装 WebSocket 依赖。完成本课后，可以确认浏览器具备 WebRTC 基础 API。
+</p>
+<h2>
+    需要的软件与设备
+</h2>
+<ul>
+    <li>Node.js LTS 与 npm。</li>
+    <li>支持 WebRTC 的现代浏览器。</li>
+    <li>可用于测试的摄像头和麦克风；只做 DataChannel 实验时可以不需要。</li>
+    <li>代码编辑器。</li>
+</ul>
+<h2>
+    创建学习项目
+</h2>
+<pre>
+mkdir webrtc-learning
+cd webrtc-learning
+npm init -y
+npm install ws
+npm install --save-dev serve
+</pre>
+<p>
+    serve 用于提供页面，ws 用于最后一课的简单信令服务。浏览器端 RTCPeerConnection 和 MediaDevices 都是原生 API。
+</p>
+<h2>
+    配置静态服务器
+</h2>
+<p>
+    在 package.json 的 scripts 中添加：
+</p>
+<pre tag="json">
+{
+  "scripts": {
+    "dev": "serve . -l 3000",
+    "signal": "node server.js"
+  }
+}
+</pre>
+<p>
+    server.js 会在信令课程中创建，因此当前只运行 npm run dev。
+</p>
+<h2>
+    创建能力检查页面
+</h2>
+<pre tag="html">
+&lt;!-- index.html --&gt;
+&lt;!doctype html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;WebRTC 环境检查&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;WebRTC 环境检查&lt;/h1&gt;
+  &lt;pre id="result"&gt;&lt;/pre&gt;
+  &lt;script&gt;
+    const capabilities = {
+      secureContext: window.isSecureContext,
+      mediaDevices: Boolean(navigator.mediaDevices),
+      getUserMedia: Boolean(navigator.mediaDevices?.getUserMedia),
+      getDisplayMedia: Boolean(navigator.mediaDevices?.getDisplayMedia),
+      peerConnection: 'RTCPeerConnection' in window,
+      dataChannel: 'RTCDataChannel' in window
+    };
+
+    document.querySelector('#result').textContent =
+      JSON.stringify(capabilities, null, 2);
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+<h2>
+    启动并验证
+</h2>
+<pre>
+npm run dev
+</pre>
+<p>
+    访问 http://localhost:3000。secureContext、mediaDevices、getUserMedia 和 peerConnection 应为 true。
+</p>
+<h2>
+    为什么不能随意使用 HTTP 局域网地址
+</h2>
+<p>
+    媒体采集要求安全上下文。localhost 通常可用于开发，但 http://192.168.x.x 不一定被视为安全上下文。跨设备测试时，应配置可信 HTTPS 证书，或使用浏览器明确支持的开发隧道。
+</p>
+<h2>
+    权限调试
+</h2>
+<ul>
+    <li>通过地址栏站点信息查看摄像头和麦克风权限。</li>
+    <li>测试拒绝权限后如何恢复，不要只在始终允许的环境中开发。</li>
+    <li>确认系统隐私设置没有阻止浏览器使用设备。</li>
+    <li>移动端还要检查系统自动播放、后台采集和音频路由限制。</li>
+</ul>
+<h2>
+    连接调试工具
+</h2>
+<ul>
+    <li>Chromium：打开 chrome://webrtc-internals 观察 SDP、事件和统计。</li>
+    <li>Firefox：使用 about:webrtc。</li>
+    <li>Console：记录 connectionstate、icegatheringstate 和异常。</li>
+    <li>Application：检查站点权限与安全上下文相关信息。</li>
+</ul>
+<h2>
+    本课检查
+</h2>
+<ol>
+    <li>npm run dev 能打开 localhost 页面。</li>
+    <li>页面能力检查符合预期。</li>
+    <li>浏览器可以请求摄像头和麦克风权限。</li>
+    <li>可以找到 WebRTC 诊断页面。</li>
+</ol>

@@ -1,0 +1,112 @@
+<header>
+    WebSocket 入门 02：搭建开发环境
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    准备 Node.js WebSocket 服务端环境、浏览器调试工具和统一学习目录。完成本课后，本地 HTTP 服务可以启动，ws 模块可以加载，下一课直接在同一目录编写回声服务。
+</p>
+<h2>
+    需要的软件
+</h2>
+<ul>
+    <li>Node.js LTS 与 npm。</li>
+    <li>支持 WebSocket 的现代浏览器。</li>
+    <li>代码编辑器。</li>
+</ul>
+<pre>
+node --version
+npm --version
+</pre>
+<h2>
+    创建学习项目
+</h2>
+<pre>
+mkdir websocket-learning
+cd websocket-learning
+npm init -y
+npm install ws
+</pre>
+<p>
+    ws 是 Node.js 的 WebSocket 库。浏览器端使用原生 WebSocket，不需要额外安装客户端库。
+</p>
+<h2>
+    配置 package.json
+</h2>
+<p>
+    在 scripts 中增加 start 命令，并保留 npm 自动生成的其他字段：
+</p>
+<pre tag="json">
+{
+  "scripts": {
+    "start": "node server.js"
+  }
+}
+</pre>
+<h2>
+    创建环境检查服务器
+</h2>
+<p>
+    新建 server.js，先验证 Node.js 和端口环境，下一课会替换为完整 WebSocket 服务：
+</p>
+<pre tag="javascript">
+const http = require('http');
+
+const server = http.createServer((request, response) =&gt; {
+  response.writeHead(200, {
+    'Content-Type': 'text/plain; charset=utf-8'
+  });
+  response.end('WebSocket 学习环境已就绪');
+});
+
+server.listen(8080, () =&gt; {
+  console.log('请访问 http://localhost:8080');
+});
+</pre>
+<h2>
+    启动并检查
+</h2>
+<pre>
+npm start
+</pre>
+<p>
+    浏览器访问 http://localhost:8080，应看到环境就绪文本。再开一个终端执行：
+</p>
+<pre>
+node -e "console.log(require('ws').WebSocket ? 'ws 模块加载成功' : '加载失败')"
+</pre>
+<h2>
+    浏览器调试入口
+</h2>
+<ul>
+    <li>Network → WS：过滤 WebSocket 请求。</li>
+    <li>选择连接 → Messages：查看收发的文本或二进制帧。</li>
+    <li>Headers：检查 HTTP Upgrade 握手和 101 响应。</li>
+    <li>Console：观察 open、message、error 和 close 日志。</li>
+</ul>
+<h2>
+    端口被占用怎么办
+</h2>
+<p>
+    如果启动时报 EADDRINUSE，说明 8080 已被其他程序使用。可以停止旧进程，或同时修改服务端 listen 端口与后续客户端连接地址。不要在客户端和服务端使用不同端口后仍期待它们自动连接。
+</p>
+<h2>
+    学习目录约定
+</h2>
+<pre>
+websocket-learning/
+├─ package.json
+├─ server.js       # 后续课程的服务端
+├─ index.html      # 后续课程的浏览器页面
+└─ node_modules/
+</pre>
+<h2>
+    本课检查
+</h2>
+<ol>
+    <li>npm start 能启动 Node.js 服务。</li>
+    <li>localhost:8080 能打开环境检查页面。</li>
+    <li>ws 模块可以正常加载。</li>
+    <li>浏览器 Network 面板可以筛选 WS 请求。</li>
+</ol>

@@ -1,0 +1,183 @@
+<header>
+    操作系统集成能力
+</header>
+<h2>
+    渐进增强原则
+</h2>
+<p>
+    PWA 可以通过一组声明式字段和 Web API 接入系统分享、文件关联、协议跳转、应用快捷方式等功能。这些能力的支持差异较大，必须先检测再使用，并保留普通 Web 交互作为回退。
+</p>
+<h2>
+    应用快捷方式 Shortcuts
+</h2>
+<p>
+    Manifest 的 shortcuts 可以让系统应用菜单直接打开常用功能。URL 应在 scope 内，并且离线启动时也有相应页面或导航回退。
+</p>
+<pre tag="json">
+{
+  "shortcuts": [
+    {
+      "name": "搜索",
+      "short_name": "搜索",
+      "url": "./index.html?view=search",
+      "icons": [
+        {
+          "src": "./icons/search-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
+</pre>
+<h2>
+    Web Share 与 Share Target
+</h2>
+<h3>
+    向系统分享
+</h3>
+<pre tag="javascript">
+async function shareContent() {
+  if (navigator.share) {
+    await navigator.share({
+      title: '文章标题',
+      text: '摘要',
+      url: location.href
+    });
+  } else {
+    await navigator.clipboard.writeText(location.href);
+  }
+}
+</pre>
+<p>
+    分享文件前应使用 navigator.canShare 检测。调用通常需要用户激活，并应处理用户取消导致的 AbortError。
+</p>
+<h3>
+    接收其他应用分享
+</h3>
+<p>
+    Share Target 让已安装 PWA 出现在系统分享面板中。GET 适合文本和链接，POST 适合文件等内容，通常需要 Service Worker 接收表单并转交页面。
+</p>
+<pre tag="json">
+{
+  "share_target": {
+    "action": "./share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "images",
+          "accept": ["image/png", "image/jpeg"]
+        }
+      ]
+    }
+  }
+}
+</pre>
+<div class="tips">
+    接收分享内容时应验证文件类型、大小和数量。声明 accept 不等于内容一定安全，服务端上传检查仍然必要。
+</div>
+<h2>
+    文件处理 File Handling
+</h2>
+<p>
+    file_handlers 可以声明应用接收特定文件类型。安装后，用户可能从系统文件管理器选择用 PWA 打开文件。
+</p>
+<pre tag="json">
+{
+  "file_handlers": [
+    {
+      "action": "./index.html?action=open-file",
+      "accept": {
+        "text/plain": [".txt", ".md"]
+      },
+      "icons": [
+        {
+          "src": "./icons/text-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
+</pre>
+<pre tag="javascript">
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async launchParams =&gt; {
+    for (const handle of launchParams.files) {
+      const file = await handle.getFile();
+      await openLocalFile(file, handle);
+    }
+  });
+}
+</pre>
+<p>
+    File System Access 句柄的权限和使用方式由浏览器控制，不能假设应用永久拥有本地文件访问权。
+</p>
+<h2>
+    协议处理 Protocol Handlers
+</h2>
+<pre tag="json">
+{
+  "protocol_handlers": [
+    {
+      "protocol": "web+notes",
+      "url": "./index.html?protocol=%s"
+    }
+  ]
+}
+</pre>
+<p>
+    自定义协议通常使用 web+ 前缀。URL 中 %s 会被替换为被调用的完整协议地址，应用必须解码并校验参数，防止开放重定向、脚本注入或危险操作。
+</p>
+<h2>
+    启动行为 Launch Handler
+</h2>
+<pre tag="json">
+{
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  }
+}
+</pre>
+<p>
+    client_mode 可表达复用已有客户端或创建新客户端的偏好。不同取值和支持情况应以目标浏览器为准，应用逻辑仍要能处理普通的新页面导航。
+</p>
+<h2>
+    应用角标 Badging
+</h2>
+<pre tag="javascript">
+if ('setAppBadge' in navigator) {
+  await navigator.setAppBadge(unreadCount);
+}
+
+if (unreadCount === 0 &amp;&amp; 'clearAppBadge' in navigator) {
+  await navigator.clearAppBadge();
+}
+</pre>
+<p>
+    角标数量应与真实未读状态一致。文档标题角标、通知角标和系统应用角标不是同一概念，不应混用。
+</p>
+<h2>
+    其他可增强能力
+</h2>
+<ul>
+    <li>
+        <span class="important">Window Controls Overlay</span>：让网页内容延伸到桌面标题栏区域，需要处理环境变量和安全区域。
+    </li>
+    <li>
+        <span class="important">Screen Wake Lock</span>：在阅读、导航等场景暂时阻止屏幕休眠，页面不可见时可能自动释放。
+    </li>
+    <li>
+        <span class="important">Fullscreen 与 Orientation Lock</span>：适用于沉浸体验，通常需要用户激活和已安装环境。
+    </li>
+    <li>
+        <span class="important">Clipboard、Contacts Picker 等</span>：可以按浏览器支持情况增强，但都不是所有 PWA 必须具备的能力。
+    </li>
+</ul>

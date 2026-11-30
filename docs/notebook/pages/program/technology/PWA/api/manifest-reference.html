@@ -1,0 +1,120 @@
+<header>
+    速查：Manifest 字段
+</header>
+<h2>
+    页面引入
+</h2>
+<pre tag="html">
+&lt;link rel="manifest" href="./manifest.webmanifest"&gt;
+&lt;meta name="theme-color" content="#1976d2"&gt;
+</pre>
+<h2>
+    身份与启动
+</h2>
+<ul>
+    <li><span class="important">id</span>：稳定应用身份；不要使用随版本变化的值。</li>
+    <li><span class="important">start_url</span>：从应用图标启动时打开的 URL，应在 scope 内。</li>
+    <li><span class="important">scope</span>：安装应用的导航范围，不是 Service Worker scope。</li>
+    <li><span class="important">name</span>：完整名称。</li>
+    <li><span class="important">short_name</span>：主屏幕等空间有限位置的短名称。</li>
+    <li><span class="important">description</span>：应用简介。</li>
+</ul>
+<pre tag="json">
+{
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "name": "应用名称",
+  "short_name": "应用"
+}
+</pre>
+<h2>
+    显示与语言
+</h2>
+<ul>
+    <li><span class="important">display</span>：browser、minimal-ui、standalone、fullscreen。</li>
+    <li><span class="important">display_override</span>：按数组顺序优先尝试显示模式，失败回退 display。</li>
+    <li><span class="important">background_color</span>：启动占位背景。</li>
+    <li><span class="important">theme_color</span>：系统工具区域主题色。</li>
+    <li><span class="important">orientation</span>：any、portrait、landscape 等方向偏好。</li>
+    <li><span class="important">lang</span>：主要语言，例如 zh-CN。</li>
+    <li><span class="important">dir</span>：ltr、rtl 或 auto。</li>
+    <li><span class="important">categories</span>：应用分类字符串数组。</li>
+</ul>
+<h2>
+    图标对象
+</h2>
+<pre tag="json">
+{
+  "src": "./icons/icon-512.png",
+  "sizes": "512x512",
+  "type": "image/png",
+  "purpose": "any"
+}
+</pre>
+<ul>
+    <li><span class="important">src</span>：相对 Manifest 解析的图片 URL。</li>
+    <li><span class="important">sizes</span>：真实尺寸，可包含多个尺寸声明。</li>
+    <li><span class="important">type</span>：MIME 类型。</li>
+    <li><span class="important">purpose</span>：any、maskable 或 monochrome，可组合声明。</li>
+</ul>
+<p>
+    常见安装图标准备 192×192 与 512×512；maskable 应单独设计安全区域。
+</p>
+<h2>
+    Shortcuts
+</h2>
+<pre tag="json">
+{
+  "shortcuts": [{
+    "name": "新建",
+    "short_name": "新建",
+    "url": "./index.html?action=new",
+    "icons": [{
+      "src": "./icons/new-96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    }]
+  }]
+}
+</pre>
+<h2>
+    系统集成字段
+</h2>
+<ul>
+    <li><span class="important">share_target</span>：声明接收系统分享的 action、method、enctype 和 params。</li>
+    <li><span class="important">file_handlers</span>：声明 action、accept 和 icons，处理关联文件。</li>
+    <li><span class="important">protocol_handlers</span>：声明 protocol 和包含 %s 的 URL。</li>
+    <li><span class="important">launch_handler</span>：通过 client_mode 表达启动客户端偏好。</li>
+    <li><span class="important">screenshots</span>：为支持的安装界面提供应用预览。</li>
+    <li><span class="important">related_applications</span>：描述关联应用；prefer_related_applications 表达偏好。</li>
+</ul>
+<h2>
+    最小可用模板
+</h2>
+<pre tag="json">
+{
+  "id": "./",
+  "name": "离线应用",
+  "short_name": "离线应用",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1976d2",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
+</pre>

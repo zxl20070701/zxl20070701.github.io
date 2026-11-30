@@ -1,0 +1,212 @@
+<header>
+    同源策略与跨域 CORS
+</header>
+<p>
+    同源策略是浏览器里最重要的安全边界。它不是为了限制开发者，而是为了确保<b>一个站点读不到另一个站点的数据</b>。CORS 则是在这条边界上开一个“经过服务端同意的口子”。理解了这两者，跨域报错和“跨域漏洞”就都不再神秘。
+</p>
+<h2>
+    什么是“源”
+</h2>
+<pre tag="text">
+    源 = 协议 + 主机 + 端口
+
+    https://example.com:443
+
+    https://example.com      与 https://example.com:443   同源（默认端口可省略）
+    http://example.com       与 https://example.com        不同源（协议不同）
+    https://example.com      与 https://api.example.com    不同源（子域不同）
+    https://example.com:8080 与 https://example.com        不同源（端口不同）
+    https://example.com/a    与 https://example.com/b      同源（路径不参与判断）
+</pre>
+<p>
+    注意<b>路径不参与同源判断</b>，所以同域下不同目录之间毫无隔离；也注意 <b>http 与 https 不同源</b>，这就是混合内容会被拦的原因。
+</p>
+<h2>
+    同源策略限制了什么
+</h2>
+<table>
+    <thead>
+        <tr>
+            <th>行为</th>
+            <th>跨源时是否允许</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>加载图片、样式、字体、脚本</td>
+            <td>允许（脚本在自己的源里执行，拿不到对方页面数据）</td>
+        </tr>
+        <tr>
+            <td>用 XHR / fetch 读取响应体</td>
+            <td>默认禁止（必须 CORS 授权）</td>
+        </tr>
+        <tr>
+            <td>访问另一个窗口 / iframe 的 DOM</td>
+            <td>禁止（除非同源，或通过 postMessage 通信）</td>
+        </tr>
+        <tr>
+            <td>读取对方站点的 Cookie / localStorage</td>
+            <td>禁止（分别受域与源约束）</td>
+        </tr>
+        <tr>
+            <td>提交表单、顶层导航</td>
+            <td>允许（这正是 CSRF 的基础）</td>
+        </tr>
+    </tbody>
+</table>
+<p>
+    关键理解：同源策略拦的是“<b>读</b>”，不是“<b>发</b>”。请求可以发出去，副作用会发生，只是你看不到响应。
+</p>
+<h2>
+    CORS 的两种请求
+</h2>
+<h3>
+    简单请求（不预检）
+</h3>
+<p>
+    同时满足以下条件才算“简单请求”：
+</p>
+<ul>
+    <li>
+        方法为 GET / HEAD / POST。
+    </li>
+    <li>
+        只带 CORS 安全首部（Accept、Accept-Language、Content-Language、Content-Type 等）。
+    </li>
+    <li>
+        Content-Type 只能是 <b>text/plain</b>、<b>multipart/form-data</b>、<b>application/x-www-form-urlencoded</b>。
+    </li>
+</ul>
+<p>
+    简单请求直接发出，浏览器拿到响应后检查 <b>Access-Control-Allow-Origin</b>，不匹配就不把响应交给 JS。所以“简单请求”的结果是：<b>服务端执行了，前端读不到</b>——与 CSRF 的风险形态完全一致。
+</p>
+<h3>
+    预检请求（Preflight）
+</h3>
+<pre tag="text">
+    1. 浏览器先发 OPTIONS，带上：
+         Origin: https://app.example.com
+         Access-Control-Request-Method: PUT
+         Access-Control-Request-Headers: content-type, x-csrf-token
+
+    2. 服务端回：
+         Access-Control-Allow-Origin: https://app.example.com
+         Access-Control-Allow-Methods: PUT, POST
+         Access-Control-Allow-Headers: content-type, x-csrf-token
+         Access-Control-Allow-Credentials: true
+         Access-Control-Max-Age: 600
+
+    3. 通过后，浏览器才发真正的 PUT 请求。
+</pre>
+<p>
+    <b>自定义请求头</b>（如 X-CSRF-Token）和 <b>application/json</b> 都会触发预检。这正是“CSRF token 放请求头”有效的原理：攻击者页面无法让浏览器预检通过。
+</p>
+<h2>
+    携带凭证的跨域
+</h2>
+<pre tag="javascript">
+    fetch("https://api.example.com/user", {
+        credentials: "include"   // 带上目标域的 Cookie
+    });
+</pre>
+<p>
+    服务端必须同时满足：
+</p>
+<ul>
+    <li>
+        <b>Access-Control-Allow-Origin</b> 必须是<b>具体源</b>，不能用 <b>*</b>。
+    </li>
+    <li>
+        <b>Access-Control-Allow-Credentials: true</b>。
+    </li>
+    <li>
+        可选：<b>Access-Control-Allow-Headers</b> 显式列出允许的头。
+    </li>
+</ul>
+<p>
+    如果后端把请求的 Origin <b>原样反射</b>回 Access-Control-Allow-Origin 并开启 credentials，就等于“任何站点都能带着用户 Cookie 读你的接口”，这是最典型的高危 CORS 配置错误。
+</p>
+<pre tag="javascript">
+    // 危险：无条件反射 + 允许凭证
+    res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+
+    // 正确：白名单校验
+    const allow = ["https://app.example.com", "https://admin.example.com"];
+    if (allow.includes(req.headers.origin)) {
+        res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+        res.setHeader("Vary", "Origin");   // 关键：让缓存按源区分
+    }
+</pre>
+<p>
+    漏掉 <b>Vary: Origin</b> 会导致 CDN / 代理把 A 站点的响应缓存后发给 B 站点，形成“缓存投毒式跨域”。
+</p>
+<h2>
+    其它跨域相关机制
+</h2>
+<h3>
+    JSONP（历史方案，不要再用）
+</h3>
+<pre tag="javascript">
+    // 服务端返回：callback({"user":"a"})
+    const s = document.createElement("script");
+    s.src = "https://api.example.com/user?callback=handle";
+    document.body.appendChild(s);
+</pre>
+<p>
+    script 标签不受同源限制，所以 JSONP 能“跨读”。但它等于把任意远端脚本引入页面，一旦接口被控制或参数被注入，就是 XSS。现在应当用 CORS。
+</p>
+<h3>
+    postMessage
+</h3>
+<pre tag="javascript">
+    // 发送方：必须指定精确的 targetOrigin，不要用 "*"
+    targetWindow.postMessage({ type: "ready" }, "https://partner.example.com");
+
+    // 接收方：必须校验 event.origin，且校验消息结构
+    window.addEventListener("message", (event) => {
+        if (event.origin !== "https://app.example.com") return;
+        if (!event.data || event.data.type !== "ready") return;
+        // 处理
+    });
+</pre>
+<p>
+    常见错误：接收方不校验 origin（任何窗口都能发指令）、发送方用 <b>*</b>（敏感数据可能被任意站点读到）。
+</p>
+<h3>
+    document.domain（已废弃）
+</h3>
+<p>
+    过去可以用 <b>document.domain = "example.com"</b> 让 a.example.com 与 b.example.com 互通。它打破了“子域隔离”（一个子域被攻破就能读兄弟子域的页面），现代浏览器已逐步禁用。需要跨子域共享会话时，应通过<b>受控的 iframe + postMessage</b> 或<b>服务端票据</b>实现，而不是放宽同源边界。
+</p>
+<h3>
+    跨域隔离（COOP / COEP）
+</h3>
+<pre tag="javascript">
+    Cross-Origin-Opener-Policy: same-origin
+    Cross-Origin-Embedder-Policy: require-corp
+</pre>
+<p>
+    这两个头把页面放进“跨域隔离”状态，用于启用 SharedArrayBuffer、高精度计时器等敏感能力，同时阻断跨窗口引用（如通过 <b>window.opener</b> 反向操作）。它们是比同源策略更严格的隔离级别。
+</p>
+<h2>
+    常见误区
+</h2>
+<ul>
+    <li>
+        “我设置了 CORS，所以接口安全了” —— CORS 只影响浏览器读响应，curl、脚本、服务端调用完全不受限；真正的鉴权必须在服务端做。
+    </li>
+    <li>
+        “Access-Control-Allow-Origin: * 就够用了” —— 带 Cookie 时会直接失效（浏览器拒绝）。
+    </li>
+    <li>
+        “预检通过就会执行请求” —— 预检只说明允许；鉴权仍要在真实请求里校验。
+    </li>
+    <li>
+        “同源就安全” —— 同源只代表“同一站点”，XSS 依然能在同源里为所欲为。
+    </li>
+    <li>
+        “用 iframe 嵌套对方页面就等于拿到了它的数据” —— 拿不到，只能显示；能通信的只有 postMessage。
+    </li>
+</ul>

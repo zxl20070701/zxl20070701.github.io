@@ -1,0 +1,119 @@
+<header>
+    PWA 入门 03：创建 App Shell
+</header>
+<h2>
+    本课目标
+</h2>
+<p>
+    把单个测试页面拆分为 HTML、CSS 和 JavaScript，完成一个不依赖后端即可展示的应用外壳。下一课再为它添加 Manifest，最后一课缓存这些文件实现离线启动。
+</p>
+<h2>
+    App Shell 包含什么
+</h2>
+<p>
+    App Shell 是应用启动所需的最小界面和资源。本课示例包含一个标题、在线状态、按钮和消息区域，不引入框架，便于观察每个文件的作用。
+</p>
+<h2>
+    目录结构
+</h2>
+<pre>
+pwa-learning/
+├─ index.html
+├─ styles.css
+├─ app.js
+└─ package.json
+</pre>
+<h2>
+    编写 index.html
+</h2>
+<pre tag="html">
+&lt;!doctype html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;我的第一个 PWA&lt;/title&gt;
+  &lt;link rel="stylesheet" href="./styles.css"&gt;
+  &lt;script src="./app.js" defer&gt;&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main class="app-shell"&gt;
+    &lt;h1&gt;我的第一个 PWA&lt;/h1&gt;
+    &lt;p&gt;网络状态：&lt;strong id="network-state"&gt;未知&lt;/strong&gt;&lt;/p&gt;
+    &lt;button id="show-message" type="button"&gt;显示本地消息&lt;/button&gt;
+    &lt;p id="message" role="status"&gt;&lt;/p&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+<h2>
+    编写 styles.css
+</h2>
+<pre tag="css">
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background: #f4f6f8;
+  color: #17202a;
+}
+
+body {
+  margin: 0;
+}
+
+.app-shell {
+  max-width: 640px;
+  margin: 64px auto;
+  padding: 32px;
+  background: white;
+  border-radius: 16px;
+}
+
+button {
+  padding: 10px 16px;
+  cursor: pointer;
+}
+</pre>
+<h2>
+    编写 app.js
+</h2>
+<pre tag="javascript">
+const networkState = document.querySelector('#network-state');
+const message = document.querySelector('#message');
+const button = document.querySelector('#show-message');
+
+function updateNetworkState() {
+  // 只反映浏览器观察到的网络状态，不代表服务一定可用
+  networkState.textContent = navigator.onLine ? '在线' : '离线';
+}
+
+window.addEventListener('online', updateNetworkState);
+window.addEventListener('offline', updateNetworkState);
+updateNetworkState();
+
+button.addEventListener('click', () =&gt; {
+  const now = new Date().toLocaleTimeString();
+  message.textContent = `这条消息由本地 JavaScript 生成：${now}`;
+});
+</pre>
+<h2>
+    验证应用外壳
+</h2>
+<ol>
+    <li>运行 npm run dev 并打开 localhost 页面。</li>
+    <li>点击按钮，确认本地消息可以显示。</li>
+    <li>在 Network 中切换 Offline，再点击按钮，JavaScript 仍然执行。</li>
+    <li>保持 Offline 并刷新，此时页面会失败，因为文件尚未缓存。</li>
+</ol>
+<div class="tips">
+    “已加载页面中的按钮离线仍能点击”不等于“应用支持离线启动”。离线刷新失败正是下一课需要 Service Worker 解决的问题。
+</div>
+<h2>
+    外壳设计原则
+</h2>
+<ul>
+    <li>首屏不要强依赖服务端接口才能渲染基本结构。</li>
+    <li>把启动必需文件与按需业务模块分开。</li>
+    <li>所有资源使用明确的相对路径，便于后续生成缓存清单。</li>
+    <li>核心交互不依赖 PWA 高级能力，不支持时仍可作为普通网页使用。</li>
+</ul>

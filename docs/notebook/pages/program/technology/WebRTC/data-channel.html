@@ -1,0 +1,158 @@
+<header>
+    RTCDataChannel
+</header>
+<h2>
+    数据通道的作用
+</h2>
+<p>
+    RTCDataChannel 通过 RTCPeerConnection 在两端之间传输文本和二进制数据，可用于游戏状态、文件传输、协同编辑、实时控制和聊天。它复用 WebRTC 的 ICE 和 DTLS 连接，不需要另建一条 WebSocket 作为业务数据通道。
+</p>
+<h2>
+    创建与接收
+</h2>
+<pre tag="javascript">
+// 创建方通常需要在 createOffer 之前创建 DataChannel
+const channel = peerConnection.createDataChannel('chat', {
+  ordered: true
+});
+
+channel.addEventListener('open', () =&gt; {
+  channel.send(JSON.stringify({ type: 'hello' }));
+});
+
+channel.addEventListener('message', event =&gt; {
+  console.log('收到数据：', event.data);
+});
+
+// 对端接收由远端创建的通道
+peerConnection.addEventListener('datachannel', event =&gt; {
+  const remoteChannel = event.channel;
+
+  remoteChannel.addEventListener('message', messageEvent =&gt; {
+    console.log(remoteChannel.label, messageEvent.data);
+  });
+});
+</pre>
+<p>
+    创建 DataChannel 会触发协商需求。双方也可以通过 negotiated: true 和相同 id 在带外约定通道，此时不会依赖 datachannel 事件交付通道。
+</p>
+<h2>
+    可靠与部分可靠模式
+</h2>
+<ul>
+    <li>默认 ordered=true，保证有序且可靠交付，类似有序消息流。</li>
+    <li>ordered=false 允许消息乱序到达，但仍可靠重传。</li>
+    <li>maxRetransmits 限制最大重传次数，适合允许丢失的实时数据。</li>
+    <li>maxPacketLifeTime 限制重传时间，适合有明确时效的数据。</li>
+</ul>
+<pre tag="javascript">
+const realtimeChannel = peerConnection.createDataChannel('realtime', {
+  ordered: false,
+  maxRetransmits: 0
+});
+</pre>
+<div class="tips">
+    maxRetransmits 和 maxPacketLifeTime 不能同时设置。部分可靠模式降低队头阻塞，但应用必须容忍消息丢失和乱序。
+</div>
+<h2>
+    文本与二进制
+</h2>
+<pre tag="javascript">
+channel.binaryType = 'arraybuffer';
+
+channel.send('文本消息');
+channel.send(new Uint8Array([1, 2, 3]));
+channel.send(new Blob(['blob data']));
+
+channel.addEventListener('message', event =&gt; {
+  if (typeof event.data === 'string') {
+    console.log(JSON.parse(event.data));
+  } else if (event.data instanceof ArrayBuffer) {
+    console.log(new Uint8Array(event.data));
+  } else if (event.data instanceof Blob) {
+    console.log('收到 Blob：', event.data.size);
+  }
+});
+</pre>
+<p>
+    JSON.parse 需要错误处理。二进制协议应定义版本、消息类型、长度和字节序，不要把任意非文本负载直接当字符串处理。
+</p>
+<h2>
+    背压
+</h2>
+<pre tag="javascript">
+channel.bufferedAmountLowThreshold = 1024 * 1024;
+
+channel.addEventListener('bufferedamountlow', () =&gt; {
+  console.log('可以继续发送下一片数据');
+  sendNextChunk();
+});
+
+function sendChunk(chunk) {
+  if (channel.readyState !== 'open') {
+    throw new Error('DataChannel 尚未打开');
+  }
+
+  if (channel.bufferedAmount &gt; 8 * 1024 * 1024) {
+    // 等待 bufferedamountlow，而不是持续堆积
+    return;
+  }
+
+  channel.send(chunk);
+}
+</pre>
+<p>
+    bufferedAmount 是本地排队字节数。发送队列过大可能触发异常、占用内存或造成延迟，应让生产速度跟随消费和网络速度。
+</p>
+<h2>
+    文件分片传输
+</h2>
+<ol>
+    <li>发送文件名、大小、类型、随机 fileId 和整体哈希。</li>
+    <li>按固定大小切片，为每片提供序号和校验信息。</li>
+    <li>根据 bufferedAmount 控制发送速度。</li>
+    <li>接收方按序号保存或写入临时文件，并处理重复与缺失。</li>
+    <li>全部接收后校验整体哈希，再提交为可用文件。</li>
+</ol>
+<pre tag="javascript">
+const CHUNK_SIZE = 16 * 1024;
+
+async function* readFileChunks(file) {
+  for (let offset = 0; offset &lt; file.size; offset += CHUNK_SIZE) {
+    const blob = file.slice(offset, offset + CHUNK_SIZE);
+    yield {
+      offset,
+      data: await blob.arrayBuffer()
+    };
+  }
+}
+</pre>
+<p>
+    单片大小不是越大越好，真实可用大小还受实现、消息格式和传输路径影响。不要把整个大文件一次性读入内存后再 send。
+</p>
+<h2>
+    状态与关闭
+</h2>
+<pre tag="javascript">
+channel.addEventListener('close', () =&gt; {
+  console.log('数据通道关闭');
+});
+
+channel.addEventListener('error', event =&gt; {
+  console.error('数据通道错误', event);
+});
+
+channel.close();
+</pre>
+<p>
+    DataChannel 的 readyState 包括 connecting、open、closing 和 closed。PeerConnection 断开不一定立即触发所有业务清理，应用应有超时和会话状态机。
+</p>
+<h2>
+    安全与业务边界
+</h2>
+<ul>
+    <li>WebRTC 传输加密不代表对端是可信用户，仍需通过信令和业务身份验证确认会话对象。</li>
+    <li>接收的文件名、类型和大小都不可信，应限制大小、扫描内容并安全落地。</li>
+    <li>不要把 DataChannel 当作绕过服务端权限和审计的通道。</li>
+    <li>实时数据丢失和乱序应由消息序号、快照或状态同步协议处理。</li>
+</ul>

@@ -1,0 +1,194 @@
+<header>
+    入门：创建回声应用
+</header>
+<h2>
+    教程目标
+</h2>
+<p>
+    用一个 Node.js 服务和一个浏览器页面完成最小 WebSocket 应用：浏览器发送文本，服务器原样返回，页面显示回声消息。这个示例用于理解连接生命周期，不包含生产环境所需的认证、重连和限流。
+</p>
+<h2>
+    第一步：初始化项目
+</h2>
+<pre>
+mkdir websocket-echo-demo
+cd websocket-echo-demo
+npm init -y
+npm install ws
+</pre>
+<p>
+    新建 server.js 和 index.html，最终目录如下：
+</p>
+<pre>
+websocket-echo-demo/
+├─ package.json
+├─ server.js
+└─ index.html
+</pre>
+<h2>
+    第二步：编写服务器
+</h2>
+<pre tag="javascript">
+// server.js
+const http = require('http');
+const fs = require('fs');
+const { WebSocketServer } = require('ws');
+
+const server = http.createServer((request, response) =&gt; {
+  fs.readFile('./index.html', (error, content) =&gt; {
+    if (error) {
+      response.writeHead(500);
+      response.end('页面读取失败');
+      return;
+    }
+
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    response.end(content);
+  });
+});
+
+const wss = new WebSocketServer({ server });
+
+wss.on('connection', socket =&gt; {
+  console.log('新客户端已连接');
+  socket.send('欢迎连接回声服务器');
+
+  socket.on('message', data =&gt; {
+    const text = data.toString();
+    console.log('收到：', text);
+    socket.send(`服务器回声：${text}`);
+  });
+
+  socket.on('close', () =&gt; {
+    console.log('客户端已断开');
+  });
+});
+
+server.listen(8080, () =&gt; {
+  console.log('请访问 http://localhost:8080');
+});
+</pre>
+<h2>
+    第三步：编写浏览器页面
+</h2>
+<pre tag="html">
+&lt;!doctype html&gt;
+&lt;html lang="zh-CN"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;WebSocket 回声示例&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;WebSocket 回声示例&lt;/h1&gt;
+  &lt;p&gt;状态：&lt;span id="status"&gt;连接中&lt;/span&gt;&lt;/p&gt;
+
+  &lt;form id="message-form"&gt;
+    &lt;input id="message-input" autocomplete="off" placeholder="输入消息"&gt;
+    &lt;button type="submit"&gt;发送&lt;/button&gt;
+  &lt;/form&gt;
+
+  &lt;ul id="messages"&gt;&lt;/ul&gt;
+
+  &lt;script&gt;
+    const status = document.querySelector('#status');
+    const form = document.querySelector('#message-form');
+    const input = document.querySelector('#message-input');
+    const messages = document.querySelector('#messages');
+    const socket = new WebSocket(`ws://${location.host}`);
+
+    function appendMessage(text) {
+      const item = document.createElement('li');
+      item.textContent = text;
+      messages.appendChild(item);
+    }
+
+    socket.addEventListener('open', () =&gt; {
+      status.textContent = '已连接';
+    });
+
+    socket.addEventListener('message', event =&gt; {
+      appendMessage(event.data);
+    });
+
+    socket.addEventListener('close', () =&gt; {
+      status.textContent = '已断开';
+    });
+
+    socket.addEventListener('error', () =&gt; {
+      status.textContent = '连接错误';
+    });
+
+    form.addEventListener('submit', event =&gt; {
+      event.preventDefault();
+      if (!input.value || socket.readyState !== WebSocket.OPEN) return;
+
+      socket.send(input.value);
+      appendMessage(`我发送了：${input.value}`);
+      input.value = '';
+    });
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+<h2>
+    第四步：运行
+</h2>
+<pre>
+node server.js
+</pre>
+<p>
+    浏览器访问 http://localhost:8080。打开两个标签页，每个标签页都有独立连接，服务器会分别回声。输入文本并发送，可以看到页面同时记录本地发送内容与服务端返回内容。
+</p>
+<h2>
+    观察完整生命周期
+</h2>
+<ol>
+    <li>页面创建 WebSocket 后立即处于 CONNECTING。</li>
+    <li>HTTP Upgrade 握手成功后触发 open，状态变为 OPEN。</li>
+    <li>send 发送消息，服务器 message 事件收到数据。</li>
+    <li>服务器 send 返回消息，浏览器触发 message。</li>
+    <li>关闭服务器或停止 Node.js 进程，浏览器触发 close。</li>
+</ol>
+<h2>
+    练习：改成 JSON 消息
+</h2>
+<pre tag="javascript">
+// 浏览器发送结构化消息
+socket.send(JSON.stringify({
+  type: 'echo',
+  requestId: crypto.randomUUID(),
+  payload: { text: input.value }
+}));
+</pre>
+<pre tag="javascript">
+// 服务端解析并返回
+socket.on('message', data =&gt; {
+  try {
+    const message = JSON.parse(data.toString());
+
+    if (message.type === 'echo') {
+      socket.send(JSON.stringify({
+        type: 'echo.result',
+        requestId: message.requestId,
+        payload: { text: message.payload.text }
+      }));
+    }
+  } catch (error) {
+    socket.send(JSON.stringify({
+      type: 'error',
+      payload: { message: '消息格式错误' }
+    }));
+  }
+});
+</pre>
+<h2>
+    入门之后的必要增强
+</h2>
+<ul>
+    <li>使用 WSS、Origin 校验和身份认证。</li>
+    <li>增加心跳、断线重连、订阅恢复和 ACK。</li>
+    <li>限制消息大小、发送速率和单用户连接数。</li>
+    <li>使用 requestId 去重，避免重试造成重复业务操作。</li>
+    <li>部署到多个节点时，通过消息总线实现跨节点广播。</li>
+</ul>

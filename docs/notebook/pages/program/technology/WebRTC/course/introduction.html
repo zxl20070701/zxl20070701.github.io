@@ -1,0 +1,111 @@
+<header>
+    WebRTC 基础架构
+</header>
+<h2>
+    什么是 WebRTC
+</h2>
+<p>
+    WebRTC 是一组浏览器实时通信标准与 API，支持设备之间传输音频、视频和任意数据。它的目标是尽量建立直接的点对点连接，同时提供 NAT 穿透、拥塞控制、媒体编解码和传输加密。
+</p>
+<p>
+    WebRTC 不是完整的视频会议产品，也不规定用户系统、房间管理、信令服务器或业务权限。开发者仍需自行实现参与者发现、会话协商、消息可靠性和服务端运维。
+</p>
+<h2>
+    主要能力
+</h2>
+<ul>
+    <li>摄像头、麦克风和屏幕采集。</li>
+    <li>浏览器之间的实时音视频通话。</li>
+    <li>通过 RTCDataChannel 传输文本、二进制和文件数据。</li>
+    <li>通过统计 API 分析丢包、抖动、码率、延迟和候选路径。</li>
+    <li>与服务端媒体服务器组合，实现多人会议、录制和直播转发。</li>
+</ul>
+<h2>
+    核心组成
+</h2>
+<h3>
+    媒体采集
+</h3>
+<p>
+    getUserMedia 获取摄像头和麦克风，getDisplayMedia 获取屏幕或窗口。它们返回 MediaStream，流中的 MediaStreamTrack 表示独立音频或视频轨道。
+</p>
+<h3>
+    RTCPeerConnection
+</h3>
+<p>
+    管理媒体协商、候选地址收集、连接检查、安全握手、媒体与数据通道传输，是 WebRTC 的核心对象。
+</p>
+<h3>
+    信令
+</h3>
+<p>
+    交换 Offer、Answer、ICE Candidate、会话信息和业务错误。WebRTC 不规定信令协议，可以使用 WebSocket、HTTP、MQTT 或已有消息系统。
+</p>
+<h3>
+    STUN 与 TURN
+</h3>
+<p>
+    STUN 帮助发现公网映射地址，TURN 在无法直接连接时提供中继。TURN 会消耗服务器带宽，生产环境通常必须准备。
+</p>
+<h2>
+    建立连接的整体流程
+</h2>
+<pre>
+采集本地媒体
+    │
+    ▼
+创建 RTCPeerConnection 并添加 Track
+    │
+    ▼
+通过信令交换 Offer / Answer
+    │
+    ├───────────────┐
+    ▼               ▼
+收集并交换 ICE Candidate   监听 ontrack / ondatachannel
+    │
+    ▼
+执行连通性检查，选择可用候选对
+    │
+    ▼
+完成 DTLS 安全握手
+    │
+    ├─ 音视频：SRTP
+    └─ 数据通道：SCTP over DTLS
+</pre>
+<h2>
+    关键协议
+</h2>
+<ul>
+    <li><span class="important">SDP</span>：描述媒体能力、编解码器、方向、传输和会话参数。</li>
+    <li><span class="important">ICE</span>：收集候选地址、执行连通性检查并选择传输路径。</li>
+    <li><span class="important">STUN</span>：协助发现 NAT 后的公网地址。</li>
+    <li><span class="important">TURN</span>：通过中继服务器转发媒体或数据。</li>
+    <li><span class="important">DTLS</span>：在 UDP 等传输上建立安全密钥与身份指纹校验。</li>
+    <li><span class="important">SRTP</span>：保护实时音视频 RTP 数据。</li>
+    <li><span class="important">SCTP</span>：为 DataChannel 提供可靠或部分可靠的多流数据传输。</li>
+</ul>
+<h2>
+    WebRTC 与 WebSocket 的关系
+</h2>
+<p>
+    WebSocket 常用于 WebRTC 信令，但不是必选项。WebSocket 建立的是客户端与服务器的长连接，WebRTC 则尝试在参与者之间建立媒体或数据路径，必要时才通过 TURN 中继。
+</p>
+<h2>
+    运行条件
+</h2>
+<ul>
+    <li>媒体采集需要安全上下文和用户授权，生产环境通常使用 HTTPS。</li>
+    <li>浏览器必须支持相应 API、编解码器和传输能力。</li>
+    <li>网络必须允许候选路径通信；严格 NAT、防火墙或 UDP 受限时可能需要 TURN/TCP 或 TURN/TLS。</li>
+    <li>移动系统可能限制后台采集、播放和音频设备使用。</li>
+</ul>
+<h2>
+    WebRTC 不自动解决的问题
+</h2>
+<ul>
+    <li>用户注册、房间权限、邀请和会议管理。</li>
+    <li>信令服务、断线重连和会话恢复。</li>
+    <li>TURN 部署、带宽费用和媒体服务器扩容。</li>
+    <li>多人会议的拓扑、录制、审核和内容管理。</li>
+    <li>业务身份认证和端到端信任关系。</li>
+</ul>

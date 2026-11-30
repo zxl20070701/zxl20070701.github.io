@@ -1,0 +1,124 @@
+<header>
+    WebSocket 基础原理
+</header>
+<h2>
+    什么是 WebSocket
+</h2>
+<p>
+    WebSocket 是一种基于 TCP 的全双工通信协议。客户端与服务器完成一次 HTTP 握手后，连接升级为 WebSocket，此后双方可以在同一条长连接上主动发送数据，不需要每次都重新发起 HTTP 请求。
+</p>
+<p>
+    浏览器同时提供 WebSocket JavaScript API，协议则定义了握手、帧、掩码、控制消息和关闭流程。常用地址为 ws:// 和 wss://，其中 wss 表示通过 TLS 加密。
+</p>
+<h2>
+    适用场景
+</h2>
+<ul>
+    <li>在线聊天、消息通知和实时状态更新。</li>
+    <li>多人协同编辑、光标同步和在线白板。</li>
+    <li>实时行情、仪表盘和设备监控。</li>
+    <li>多人在线游戏、信令服务和低延迟控制。</li>
+</ul>
+<p>
+    如果只需要服务器向浏览器单向推送文本，SSE 往往更简单；如果只需要偶尔请求数据，普通 HTTP 更合适；如果目标是浏览器之间的音视频或点对点数据通道，应考虑 WebRTC。
+</p>
+<h2>
+    与其他通信方式的比较
+</h2>
+<ul>
+    <li>
+        <span class="important">普通 HTTP</span>：请求响应模型成熟，缓存和代理生态完善，但频繁轮询会产生额外开销。
+    </li>
+    <li>
+        <span class="important">SSE</span>：基于 HTTP 的单向服务器推送，浏览器原生支持自动重连，主要传输 UTF-8 文本。
+    </li>
+    <li>
+        <span class="important">WebSocket</span>：双向消息通信，支持文本和二进制，但心跳、重连、消息确认和集群广播需要应用自行设计。
+    </li>
+    <li>
+        <span class="important">WebTransport</span>：基于 HTTP/3，支持流和数据报，适合更新一代低延迟传输需求。
+    </li>
+</ul>
+<h2>
+    握手过程
+</h2>
+<p>
+    WebSocket 使用 HTTP/1.1 Upgrade 机制开始连接。握手本身是普通 HTTP 文本，升级成功后才按 WebSocket 帧格式传输数据。
+</p>
+<pre>
+GET /chat HTTP/1.1
+Host: example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+Sec-WebSocket-Protocol: json
+Origin: https://example.com
+</pre>
+<p>
+    Sec-WebSocket-Key 是客户端生成的随机值，Sec-WebSocket-Version 通常为 13，Sec-WebSocket-Protocol 用于协商应用子协议，Origin 可帮助服务端判断请求来源。
+</p>
+<pre>
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+Sec-WebSocket-Protocol: json
+</pre>
+<p>
+    服务器使用固定 GUID 258EAFA5-E914-47DA-95CA-C5AB0DC85B11 与客户端 Key 拼接，计算 SHA-1 后再进行 Base64 编码，得到 Sec-WebSocket-Accept。这个计算用于确认协议升级，不是身份认证或密码学安全机制。
+</p>
+<h2>
+    建立连接
+</h2>
+<pre tag="javascript">
+const socket = new WebSocket('wss://example.com/chat', ['json']);
+
+socket.addEventListener('open', () =&gt; {
+  socket.send(JSON.stringify({ type: 'hello' }));
+});
+</pre>
+<p>
+    如果服务器返回了 101 以外的普通 HTTP 响应，升级失败。浏览器控制台通常只能看到通用失败信息，具体鉴权或拒绝原因需要通过受控日志、业务错误页或单独的诊断接口排查。
+</p>
+<h2>
+    连接特性与限制
+</h2>
+<ul>
+    <li>
+        一条连接中的消息基于 TCP 有序传输，但断线重连后是新的连接，跨连接顺序和完整性需要业务协议保证。
+    </li>
+    <li>
+        WebSocket 没有内置应用层重连、离线队列、消息确认和订阅模型。
+    </li>
+    <li>
+        浏览器 WebSocket API 不能任意设置握手请求头，不能像在 Node.js 客户端中一样直接添加 Authorization。
+    </li>
+    <li>
+        代理、网关和负载均衡器可能主动关闭空闲连接，因此需要心跳和超时配置。
+    </li>
+    <li>
+        WSS 解决传输加密问题，但不能替代用户认证、权限校验、输入验证和限流。
+    </li>
+</ul>
+<h2>
+    应用消息模型
+</h2>
+<p>
+    建议为业务消息定义稳定的信封格式，而不是直接发送没有类型的任意字符串。
+</p>
+<pre tag="json">
+{
+  "version": 1,
+  "type": "chat.message",
+  "requestId": "01J...",
+  "timestamp": 1795760000000,
+  "payload": {
+    "roomId": "general",
+    "text": "你好"
+  }
+}
+</pre>
+<p>
+    version 支持协议演进，type 用于路由，requestId 用于去重和确认，payload 保存业务数据。不要把所有信息都塞入 URL 查询参数，尤其不要放长期有效的敏感令牌。
+</p>

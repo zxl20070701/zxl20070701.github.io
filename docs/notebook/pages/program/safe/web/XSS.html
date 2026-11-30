@@ -1,23 +1,40 @@
 <header>
     XSS（Cross Site Scripting）跨站脚本攻击
 </header>
+<p>
+    XSS 的本质只有一句话：<b>你控制的数据，被浏览器当成了代码执行</b>。它的危害不仅仅是弹个 alert——脚本运行在受害者的源里，能读 DOM、能读 localStorage、能带着受害者的 Cookie 发请求，等价于“以受害者身份操作这个站点”。
+</p>
 <h2>
     原理
 </h2>
 <p>
-    页面渲染的数据中包含可运行的脚本。
+    页面渲染的数据中包含可运行的脚本。浏览器无法区分“这是用户写的内容”还是“这是站点自己的脚本”，只要它出现在 HTML 解析位置，就会被执行。
 </p>
 <h2>
     类型
 </h2>
 <p>
-    攻击的基础类型包括：反射型（url参数直接注入）和存储型（存储到DB后读取时注入）。
+    攻击的基础类型包括：反射型（url 参数直接注入）和存储型（存储到 DB 后读取时注入）。
 </p>
+<ul>
+    <li>
+        <b>反射型</b>：payload 在 URL 里，服务端原样拼进响应。需要诱导受害者点击特制链接，不持久。
+    </li>
+    <li>
+        <b>存储型</b>：payload 存进数据库（评论、昵称、工单、文件名），所有看到该内容的人都会中招。危害最大。
+    </li>
+    <li>
+        <b>DOM 型</b>：服务端完全没参与，前端 JS 自己把 <b>location.hash</b>、<b>location.search</b> 等来源写进 <b>innerHTML</b> / <b>eval</b>。这类 XSS 在服务端日志里看不到 payload，容易被 WAF 漏掉。
+    </li>
+    <li>
+        <b>mXSS</b>：经过一次“看起来安全”的清洗后，浏览器重新解析时结构发生变化，又变成可执行——单次黑名单过滤很难防。
+    </li>
+</ul>
 <h2>
     注入点
 </h2>
 <h3>
-    HTML节点内容注入
+    HTML 节点内容注入
 </h3>
 <pre tag="javascript">
     el.innerHTML = "&lt;script&gt;alert(1);&lt;\/script&gt;";
@@ -29,7 +46,7 @@
     '\x3Cscript>alert(1);\x3C/script>'
 </pre>
 <p>
-    应该是对script这种特殊的标签进行了转义。
+    应该是对 script 这种特殊的标签进行了转义（innerHTML 按 HTML 片段解析时，script 标签不会执行）。
 </p>
 <h3>
     引诱用户触发
@@ -41,14 +58,47 @@
     和很多方法类似，如果用户主动触发一次，就可以了（有些操作需要主动用户触发，不然没有权限）。
 </p>
 <h3>
-    DOM属性注入
+    DOM 属性注入
 </h3>
 <p>
-    比如，在加载图片失败的时候，会调用该元素上的onerror事件，那么我们就可以利用图片加载失败的回调触发：
+    比如，在加载图片失败的时候，会调用该元素上的 onerror 事件，那么我们就可以利用图片加载失败的回调触发：
 </p>
 <pre tag="javascript">
     el.innerHTML = "&lt;img src='/images-404.png' onerror='alert(\"图片加载失败，该我触发了～\");'&gt;";
 </pre>
+<h3>
+    URL 与特殊上下文
+</h3>
+<pre tag="javascript">
+    // javascript: 伪协议
+    el.innerHTML = "&lt;a href='javascript:alert(1)'&gt;点我&lt;/a&gt;";
+
+    // 属性值未加引号时，用空格打断属性
+    el.innerHTML = "&lt;div class=x onclick=alert(1)&gt;&lt;/div&gt;";
+</pre>
+<p>
+    这说明“转义”必须按上下文来做：HTML 文本、属性值、URL、JS 字符串、CSS 各有各的转义规则，一套 HTML 实体转义救不了所有位置。
+</p>
+<h2>
+    危害：拿到脚本之后能做什么
+</h2>
+<ul>
+    <li>
+        读取 <b>document.cookie</b>（如果没设 HttpOnly），窃取会话。
+    </li>
+    <li>
+        读取 <b>localStorage / sessionStorage</b> 里的 token（JWT 存这里等于送给 XSS）。
+    </li>
+    <li>
+        以受害者身份发起请求（读私信、转账、改密码、加管理员）。
+    </li>
+    <li>
+        篡改页面内容做钓鱼（伪造登录框、伪造成交价）。
+    </li>
+    <li>
+        键盘记录、截图式社工、配合 CSRF 绕过 SameSite（同站请求）。
+    </li>
+</ul>
 <h2>
     防御
 </h2>
@@ -56,54 +106,100 @@
     X-XSS-Protection
 </h3>
 <p>
-    浏览器自带防御机制，现在主流浏览器都支持，并且默认都开启了XSS保护，用这个header可以关闭它。它有几种配置：
+    浏览器自带防御机制，现在主流浏览器基本已移除或废弃这个过滤器（它自身还会引入新的旁路问题）。这个 header 现在主要用于“显式关闭”，不要依赖它：
 </p>
 <ul>
     <li>
-        0：禁用XSS保护；
+        0：禁用 XSS 保护；
     </li>
     <li>
-        1：启用XSS保护；
+        1：启用 XSS 保护；
     </li>
     <li>
-        1：mode=block：启用XSS保护，并在检查到XSS攻击时，停止渲染页面（例如IE8中，检查到攻击时，整个页面会被一个#替换）。
+        1; mode=block：启用 XSS 保护，并在检查到 XSS 攻击时停止渲染页面（旧 IE 行为）。
     </li>
 </ul>
+<p>
+    更推荐显式写入 <b>X-XSS-Protection: 0</b>，避免旧浏览器的过滤器被攻击者利用。
+</p>
 <h3>
-    对特定字符做转义
+    对特定字符做转义（按上下文）
 </h3>
 <p>
-    比如如果需要innerHTML的模板中包含script等敏感标签，就把标签转义。
+    比如如果需要 innerHTML 的模板中包含 script 等敏感标签，就把标签转义。但更根本的做法是：
 </p>
+<ul>
+    <li>
+        <b>优先用 textContent / createTextNode</b> 而不是 innerHTML，让数据永远是数据。
+    </li>
+    <li>
+        必须拼 HTML 时，用成熟的转义库（如 DOMPurify 做富文本清洗），不要自己写正则黑名单。
+    </li>
+    <li>
+        拼属性时给值加引号，并对 <b>" ' &lt; &gt; &amp;</b> 全部转义。
+    </li>
+    <li>
+        拼接 URL 时校验协议白名单（只允许 http / https / 相对路径），挡住 <b>javascript:</b>。
+    </li>
+    <li>
+        在 JS 字符串上下文里用 <b>JSON.stringify</b> 而不是手工拼引号。
+    </li>
+</ul>
+<pre tag="javascript">
+    // 不安全
+    el.innerHTML = "&lt;div&gt;" + userInput + "&lt;/div&gt;";
+
+    // 安全：数据永远当文本
+    const div = document.createElement("div");
+    div.textContent = userInput;
+    el.appendChild(div);
+
+    // 富文本：白名单清洗
+    el.innerHTML = DOMPurify.sanitize(userHtml, { ALLOWED_TAGS: ["b", "i", "a", "p"] });
+</pre>
 <h3>
     内容安全策略
 </h3>
 <p>
-    也就是CSP（Content Security Policy），用于指定哪些内容可执行。
-</p>
-<p>
-    我们可以在http响应头中设置Content-Security-Policy，比如，我们有如下的需求：
-</p>
-<ol>
-    <li>
-        图片可以从任何地方加载(注意 "*" 通配符)
-    </li>
-    <li>
-        多媒体文件仅允许从 media1.com 和 media2.com 加载(不允许从这些站点的子域名)
-    </li>
-    <li>
-        可运行脚本仅允许来自于 userscripts.example.com
-    </li>
-</ol>
-<p>
-    如此就可以这样设置：
+    也就是 CSP（Content Security Policy），用于指定哪些内容可执行。它是“纵深防御”的最后一道：即使有注入点，没有 nonce / 白名单就执行不了脚本。完整配置见：
+    <a href="./index.html#/program/safe/web/CSP">内容安全策略 CSP</a>。
 </p>
 <pre tag="javascript">
-    Content-Security-Policy: default-src 'self'; img-src *; media-src media1.com media2.com; script-src userscripts.example.com
+    Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-abc123'; object-src 'none'; base-uri 'self'
+</pre>
+<h3>
+    会话凭据加固（降低单点被攻破的损失）
+</h3>
+<ul>
+    <li>
+        Cookie 加 <b>HttpOnly</b>，让 JS 读不到；加 <b>Secure</b> 只在 HTTPS 发送；加 <b>SameSite</b>。
+    </li>
+    <li>
+        JWT 不要长期放 localStorage；能放内存 + 短 TTL + refresh token（HttpOnly Cookie）更好。
+    </li>
+    <li>
+        敏感操作二次验证（密码、验证码、WebAuthn），让“拿到会话”不等于“能做一切”。
+    </li>
+</ul>
+<h3>
+    其它配套头部
+</h3>
+<pre tag="javascript">
+    X-Content-Type-Options: nosniff
+    Referrer-Policy: strict-origin-when-cross-origin
+    Content-Security-Policy: ...（见 CSP 页）
+    X-Frame-Options: DENY（或 CSP 的 frame-ancestors，见点击劫持页）
+</pre>
+<h2>
+    检测与验证
+</h2>
+<pre tag="javascript">
+    // 常见探测 payload（仅用于自己系统的授权测试）
+    &lt;img src=x onerror=alert(1)&gt;
+    "&gt;&lt;svg onload=alert(1)&gt;
+    javascript:alert(1)
+    &lt;iframe srcdoc="&lt;script&gt;parent.alert(1)&lt;/script&gt;"&gt;
 </pre>
 <p>
-    同时meta中也支持设置Content-Security-Policy：
+    自动化扫描只能覆盖一部分；存储型与 DOM 型 XSS 往往需要人工走一遍“输入 → 落库 → 渲染 → 二次编辑”的完整链路。
 </p>
-<pre tag="html">
-    &lt;meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https://*; child-src 'none';"&gt;
-</pre>

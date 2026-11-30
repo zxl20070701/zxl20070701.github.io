@@ -1,0 +1,136 @@
+<header>
+    速查：WebRTC 状态与统计指标
+</header>
+<h2>
+    获取统计报告
+</h2>
+<pre tag="javascript">
+const report = await peerConnection.getStats();
+
+report.forEach(stat =&gt; {
+  console.log(stat.id, stat.type, stat.timestamp, stat);
+});
+
+const senderStats = await sender.getStats();
+const receiverStats = await receiver.getStats();
+</pre>
+<p>
+    RTCStatsReport 是以统计 ID 为键的字典集合。字段支持存在浏览器差异，读取前应判断字段是否存在。
+</p>
+<h2>
+    inbound-rtp
+</h2>
+<ul>
+    <li>kind / mediaType：audio 或 video。</li>
+    <li>bytesReceived、packetsReceived：累计接收量。</li>
+    <li>packetsLost：累计丢包估计。</li>
+    <li>jitter：抖动。</li>
+    <li>framesDecoded：累计解码帧。</li>
+    <li>framesPerSecond：当前接收或解码帧率。</li>
+    <li>frameWidth / frameHeight：视频尺寸。</li>
+    <li>freezeCount / totalFreezesDuration：画面冻结统计。</li>
+    <li>audioLevel / totalAudioEnergy：音频强度相关指标。</li>
+</ul>
+<h2>
+    outbound-rtp
+</h2>
+<ul>
+    <li>bytesSent、packetsSent：累计发送量。</li>
+    <li>framesEncoded：累计编码帧。</li>
+    <li>framesPerSecond：当前发送帧率。</li>
+    <li>frameWidth / frameHeight：发送尺寸。</li>
+    <li>targetBitrate：当前目标码率。</li>
+    <li>qualityLimitationReason：none、cpu、bandwidth 或其他限制原因。</li>
+    <li>qualityLimitationDurations：各类限制持续时间的记录。</li>
+</ul>
+<h2>
+    remote-inbound-rtp
+</h2>
+<ul>
+    <li>roundTripTime：根据对端反馈估计的往返时间。</li>
+    <li>fractionLost：对端报告的丢包比例。</li>
+    <li>packetsLost：对端侧丢包信息。</li>
+    <li>jitter：对端接收抖动。</li>
+</ul>
+<h2>
+    candidate-pair
+</h2>
+<ul>
+    <li>state：frozen、waiting、in-progress、succeeded、failed 等。</li>
+    <li>nominated：是否被提名使用。</li>
+    <li>currentRoundTripTime：当前候选对 RTT。</li>
+    <li>availableOutgoingBitrate / availableIncomingBitrate：可用带宽估计。</li>
+    <li>bytesSent / bytesReceived：该候选对传输量。</li>
+    <li>localCandidateId / remoteCandidateId：关联本地与远端候选。</li>
+    <li>requestsSent / responsesReceived：连通性检查相关计数。</li>
+</ul>
+<h2>
+    local-candidate 与 remote-candidate
+</h2>
+<ul>
+    <li>candidateType：host、srflx、prflx、relay。</li>
+    <li>protocol：udp 或 tcp。</li>
+    <li>address / port / relayProtocol：候选网络信息。</li>
+    <li>url：关联 STUN/TURN 服务地址。</li>
+    <li>priority：候选优先级。</li>
+</ul>
+<h2>
+    transport 与 certificate
+</h2>
+<ul>
+    <li>transport.bytesSent / bytesReceived：传输层累计流量。</li>
+    <li>transport.iceState / dtlsState：ICE 与 DTLS 状态。</li>
+    <li>transport.selectedCandidatePairId：当前选中候选对。</li>
+    <li>certificate.fingerprint / fingerprintAlgorithm：证书指纹与算法。</li>
+</ul>
+<h2>
+    data-channel 与 peer-connection
+</h2>
+<ul>
+    <li>data-channel.state：通道状态。</li>
+    <li>messagesSent / messagesReceived：消息累计数。</li>
+    <li>bytesSent / bytesReceived：字节累计数。</li>
+    <li>peer-connection.dataChannelsOpened / dataChannelsClosed：通道累计计数。</li>
+</ul>
+<h2>
+    计算采样区间码率
+</h2>
+<pre tag="javascript">
+function bitratePerSecond(previous, current) {
+  const byteDelta = current.bytesSent - previous.bytesSent;
+  const timeDelta = (current.timestamp - previous.timestamp) / 1000;
+
+  if (timeDelta &lt;= 0) return 0;
+  return byteDelta * 8 / timeDelta;
+}
+
+function lossRatio(previous, current) {
+  const received = current.packetsReceived - previous.packetsReceived;
+  const lost = current.packetsLost - previous.packetsLost;
+  const total = received + lost;
+
+  return total &gt; 0 ? lost / total : 0;
+}
+</pre>
+<p>
+    码率、丢包率和包速率通常应使用两次采样的差值计算，不能直接把累计值当作瞬时值。发生 SSRC、Track 或会话变化时，应重置采样基线。
+</p>
+<h2>
+    状态速查
+</h2>
+<ul>
+    <li>signalingState：stable、have-local-offer、have-remote-offer、pranswer 相关状态、closed。</li>
+    <li>iceGatheringState：new、gathering、complete。</li>
+    <li>iceConnectionState：new、checking、connected、completed、disconnected、failed、closed。</li>
+    <li>connectionState：new、connecting、connected、disconnected、failed、closed。</li>
+    <li>Track.readyState：live、ended。</li>
+    <li>DataChannel.readyState：connecting、open、closing、closed。</li>
+</ul>
+<h2>
+    浏览器诊断入口
+</h2>
+<ul>
+    <li>Chromium：chrome://webrtc-internals。</li>
+    <li>Firefox：about:webrtc。</li>
+    <li>Safari：Web Inspector 配合 getStats 和网络工具。</li>
+</ul>

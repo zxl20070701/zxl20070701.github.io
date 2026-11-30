@@ -1,0 +1,190 @@
+<header>
+    缓存与请求策略
+</header>
+<h2>
+    Cache Storage API
+</h2>
+<p>
+    Cache Storage 保存同源 Request 与 Response 对象。一个源可以有多个命名缓存，Service Worker 和普通窗口页面都可以访问它，但离线请求是否命中缓存取决于请求 URL 和代码策略。
+</p>
+<pre tag="javascript">
+const cache = await caches.open('app-static-v1');
+
+// 请求并批量保存；任一失败会使 addAll 整体失败
+await cache.addAll(['./index.html', './app.js']);
+
+// 保存单个响应；同一个 Response Body 只能消费一次，因此需要克隆
+const response = await fetch('./data.json');
+await cache.put('./data.json', response.clone());
+
+// 查询、列举和删除
+const cached = await cache.match('./data.json');
+const requests = await cache.keys();
+await cache.delete('./old-data.json');
+await caches.delete('app-static-old');
+</pre>
+<h2>
+    HTTP 缓存与 Cache Storage 的区别
+</h2>
+<ul>
+    <li>
+        HTTP 缓存主要由服务器响应头和浏览器内部算法控制，应用代码通常不直接管理其中条目。
+    </li>
+    <li>
+        Cache Storage 由应用代码显式读写，可以与 fetch 事件组合实现可编程离线策略。
+    </li>
+    <li>
+        两者可能同时存在。Service Worker 调用 fetch 时，请求仍可能命中 HTTP 缓存，并根据请求和响应头决定是否重新验证。
+    </li>
+</ul>
+<h2>
+    预缓存与运行时缓存
+</h2>
+<h3>
+    预缓存
+</h3>
+<p>
+    在 install 阶段保存应用外壳、带内容哈希的静态资源和离线回退页。优点是首次安装后即可离线启动；缺点是下载量较大，而且一个 URL 失败可能导致整个安装失败。
+</p>
+<h3>
+    运行时缓存
+</h3>
+<p>
+    请求发生时按策略保存响应，适合按需页面、图片和接口。未访问过的资源不会自动存在，因此不能把运行时缓存当作“所有功能首次离线也可用”的保证。
+</p>
+<div class="tips">
+    对大量懒加载脚本，如果要求所有功能首次断网时仍可使用，应在构建阶段生成完整预缓存清单，而不是只缓存入口 bundle。
+</div>
+<h2>
+    常见请求策略
+</h2>
+<h3>
+    缓存优先 Cache First
+</h3>
+<pre tag="javascript">
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  return cached || fetch(request);
+}
+</pre>
+<p>
+    适合内容不可变、带内容哈希的静态资源。若缓存名长期不更新，页面可能一直使用旧版本。
+</p>
+<h3>
+    网络优先 Network First
+</h3>
+<pre tag="javascript">
+async function networkFirst(request, fallback) {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    return (await caches.match(fallback)) || Response.error();
+  }
+}
+</pre>
+<p>
+    适合需要尽量展示新内容的页面导航和部分接口。应设置合理超时与回退规则，避免弱网时长时间等待。
+</p>
+<h3>
+    先缓存后更新 Stale While Revalidate
+</h3>
+<p>
+    有缓存时立即返回旧响应，同时后台请求并更新缓存；没有缓存时等待网络。适合允许短暂旧数据的资源，但下一次访问才可能看到更新。
+</p>
+<h3>
+    仅缓存与仅网络
+</h3>
+<p>
+    Cache Only 适合必须存在的预缓存资源，Network Only 适合实时性、安全性要求高的请求。仅网络请求应允许失败，并在界面中给出可重试状态。
+</p>
+<h2>
+    页面导航回退
+</h2>
+<pre tag="javascript">
+self.addEventListener('fetch', event =&gt; {
+  if (event.request.mode !== 'navigate') return;
+
+  event.respondWith(
+    fetch(event.request).catch(() =&gt;
+      caches.match('./index.html')
+    )
+  );
+});
+</pre>
+<p>
+    导航回退应只用于真正的页面导航，不要把 index.html 返回给 JS、CSS、图片或 API 请求，否则会产生难以定位的解析错误。
+</p>
+<h2>
+    运行时写入缓存
+</h2>
+<pre tag="javascript">
+async function fetchAndCache(request, cacheName) {
+  const response = await fetch(request);
+
+  if (request.method === 'GET' &amp;&amp;
+      response.status === 200 &amp;&amp;
+      response.type === 'basic') {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response.clone());
+  }
+
+  return response;
+}
+</pre>
+<ul>
+    <li>
+        Cache.put 不支持非 GET 请求，也不能缓存状态为 206 的部分响应。
+    </li>
+    <li>
+        basic 表示同源响应；跨域资源需要正确处理 CORS，opaque 响应的状态与内容不可读，缓存后也难以判断有效性。
+    </li>
+    <li>
+        必须返回原始 response，并把 response.clone() 交给缓存，否则响应体可能已被消费。
+    </li>
+</ul>
+<h2>
+    URL 与查询参数
+</h2>
+<p>
+    caches.match 默认区分查询参数。懒加载脚本可能请求 app.js?hash=2026-11-27，而预缓存地址是 app.js，此时可以使用 ignoreSearch，但前提是同一路径的不同查询版本确实可以共享同一响应。
+</p>
+<pre tag="javascript">
+cache.match(request, { ignoreSearch: true });
+</pre>
+<div class="tips">
+    对用查询参数表示真实不同内容的 API，不应全局启用 ignoreSearch。更稳妥的方式是只针对明确的静态资源路由处理查询参数。
+</div>
+<h2>
+    缓存版本与清理
+</h2>
+<ul>
+    <li>
+        使用内容哈希或构建版本生成缓存名，资源变化时让 Service Worker 同步变化。
+    </li>
+    <li>
+        activate 中只删除当前应用的旧缓存，避免破坏同源其他应用。
+    </li>
+    <li>
+        对运行时缓存设置数量上限、过期时间和按路由清理规则，避免无限增长。
+    </li>
+    <li>
+        更新资源时要考虑多标签页与懒加载模块，避免新 Worker 激活后旧页面找不到兼容的旧模块。
+    </li>
+</ul>
+<h2>
+    存储配额与持久化
+</h2>
+<pre tag="javascript">
+if (navigator.storage?.estimate) {
+  const { usage, quota } = await navigator.storage.estimate();
+  console.log({ usage, quota });
+}
+
+if (navigator.storage?.persist) {
+  const granted = await navigator.storage.persist();
+  console.log('持久化存储：', granted);
+}
+</pre>
+<p>
+    持久化申请是否获准由浏览器决定，并非所有平台都支持。即使获准，也应保留数据重建、退出登录清理和服务端备份机制。
+</p>

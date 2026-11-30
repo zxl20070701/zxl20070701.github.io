@@ -1,0 +1,117 @@
+<header>
+    速查：媒体、设备与 Track API
+</header>
+<h2>
+    MediaDevices
+</h2>
+<pre tag="javascript">
+await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+const devices = await navigator.mediaDevices.enumerateDevices();
+
+const supported = navigator.mediaDevices.getSupportedConstraints();
+</pre>
+<pre tag="javascript">
+navigator.mediaDevices.addEventListener('devicechange', () =&gt; {});
+</pre>
+<h2>
+    常见采集约束
+</h2>
+<pre tag="javascript">
+const constraints = {
+  audio: {
+    deviceId: { exact: 'microphone-id' },
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+    channelCount: { ideal: 1 },
+    sampleRate: { ideal: 48000 }
+  },
+  video: {
+    deviceId: { exact: 'camera-id' },
+    width: { min: 640, ideal: 1280, max: 1920 },
+    height: { ideal: 720 },
+    frameRate: { ideal: 30, max: 60 },
+    facingMode: 'user',
+    aspectRatio: { ideal: 16 / 9 }
+  }
+};
+</pre>
+<ul>
+    <li>exact：必须满足，否则可能抛出 OverconstrainedError。</li>
+    <li>ideal：优先目标，不满足时浏览器可选择其他值。</li>
+    <li>min / max：限制范围。</li>
+    <li>facingMode：user 前置，environment 后置；还可用于 ideal/exact 对象。</li>
+</ul>
+<h2>
+    MediaStream
+</h2>
+<pre tag="javascript">
+stream.id;
+stream.active;
+stream.getTracks();
+stream.getAudioTracks();
+stream.getVideoTracks();
+stream.getTrackById(trackId);
+stream.addTrack(track);
+stream.removeTrack(track);
+stream.clone();
+</pre>
+<pre tag="javascript">
+stream.addEventListener('addtrack', event =&gt; console.log(event.track));
+stream.addEventListener('removetrack', event =&gt; console.log(event.track));
+</pre>
+<h2>
+    MediaStreamTrack 属性
+</h2>
+<ul>
+    <li>id：轨道标识。</li>
+    <li>kind：audio 或 video。</li>
+    <li>label：设备或来源描述，可能受权限影响。</li>
+    <li>enabled：是否输出媒体内容；false 不等于 stop。</li>
+    <li>muted：来源暂时无法提供数据。</li>
+    <li>readyState：live 或 ended。</li>
+</ul>
+<h2>
+    MediaStreamTrack 方法
+</h2>
+<pre tag="javascript">
+track.stop();
+const clone = track.clone();
+const capabilities = track.getCapabilities();
+const constraints = track.getConstraints();
+const settings = track.getSettings();
+await track.applyConstraints({ frameRate: { ideal: 15 } });
+</pre>
+<h2>
+    Track 事件
+</h2>
+<pre tag="javascript">
+track.addEventListener('ended', () =&gt; {});
+track.addEventListener('mute', () =&gt; {});
+track.addEventListener('unmute', () =&gt; {});
+track.addEventListener('isolationchange', () =&gt; {});
+</pre>
+<p>
+    调用 stop 会把 readyState 设为 ended，但不会因此触发 ended 事件；ended 通常表示来源自身结束。清理函数应显式执行，不要只依赖 ended 回调。
+</p>
+<h2>
+    常见错误名
+</h2>
+<ul>
+    <li>NotAllowedError：用户拒绝或策略不允许。</li>
+    <li>NotFoundError / DevicesNotFoundError：无匹配设备。</li>
+    <li>NotReadableError / TrackStartError：设备无法读取。</li>
+    <li>OverconstrainedError：约束无法满足。</li>
+    <li>SecurityError：安全上下文或策略阻止。</li>
+    <li>TypeError：约束为空或参数不合法等。</li>
+</ul>
+<h2>
+    自动播放常用属性
+</h2>
+<pre tag="html">
+&lt;video autoplay muted playsinline&gt;&lt;/video&gt;
+</pre>
+<p>
+    muted 只控制元素播放，不会停止 Track；stop 只结束 Track，不会自动设置所有 video.srcObject 为 null。
+</p>

@@ -1,0 +1,229 @@
+<header>
+    数字签名与证书链
+</header>
+<p>
+    加密解决“别人看不懂”，签名解决“别人改不了、也赖不掉”。而证书解决的是签名体系里最难的一环：<b>我怎么知道那把公钥真的属于对方</b>。
+</p>
+<h2>
+    签名的三个保证
+</h2>
+<ol>
+    <li>
+        <b>完整性</b>：内容改一个字节，验签就失败。
+    </li>
+    <li>
+        <b>来源认证</b>：只有持有私钥的人能生成这个签名。
+    </li>
+    <li>
+        <b>不可否认</b>：私钥持有者事后不能声称“不是我签的”（前提是私钥没有被盗或共享）。
+    </li>
+</ol>
+<p>
+    注意签名<b>不保证机密性</b>：被签名的内容依然是明文，任何人都能读。
+</p>
+<h2>
+    为什么要“先摘要，再签名”
+</h2>
+<p>
+    非对称运算很慢，而且 RSA 能直接运算的数据长度受模数限制（3072 bit 的 n 最多只能直接处理几百字节）。所以标准做法是：
+</p>
+<pre tag="text">
+    signature = Sign( H(message) )
+    验签时：Verify( H(message), signature )
+</pre>
+<p>
+    对摘要签名还有一个额外好处：内容长度不再受限，签名长度固定。
+</p>
+<h2>
+    三种主流签名
+</h2>
+<h3>
+    RSA-PSS
+</h3>
+<p>
+    带随机盐的 RSA 签名，安全性有可证明的归约。验签时需要明确参数（盐长度、哈希算法），不同参数不能混验。是 RSA 体系里的推荐选择。
+</p>
+<h3>
+    ECDSA
+</h3>
+<p>
+    基于椭圆曲线，签名由 (r, s) 两个整数组成，长度约为曲线位数的两倍（P-256 → 约 64 字节）。同样是“对摘要签名”，但必须用每次唯一的 k（见非对称页）。DER 编码的 ECDSA 签名还存在“可变长度、可被重编码”的问题，某些系统（如 JWT）要求固定长度 R||S 格式（即 JOSE 的 ES256）。
+</p>
+<h3>
+    Ed25519
+</h3>
+<p>
+    确定性签名，没有 k 随机性问题，签名固定 64 字节，验签实现简单且抗侧信道。SSH、Signal、不少新协议默认用它。缺点是与老系统（只认 RSA/ECDSA）的兼容性。
+</p>
+<table>
+    <thead>
+        <tr>
+            <th>算法</th>
+            <th>签名长度</th>
+            <th>密钥长度</th>
+            <th>特点</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>RSA-PSS 3072</td>
+            <td>384 字节</td>
+            <td>3072 bit</td>
+            <td>兼容性最好，体积大、慢</td>
+        </tr>
+        <tr>
+            <td>ECDSA P-256</td>
+            <td>~64 字节</td>
+            <td>256 bit</td>
+            <td>短小，需注意 k 与编码格式</td>
+        </tr>
+        <tr>
+            <td>Ed25519</td>
+            <td>64 字节</td>
+            <td>256 bit</td>
+            <td>确定性、抗侧信道，新系统首选</td>
+        </tr>
+    </tbody>
+</table>
+<h2>
+    证书：把“公钥 + 身份”绑在一起
+</h2>
+<p>
+    签名只能证明“某个私钥签了它”，但攻击者可以自己生成一对密钥，然后宣称公钥属于银行。证书的作用是由一个<b>双方都信任的第三方</b>（CA）对“身份 ↔ 公钥”的绑定做签名。
+</p>
+<h3>
+    X.509 里的关键字段
+</h3>
+<table>
+    <thead>
+        <tr>
+            <th>字段</th>
+            <th>作用</th>
+            <th>校验要点</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Subject / Issuer</td>
+            <td>证书主体与签发者</td>
+            <td>要与实际身份一致，不能只信字符串</td>
+        </tr>
+        <tr>
+            <td>Public Key</td>
+            <td>被绑定的公钥</td>
+            <td>算法与长度是否达标</td>
+        </tr>
+        <tr>
+            <td>Validity</td>
+            <td>有效期</td>
+            <td>本地时钟、过期即失败</td>
+        </tr>
+        <tr>
+            <td>Subject Alternative Name（SAN）</td>
+            <td>域名 / IP 列表</td>
+            <td><b>必须校验 SAN</b>，不是只比 CN</td>
+        </tr>
+        <tr>
+            <td>Key Usage / EKU</td>
+            <td>允许用途（服务器认证、客户端认证、签名）</td>
+            <td>用途不符要拒绝（如拿邮件证书做 HTTPS）</td>
+        </tr>
+        <tr>
+            <td>Basic Constraints</td>
+            <td>是否是 CA、路径长度限制</td>
+            <td>终端证书不能签子证书</td>
+        </tr>
+        <tr>
+            <td>Signature</td>
+            <td>CA 用私钥对本体的签名</td>
+            <td>用上级公钥验证</td>
+        </tr>
+    </tbody>
+</table>
+<h3>
+    证书链
+</h3>
+<pre tag="text">
+    根证书（Root CA，预装在系统/浏览器的信任库，自签）
+        └── 中间证书（Intermediate CA，由根签）
+                └── 终端证书（Leaf，由中间签，绑定业务域名）
+
+    校验时从叶子往上逐级验签，直到找到信任库中的根；
+    中间证书服务器必须下发（否则部分客户端会“链不完整”报错）
+</pre>
+<p>
+    根证书之所以可信，是因为它由操作系统 / 浏览器厂商<b>预置</b>在信任库里，这是整个 Web PKI 的信任起点。根被误签发（如某些企业代理、被攻破的 CA）会导致大范围信任崩塌——历史上 DigiNotar、WoSign 事件就是这类。
+</p>
+<h3>
+    吊销与有效期
+</h3>
+<ul>
+    <li>
+        <b>CRL</b>：CA 定期发布“已吊销证书列表”，体积大、实时性差。
+    </li>
+    <li>
+        <b>OCSP</b>：在线查询单张证书状态，实时但增加延迟与隐私问题。
+    </li>
+    <li>
+        <b>OCSP Stapling</b>：服务器自己取回状态并随握手一起下发，减少客户端请求。
+    </li>
+    <li>
+        <b>短有效期</b>：当前业界更推崇的做法——证书 90 天甚至更短，靠自动化续期（ACME）替代复杂的吊销机制。
+    </li>
+    <li>
+        <b>Certificate Transparency</b>：所有公开证书进公开日志，误签发可以被发现。
+    </li>
+</ul>
+<h2>
+    代码：签名、验签与查看证书
+</h2>
+<pre tag="javascript">
+    const crypto = require("crypto");
+    const fs = require("fs");
+
+    // 生成 Ed25519 密钥对
+    const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
+
+    const message = Buffer.from("orderId=1001&amount=99.00");
+    const signature = crypto.sign(null, message, privateKey);
+
+    const ok = crypto.verify(null, message, publicKey, signature);
+    console.log(ok); // true
+
+    // 若改动任意一个字节，验签失败
+    const tampered = Buffer.from("orderId=1001&amount=990.00");
+    console.log(crypto.verify(null, tampered, publicKey, signature)); // false
+</pre>
+<pre tag="bash">
+    # 查看站点证书链与有效期
+    openssl s_client -connect example.com:443 -servername example.com -showcerts
+
+    # 解析本地证书文件
+    openssl x509 -in cert.pem -noout -text
+
+    # 直接校验证书链与域名
+    openssl verify -CAfile root.pem -untrusted chain.pem leaf.pem
+</pre>
+<h2>
+    验签的常见错误
+</h2>
+<ul>
+    <li>
+        <b>只解析不校验</b>：把“能解析出 JSON / 能拿到 subject”当成“证书有效”。
+    </li>
+    <li>
+        <b>不校验 SAN</b>：只看 CN，导致对通配符、多域名证书的判断出错。
+    </li>
+    <li>
+        <b>接受自签名证书</b>：为了“方便测试”关掉校验，一路带到生产。
+    </li>
+    <li>
+        <b>算法混淆</b>：把 HMAC 当 RSA 验（JWT 的经典 alg 混淆，见后文）。
+    </li>
+    <li>
+        <b>时间校验缺失</b>：不检查 notBefore / notAfter，或客户端时钟可被随意修改。
+    </li>
+    <li>
+        <b>签名内容与业务不一致</b>：签了 body 却只校验 URL，或者规范化（参数排序、编码）前后不一致，导致“签名对的但校验失败”，进而被人为放宽。
+    </li>
+</ul>

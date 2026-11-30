@@ -1,0 +1,155 @@
+<header>
+    Web App Manifest
+</header>
+<h2>
+    作用与引入方式
+</h2>
+<p>
+    Web App Manifest 是一个 JSON 文件，用于声明应用身份、安装图标、启动方式和外观。通常命名为 manifest.json 或 manifest.webmanifest。
+</p>
+<pre tag="html">
+&lt;link rel="manifest" href="./manifest.json"&gt;
+&lt;meta name="theme-color" content="#1976d2"&gt;
+</pre>
+<p>
+    manifest 的 URL 与页面同源。服务器应返回正确的 JSON 内容类型，常用值为 application/manifest+json，也兼容 application/json。
+</p>
+<h2>
+    完整示例
+</h2>
+<pre tag="json">
+{
+  "id": "./",
+  "name": "实用工具箱",
+  "short_name": "工具箱",
+  "description": "一组可以安装并离线使用的工具",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "background_color": "#ffffff",
+  "theme_color": "#1976d2",
+  "orientation": "any",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "新建记录",
+      "short_name": "新建",
+      "url": "./index.html?action=new",
+      "icons": [
+        {
+          "src": "./icons/new-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
+</pre>
+<h2>
+    应用身份与范围
+</h2>
+<h3>
+    id
+</h3>
+<p>
+    id 是安装身份的稳定标识，应使用同源相对或绝对 URL。不要把每次发布都会变化的版本号、时间戳或随机值放进 id，否则浏览器可能把升级识别成另一个应用。
+</p>
+<h3>
+    start_url
+</h3>
+<p>
+    用户从图标启动应用时打开的地址。它必须位于应用 scope 内，可以携带固定查询参数区分启动来源，但不能依赖只能在某次登录会话中成立的临时地址。
+</p>
+<h3>
+    scope
+</h3>
+<p>
+    定义属于这个应用的页面范围。scope 与 Service Worker scope 是两个概念：前者描述安装应用的导航边界，后者描述后台脚本可以控制哪些页面。
+</p>
+<h2>
+    名称与外观
+</h2>
+<ul>
+    <li>
+        <span class="important">name</span>：完整应用名称，用于安装界面等空间充足的位置。
+    </li>
+    <li>
+        <span class="important">short_name</span>：空间有限时使用的短名称。
+    </li>
+    <li>
+        <span class="important">background_color</span>：应用启动过程中的占位背景色，不是页面全局背景色。
+    </li>
+    <li>
+        <span class="important">theme_color</span>：影响系统界面和独立窗口工具区域的显示。
+    </li>
+    <li>
+        <span class="important">lang / dir</span>：声明主要语言和文字方向。
+    </li>
+    <li>
+        <span class="important">orientation</span>：声明期望方向，例如 portrait、landscape 或 any；是否强制遵循取决于平台。
+    </li>
+</ul>
+<h2>
+    display 与 display_override
+</h2>
+<ul>
+    <li>
+        <span class="important">browser</span>：普通浏览器标签页。
+    </li>
+    <li>
+        <span class="important">minimal-ui</span>：保留少量浏览器界面的独立窗口。
+    </li>
+    <li>
+        <span class="important">standalone</span>：类似独立应用的窗口，隐藏大部分浏览器界面。
+    </li>
+    <li>
+        <span class="important">fullscreen</span>：尽可能使用整个屏幕，适合游戏或沉浸场景。
+    </li>
+</ul>
+<p>
+    display_override 按数组顺序优先选择平台支持的显示模式；没有可用项时回退到 display。使用 window-controls-overlay 时，还需要额外处理标题栏区域和窗口控制按钮占位。
+</p>
+<h2>
+    图标要求
+</h2>
+<ul>
+    <li>
+        至少准备 192×192 和 512×512 的 PNG 图标，以覆盖常见安装场景；其他尺寸可按平台补充。
+    </li>
+    <li>
+        purpose 为 any 的图标用于普通展示；maskable 图标应把关键内容放在安全区域内，允许系统裁切为圆形、圆角方形等形状。
+    </li>
+    <li>
+        同一个图标可以把 purpose 写成 any maskable，但更稳妥的做法是分别设计并声明两个文件。
+    </li>
+    <li>
+        src 相对于 manifest 文件解析，sizes 必须与图片真实尺寸一致，type 应与文件格式一致。
+    </li>
+</ul>
+<h2>
+    可选安装信息
+</h2>
+<p>
+    screenshots 可以提供安装预览图；prefer_related_applications 和 related_applications 可描述关联原生应用，但不应为了引导原生安装而破坏 Web 应用本身的可用性。不同平台对这些字段的使用方式并不一致。
+</p>
+<div class="tips">
+    Manifest 只声明“应用是什么、如何启动”。离线运行仍需要 Service Worker 和实际缓存；最终能否安装以及采用何种安装界面，由浏览器和操作系统决定。
+</div>

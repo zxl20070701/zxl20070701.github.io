@@ -1,0 +1,161 @@
+<header>
+    离线数据与同步
+</header>
+<h2>
+    页面缓存不等于数据离线
+</h2>
+<p>
+    Cache Storage 能恢复页面和静态资源，但复杂应用还需要保存业务数据、用户草稿、离线操作及其同步状态。应把“资源离线”和“数据离线”分开设计。
+</p>
+<h2>
+    存储技术选择
+</h2>
+<ul>
+    <li>
+        <span class="important">localStorage</span>：同步、容量小、只能保存字符串，适合少量非敏感设置，不适合大量业务数据，也不能在 Service Worker 中使用。
+    </li>
+    <li>
+        <span class="important">IndexedDB</span>：异步事务数据库，支持对象仓库、索引、游标和二进制数据，适合离线业务数据与操作队列。
+    </li>
+    <li>
+        <span class="important">Cache Storage</span>：适合 HTTP 请求与响应，不适合需要复杂查询、索引和事务的业务记录。
+    </li>
+    <li>
+        <span class="important">OPFS</span>：适合需要高性能私有文件读写的场景，例如大型二进制文件；支持情况需要单独检测。
+    </li>
+</ul>
+<h2>
+    IndexedDB 基础
+</h2>
+<pre tag="javascript">
+function openDatabase() {
+  return new Promise((resolve, reject) =&gt; {
+    const request = indexedDB.open('offline-app', 1);
+
+    request.onupgradeneeded = () =&gt; {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('notes')) {
+        db.createObjectStore('notes', { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains('outbox')) {
+        db.createObjectStore('outbox', { keyPath: 'operationId' });
+      }
+    };
+
+    request.onsuccess = () =&gt; resolve(request.result);
+    request.onerror = () =&gt; reject(request.error);
+  });
+}
+
+async function saveNote(note) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) =&gt; {
+    const tx = db.transaction('notes', 'readwrite');
+    tx.objectStore('notes').put(note);
+    tx.oncomplete = () =&gt; resolve();
+    tx.onerror = () =&gt; reject(tx.error);
+    tx.onabort = () =&gt; reject(tx.error);
+  });
+}
+</pre>
+<p>
+    数据库版本升级只能在 onupgradeneeded 中修改结构。多标签页打开旧版本时可能阻塞升级，应监听 versionchange 并关闭旧连接，让升级能够继续。
+</p>
+<h2>
+    离线优先的数据读取
+</h2>
+<ol>
+    <li>
+        先从 IndexedDB 读取本地数据并快速渲染。
+    </li>
+    <li>
+        在线时请求服务端最新数据，更新本地副本和界面。
+    </li>
+    <li>
+        网络失败时保留本地结果，并明确标记“离线数据”或“尚未同步”。
+    </li>
+</ol>
+<p>
+    不要把 navigator.onLine 当作服务一定可用的证明。它只能反映浏览器观察到的部分网络状态，最终仍要以实际请求结果为准。
+</p>
+<h2>
+    离线写入与 Outbox
+</h2>
+<p>
+    用户离线执行新增、修改或删除时，可以先更新本地视图，再把变更操作写入 outbox。网络恢复后按顺序发送操作，成功后删除队列记录，失败时保留并允许重试。
+</p>
+<pre tag="javascript">
+async function createNoteOfflineFirst(text) {
+  const note = {
+    id: crypto.randomUUID(),
+    text,
+    updatedAt: Date.now(),
+    syncState: 'pending'
+  };
+
+  await saveNote(note);
+  await saveOperation({
+    operationId: crypto.randomUUID(),
+    type: 'CREATE_NOTE',
+    resourceId: note.id,
+    payload: { id: note.id, text: note.text },
+    createdAt: note.updatedAt
+  });
+
+  return note;
+}
+</pre>
+<h2>
+    服务端幂等与冲突
+</h2>
+<ul>
+    <li>
+        每个离线操作携带唯一 operationId，服务端用它识别重复提交，避免重试造成重复创建。
+    </li>
+    <li>
+        记录版本号、etag 或 updatedAt，用于检测同一资源在多个客户端同时修改产生的冲突。
+    </li>
+    <li>
+        根据业务选择最后写入优先、服务端优先、字段级合并或让用户手动解决，不要无差别覆盖。
+    </li>
+    <li>
+        同步失败后保留原始操作和错误状态；对无权限、参数错误等不可重试错误，不应无限重试。
+    </li>
+</ul>
+<h2>
+    触发同步
+</h2>
+<pre tag="javascript">
+async function requestSync(registration) {
+  if ('sync' in registration) {
+    await registration.sync.register('outbox-sync');
+  } else {
+    // 不支持 Background Sync 时，在页面在线状态下主动同步
+    await flushOutbox();
+  }
+}
+
+window.addEventListener('online', () =&gt; {
+  flushOutbox().catch(console.error);
+});
+</pre>
+<p>
+    Background Sync 只是增强能力。同步逻辑还应能在应用打开时、网络恢复时和用户手动点击重试时执行。
+</p>
+<h2>
+    隐私、清理与一致性
+</h2>
+<ul>
+    <li>
+        退出登录或切换账号时，按用户隔离并清理对应缓存和数据库，避免把上一个用户的数据展示给下一个用户。
+    </li>
+    <li>
+        不要仅因为数据在设备本地，就默认它不会被其他同源脚本读取；XSS 同样能访问 IndexedDB 和 Cache Storage。
+    </li>
+    <li>
+        对敏感数据遵循最小化保存原则，必要时使用服务端控制过期和撤销机制。
+    </li>
+    <li>
+        浏览器可能回收站点存储。重要业务数据必须有服务端副本或可恢复方案。
+    </li>
+</ul>

@@ -1,0 +1,147 @@
+<header>
+    速查：安装、存储与系统 API
+</header>
+<h2>
+    安装提示
+</h2>
+<pre tag="javascript">
+let installEvent;
+
+window.addEventListener('beforeinstallprompt', event =&gt; {
+  event.preventDefault();
+  installEvent = event;
+});
+
+await installEvent?.prompt();
+const choice = await installEvent?.userChoice;
+
+window.addEventListener('appinstalled', () =&gt; {
+  console.log('应用已安装');
+});
+</pre>
+<h2>
+    显示模式
+</h2>
+<pre tag="javascript">
+const standalone = matchMedia('(display-mode: standalone)').matches;
+const fullscreen = matchMedia('(display-mode: fullscreen)').matches;
+const legacyStandalone = navigator.standalone === true;
+</pre>
+<h2>
+    存储管理
+</h2>
+<pre tag="javascript">
+const { usage, quota } = await navigator.storage.estimate();
+const persisted = await navigator.storage.persisted();
+const granted = await navigator.storage.persist();
+</pre>
+<ul>
+    <li>estimate：估算站点使用量与配额。</li>
+    <li>persisted：查询是否已持久化。</li>
+    <li>persist：请求持久化，结果由浏览器决定。</li>
+</ul>
+<h2>
+    IndexedDB 打开与事务
+</h2>
+<pre tag="javascript">
+const request = indexedDB.open('app-data', 1);
+
+request.onupgradeneeded = () =&gt; {
+  request.result.createObjectStore('items', { keyPath: 'id' });
+};
+
+request.onsuccess = () =&gt; {
+  const db = request.result;
+  const tx = db.transaction('items', 'readwrite');
+  tx.objectStore('items').put({ id: '1', value: '数据' });
+  tx.oncomplete = () =&gt; console.log('事务完成');
+};
+</pre>
+<pre tag="javascript">
+store.get(key);
+store.getAll();
+store.put(value);
+store.add(value);
+store.delete(key);
+store.clear();
+store.openCursor();
+</pre>
+<h2>
+    通知权限与显示
+</h2>
+<pre tag="javascript">
+const permission = await Notification.requestPermission();
+
+const registration = await navigator.serviceWorker.ready;
+await registration.showNotification('标题', {
+  body: '内容',
+  icon: './icons/icon-192.png',
+  tag: 'message',
+  data: { url: './index.html' }
+});
+</pre>
+<h2>
+    Push 订阅
+</h2>
+<pre tag="javascript">
+const existing = await registration.pushManager.getSubscription();
+
+const subscription = await registration.pushManager.subscribe({
+  userVisibleOnly: true,
+  applicationServerKey
+});
+
+await subscription.unsubscribe();
+const json = subscription.toJSON();
+</pre>
+<h2>
+    Background Sync
+</h2>
+<pre tag="javascript">
+await registration.sync.register('outbox-sync');
+const tags = await registration.sync.getTags();
+</pre>
+<pre tag="javascript">
+await registration.periodicSync.register('refresh', {
+  minInterval: 24 * 60 * 60 * 1000
+});
+await registration.periodicSync.unregister('refresh');
+</pre>
+<h2>
+    应用角标
+</h2>
+<pre tag="javascript">
+await navigator.setAppBadge(5);
+await navigator.clearAppBadge();
+</pre>
+<h2>
+    系统分享
+</h2>
+<pre tag="javascript">
+if (navigator.canShare?.(shareData)) {
+  await navigator.share(shareData);
+}
+</pre>
+<h2>
+    Launch Queue 与文件句柄
+</h2>
+<pre tag="javascript">
+if ('launchQueue' in window) {
+  launchQueue.setConsumer(async params =&gt; {
+    for (const handle of params.files) {
+      const file = await handle.getFile();
+      console.log(file.name);
+    }
+  });
+}
+</pre>
+<h2>
+    网络状态辅助事件
+</h2>
+<pre tag="javascript">
+window.addEventListener('online', () =&gt; console.log(navigator.onLine));
+window.addEventListener('offline', () =&gt; console.log(navigator.onLine));
+</pre>
+<p>
+    online 只提供辅助信号，实际同步是否成功仍以请求结果为准。所有高级系统 API 都应先检测存在性，并处理权限拒绝与平台不支持。
+</p>

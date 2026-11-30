@@ -1,0 +1,172 @@
+<header>
+    安装、启动与更新
+</header>
+<h2>
+    可安装性的基本认识
+</h2>
+<p>
+    浏览器会综合 Manifest、页面安全上下文、平台规则和用户行为决定是否允许安装。不同浏览器的安装入口与判定细节不同，不应只依赖某一项条件，也不应假设所有平台都会提供 beforeinstallprompt 事件。
+</p>
+<p>
+    安装后的应用仍以浏览器引擎运行，不会自动获得原生应用的全部权限。安装状态与 Service Worker 控制状态也是两件事。
+</p>
+<h2>
+    自定义安装入口
+</h2>
+<pre tag="javascript">
+let deferredInstallPrompt = null;
+const installButton = document.querySelector('#install');
+installButton.hidden = true;
+
+window.addEventListener('beforeinstallprompt', event =&gt; {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.hidden = false;
+});
+
+installButton.addEventListener('click', async () =&gt; {
+  if (!deferredInstallPrompt) return;
+
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  console.log('用户选择：', choice.outcome);
+
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+
+window.addEventListener('appinstalled', () =&gt; {
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+</pre>
+<ul>
+    <li>
+        只有在 beforeinstallprompt 触发后才显示自定义安装按钮，不要把它永久展示为可点击但无反应。
+    </li>
+    <li>
+        prompt 会消费本次事件对象，一次事件不能反复弹出安装提示；必须等待下一次事件。
+    </li>
+    <li>
+        安装操作应由用户主动触发，不要在页面加载时自动打扰用户。
+    </li>
+</ul>
+<h2>
+    不支持安装事件的平台
+</h2>
+<p>
+    某些平台需要用户通过浏览器菜单或系统分享菜单执行“添加到主屏幕”。此时可以提供简短操作说明，但不能用 beforeinstallprompt 的存在推断应用是否可安装。
+</p>
+<h2>
+    判断运行方式
+</h2>
+<pre tag="javascript">
+const isStandalone =
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.matchMedia('(display-mode: fullscreen)').matches ||
+  window.navigator.standalone === true;
+
+if (isStandalone) {
+  console.log('当前以已安装应用方式运行');
+}
+</pre>
+<p>
+    navigator.standalone 是部分平台提供的非标准兼容属性，应作为补充检测。显示模式变化时还可以监听 matchMedia 的 change 事件。
+</p>
+<h2>
+    启动地址与导航边界
+</h2>
+<ul>
+    <li>
+        start_url 应在 scope 内，并能在离线时通过导航回退或独立缓存打开。
+    </li>
+    <li>
+        从外部链接进入应用时，可使用 launch_handler 和 LaunchParams 等支持中的能力控制新建窗口或复用窗口，但必须提供不支持时的普通导航行为。
+    </li>
+    <li>
+        离开应用 scope 的页面可能在浏览器界面中打开，设计登录和第三方跳转时应考虑返回路径。
+    </li>
+</ul>
+<h2>
+    Service Worker 更新流程
+</h2>
+<ol>
+    <li>
+        浏览器发现新的 Worker 脚本，下载并执行 install，新版本建立独立缓存。
+    </li>
+    <li>
+        旧版本仍控制页面时，新版本进入 waiting。
+    </li>
+    <li>
+        页面提示有更新；用户同意后，页面给等待中的 Worker 发送 SKIP_WAITING 消息。
+    </li>
+    <li>
+        新版本激活并触发 controllerchange，页面在保存状态后刷新或提示用户重新打开。
+    </li>
+</ol>
+<h2>
+    更新提示示例
+</h2>
+<pre tag="javascript">
+const registration = await navigator.serviceWorker.register('./sw.js');
+
+function promptForUpdate(worker) {
+  const shouldUpdate = window.confirm('发现新版本，是否立即更新？');
+  if (shouldUpdate) {
+    worker.postMessage({ type: 'SKIP_WAITING' });
+  }
+}
+
+if (registration.waiting) {
+  promptForUpdate(registration.waiting);
+}
+
+registration.addEventListener('updatefound', () =&gt; {
+  const newWorker = registration.installing;
+  newWorker.addEventListener('statechange', () =&gt; {
+    if (newWorker.state === 'installed' &amp;&amp;
+        navigator.serviceWorker.controller) {
+      promptForUpdate(newWorker);
+    }
+  });
+});
+
+let refreshing = false;
+navigator.serviceWorker.addEventListener('controllerchange', () =&gt; {
+  if (refreshing) return;
+  refreshing = true;
+  window.location.reload();
+});
+</pre>
+<div class="tips">
+    页面有未保存表单、编辑器内容或正在进行的媒体操作时，不应强制刷新。controllerchange 的刷新守卫可以防止重复刷新。
+</div>
+<h2>
+    资源版本兼容
+</h2>
+<ul>
+    <li>
+        静态资源优先使用内容哈希命名，避免旧 HTML 请求到同名但不兼容的新 JS。
+    </li>
+    <li>
+        发布后不要立即删除仍被旧页面引用的资源，尤其是在使用 skipWaiting 或多标签页时。
+    </li>
+    <li>
+        IndexedDB 升级应保持可迁移性，不能只考虑全新用户，还要测试从旧版本直接升级。
+    </li>
+    <li>
+        服务端接口需要考虑旧客户端仍可能运行，必要时保留兼容窗口或明确版本协商。
+    </li>
+</ul>
+<h2>
+    注销不是日常更新手段
+</h2>
+<pre tag="javascript">
+const registrations = await navigator.serviceWorker.getRegistrations();
+for (const registration of registrations) {
+  await registration.unregister();
+}
+</pre>
+<p>
+    unregister 只取消注册，不会自动清空 Cache Storage 或 IndexedDB，也不会替代正常更新流程。频繁要求用户清缓存、注销 Worker 通常意味着版本设计存在问题。
+</p>

@@ -1,0 +1,195 @@
+<header>
+    RTCPeerConnection 与 ICE
+</header>
+<h2>
+    创建连接对象
+</h2>
+<pre tag="javascript">
+const peerConnection = new RTCPeerConnection({
+  iceServers: [
+    {
+      urls: ['stun:stun.example.com:3478']
+    },
+    {
+      urls: [
+        'turn:turn.example.com:3478?transport=udp',
+        'turn:turn.example.com:3478?transport=tcp',
+        'turns:turn.example.com:5349?transport=tcp'
+      ],
+      username: 'temporary-user',
+      credential: 'short-lived-credential'
+    }
+  ]
+});
+</pre>
+<p>
+    STUN 和 TURN 地址只是示例，不能直接把域名换成生产配置就假设服务存在。TURN 用户名和凭据应由服务端按用户和会话签发短期凭据，不要把长期静态密钥公开在前端。
+</p>
+<h2>
+    添加本地媒体
+</h2>
+<pre tag="javascript">
+const localStream = await navigator.mediaDevices.getUserMedia({
+  audio: true,
+  video: true
+});
+
+for (const track of localStream.getTracks()) {
+  peerConnection.addTrack(track, localStream);
+}
+</pre>
+<p>
+    addTrack 将轨道加入发送端，同时可能触发重新协商。通过 transceiver 可以更明确地控制 sendrecv、sendonly、recvonly 和 inactive 方向。
+</p>
+<h2>
+    接收远端媒体
+</h2>
+<pre tag="javascript">
+peerConnection.addEventListener('track', event =&gt; {
+  const video = document.querySelector('#remote-video');
+
+  if (event.streams[0]) {
+    video.srcObject = event.streams[0];
+    return;
+  }
+
+  // 没有关联 MediaStream 时自行组织远端轨道
+  if (!video.srcObject) video.srcObject = new MediaStream();
+  video.srcObject.addTrack(event.track);
+});
+</pre>
+<h2>
+    ICE Candidate 类型
+</h2>
+<ul>
+    <li><span class="important">host</span>：本机网卡地址，适合局域网或可直接访问的地址。</li>
+    <li><span class="important">srflx</span>：通过 STUN 发现的公网映射地址。</li>
+    <li><span class="important">prflx</span>：在连通性检查过程中发现的对端反射候选。</li>
+    <li><span class="important">relay</span>：由 TURN 分配的中继地址。</li>
+</ul>
+<p>
+    现代浏览器可能用 mDNS 主机名隐藏部分本地 IP，不能假设所有候选都直接暴露传统 IPv4 字符串。
+</p>
+<h2>
+    ICE 工作流程
+</h2>
+<ol>
+    <li>收集 host、srflx、relay 等候选。</li>
+    <li>通过信令与远端交换候选。</li>
+    <li>将本地与远端候选组成候选对。</li>
+    <li>通过 STUN 连通性检查确认可用路径。</li>
+    <li>选择优先级合适的候选对，并在网络变化时可能切换。</li>
+</ol>
+<p>
+    STUN 服务器不负责长期转发媒体；只有选中 relay 候选对时，TURN 才承担中继。对称 NAT、防火墙和 UDP 限制可能使直连失败。
+</p>
+<h2>
+    连接状态
+</h2>
+<pre tag="javascript">
+peerConnection.addEventListener('iceconnectionstatechange', () =&gt; {
+  console.log('ICE：', peerConnection.iceConnectionState);
+});
+
+peerConnection.addEventListener('connectionstatechange', () =&gt; {
+  console.log('PeerConnection：', peerConnection.connectionState);
+
+  if (peerConnection.connectionState === 'failed') {
+    restartIceOrReconnect();
+  }
+});
+</pre>
+<ul>
+    <li>new / connecting：尚未建立完整连接。</li>
+    <li>connected：至少一条可用传输路径已经建立。</li>
+    <li>disconnected：连接暂时中断，可能自动恢复，不应立即销毁所有资源。</li>
+    <li>failed：连接失败，通常需要 ICE Restart 或重新建立会话。</li>
+    <li>closed：连接已关闭。</li>
+</ul>
+<h2>
+    ICE Restart
+</h2>
+<pre tag="javascript">
+async function restartIce(peerConnection, signaling) {
+  const offer = await peerConnection.createOffer({ iceRestart: true });
+  await peerConnection.setLocalDescription(offer);
+
+  signaling.send({
+    type: 'offer',
+    payload: peerConnection.localDescription
+  });
+}
+</pre>
+<p>
+    ICE Restart 仍需要完成 Offer/Answer 协商。实现时应避免重复重启风暴，并给 disconnected 状态留出自动恢复时间。
+</p>
+<h2>
+    Perfect Negotiation 核心结构
+</h2>
+<pre tag="javascript">
+let makingOffer = false;
+let ignoreOffer = false;
+const polite = true;
+
+peerConnection.addEventListener('negotiationneeded', async () =&gt; {
+  try {
+    makingOffer = true;
+    await peerConnection.setLocalDescription();
+    signaling.send({
+      type: 'description',
+      payload: peerConnection.localDescription
+    });
+  } finally {
+    makingOffer = false;
+  }
+});
+
+async function onDescription(description) {
+  const offerCollision =
+    description.type === 'offer' &amp;&amp;
+    (makingOffer || peerConnection.signalingState !== 'stable');
+
+  ignoreOffer = !polite &amp;&amp; offerCollision;
+  if (ignoreOffer) return;
+
+  await peerConnection.setRemoteDescription(description);
+
+  if (description.type === 'offer') {
+    await peerConnection.setLocalDescription();
+    signaling.send({
+      type: 'description',
+      payload: peerConnection.localDescription
+    });
+  }
+}
+</pre>
+<p>
+    完整实现还要处理回滚、Candidate 在设置描述前后的暂存，以及 addIceCandidate 失败。polite 应由会话角色确定，而不是所有参与者都写死为同一个值。
+</p>
+<h2>
+    Transceiver
+</h2>
+<pre tag="javascript">
+const transceiver = peerConnection.addTransceiver('video', {
+  direction: 'sendrecv',
+  streams: [localStream]
+});
+
+console.log(transceiver.mid, transceiver.direction);
+</pre>
+<p>
+    Transceiver 是媒体收发槽位，Track 是实际媒体来源。停止 Track 不一定把 transceiver 从 SDP 中移除，方向改变仍可能需要重新协商。
+</p>
+<h2>
+    关闭连接
+</h2>
+<pre tag="javascript">
+function closeCall(peerConnection, localStream) {
+  localStream?.getTracks().forEach(track =&gt; track.stop());
+  peerConnection.getSenders().forEach(sender =&gt; sender.replaceTrack(null));
+  peerConnection.close();
+}
+</pre>
+<div class="tips">
+    close 后对象不能复用。挂断、用户离开和异常退出应同时清理本地轨道、远端视频、DataChannel、信令订阅和待处理候选。
+</div>

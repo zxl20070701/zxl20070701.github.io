@@ -45,6 +45,61 @@ animal.speak(); // 输出“汪”
     <span class="important">@Override</span>
     能让编译器检查重写是否正确。字段和静态方法不按实例方法的方式进行动态分派。
 </p>
+<p>下面是几个常见的重写场景：</p>
+<h3>1. 子类改变继承来的行为</h3>
+<p>方法名和参数列表与父类相同，调用时会执行实际对象所属类的实现：</p>
+<pre tag="javascript">
+class Shipping {
+    public double fee(double weight) {
+        return 5 + weight * 2;
+    }
+}
+
+class FreeShipping extends Shipping {
+    @Override
+    public double fee(double weight) {
+        return 0;
+    }
+}
+
+Shipping shipping = new FreeShipping();
+System.out.println(shipping.fee(3)); // 输出 0.0
+</pre>
+<h3>2. 重写时复用父类实现</h3>
+<p>使用 <span class="important">super</span> 调用父类版本，再补充子类自己的行为：</p>
+<pre tag="javascript">
+class Report {
+    public String render() {
+        return "报告";
+    }
+}
+
+class DetailedReport extends Report {
+    @Override
+    public String render() {
+        return super.render() + "（含详细数据）";
+    }
+}
+
+System.out.println(new DetailedReport().render());
+// 输出“报告（含详细数据）”
+</pre>
+<h3>3. 为不同子类提供各自的实现</h3>
+<p>多个子类可以重写同一个父类方法，调用者通过父类类型统一使用它们：</p>
+<pre tag="javascript">
+class Cat extends Animal {
+    @Override
+    public void speak() {
+        System.out.println("喵");
+    }
+}
+
+Animal[] animals = { new Dog(), new Cat() };
+for (Animal item : animals) {
+    item.speak();
+}
+// 依次输出“汪”和“喵”
+</pre>
 <h2>
     抽象类
 </h2>

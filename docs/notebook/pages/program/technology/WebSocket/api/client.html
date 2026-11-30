@@ -1,0 +1,191 @@
+<header>
+    浏览器客户端 API
+</header>
+<h2>
+    创建连接
+</h2>
+<pre tag="javascript">
+const socket = new WebSocket('wss://example.com/chat');
+
+// 如果需要子协议协商，可以传入字符串或字符串数组
+const jsonSocket = new WebSocket('wss://example.com/chat', ['json.v1']);
+</pre>
+<p>
+    构造函数会立即开始连接。第二个参数是应用子协议列表，服务器必须选择其中一个返回；如果服务器返回了客户端未声明的协议，握手会失败。
+</p>
+<h2>
+    readyState 状态
+</h2>
+<ul>
+    <li><span class="warn">0 / CONNECTING</span>：正在连接，尚未完成握手。</li>
+    <li><span class="warn">1 / OPEN</span>：连接已打开，可以发送数据。</li>
+    <li><span class="warn">2 / CLOSING</span>：正在执行关闭握手。</li>
+    <li><span class="warn">3 / CLOSED</span>：连接已关闭或未能建立。</li>
+</ul>
+<pre tag="javascript">
+if (socket.readyState === WebSocket.OPEN) {
+  socket.send('hello');
+}
+</pre>
+<h2>
+    事件处理
+</h2>
+<pre tag="javascript">
+socket.addEventListener('open', event =&gt; {
+  console.log('连接已建立');
+});
+
+socket.addEventListener('message', event =&gt; {
+  console.log('收到消息：', event.data);
+});
+
+socket.addEventListener('error', event =&gt; {
+  // 浏览器通常不会在这里暴露详细的服务端拒绝原因
+  console.error('连接发生错误', event);
+});
+
+socket.addEventListener('close', event =&gt; {
+  console.log({
+    code: event.code,
+    reason: event.reason,
+    wasClean: event.wasClean
+  });
+});
+</pre>
+<ul>
+    <li>open 表示握手成功，可以开始业务握手或发送消息。</li>
+    <li>message 的 data 可能是字符串、Blob 或 ArrayBuffer，取决于发送方数据和 binaryType。</li>
+    <li>error 后通常会接着触发 close，主要重连逻辑应放在 close 中统一处理。</li>
+    <li>wasClean 表示是否完成正常关闭流程，不等同于业务操作是否成功。</li>
+</ul>
+<h2>
+    发送文本与 JSON
+</h2>
+<pre tag="javascript">
+socket.send('普通文本');
+
+socket.send(JSON.stringify({
+  type: 'chat.message',
+  requestId: crypto.randomUUID(),
+  payload: { text: '你好' }
+}));
+</pre>
+<p>
+    JSON 只是常见应用编码，不是 WebSocket 协议要求。接收方必须使用 try/catch 处理非法 JSON，并校验消息类型、字段和权限。
+</p>
+<h2>
+    二进制数据
+</h2>
+<pre tag="javascript">
+socket.binaryType = 'arraybuffer';
+
+const bytes = new Uint8Array([1, 2, 3, 4]);
+socket.send(bytes);
+socket.send(new Blob(['binary data']));
+
+socket.addEventListener('message', async event =&gt; {
+  if (event.data instanceof Blob) {
+    const buffer = await event.data.arrayBuffer();
+    console.log(buffer);
+  } else if (event.data instanceof ArrayBuffer) {
+    console.log(new Uint8Array(event.data));
+  } else {
+    console.log('文本：', event.data);
+  }
+});
+</pre>
+<p>
+    binaryType 默认是 blob，可在连接后、接收二进制数据前设为 arraybuffer。大文件仍应分片，并设计校验、断点续传和取消逻辑。
+</p>
+<h2>
+    背压与 bufferedAmount
+</h2>
+<p>
+    send 会把数据排入浏览器发送队列，但不会等待对方确认。发送过快可能让 bufferedAmount 持续增长并占用大量内存。
+</p>
+<pre tag="javascript">
+const MAX_BUFFERED = 1024 * 1024;
+
+async function sendWhenReady(socket, data) {
+  if (socket.readyState !== WebSocket.OPEN) {
+    throw new Error('连接未打开');
+  }
+
+  while (socket.bufferedAmount &gt; MAX_BUFFERED) {
+    await new Promise(resolve =&gt; setTimeout(resolve, 50));
+  }
+
+  socket.send(data);
+}
+</pre>
+<p>
+    实际项目还应设置最大队列长度、采样或丢弃策略，避免发送等待本身无限增长。bufferedAmount 只反映本地待发送字节，不代表网络吞吐量。
+</p>
+<h2>
+    关闭连接
+</h2>
+<pre tag="javascript">
+socket.close(1000, '正常结束');
+</pre>
+<p>
+    关闭时可以提供状态和原因。浏览器脚本通常使用 1000 或 3000～4999 的应用状态码，不能随意使用协议保留码。reason 是 UTF-8 字符串且长度受限，不应把它当作大段业务数据传输。
+</p>
+<h2>
+    子协议读取
+</h2>
+<pre tag="javascript">
+socket.addEventListener('open', () =&gt; {
+  console.log('服务器选择的子协议：', socket.protocol);
+  console.log('协商扩展：', socket.extensions);
+});
+</pre>
+<p>
+    protocol 是服务端选择的子协议，extensions 是协商成功的扩展。浏览器没有提供直接发送协议 Ping/Pong 的 API，这些控制帧通常由浏览器或服务端库处理；业务保活可以使用应用消息补充。
+</p>
+<h2>
+    基础重连封装
+</h2>
+<pre tag="javascript">
+function connect(url, onMessage) {
+  let socket;
+  let attempts = 0;
+  let manuallyClosed = false;
+
+  function open() {
+    socket = new WebSocket(url);
+
+    socket.addEventListener('open', () =&gt; {
+      attempts = 0;
+    });
+
+    socket.addEventListener('message', onMessage);
+
+    socket.addEventListener('close', () =&gt; {
+      if (manuallyClosed) return;
+
+      attempts += 1;
+      const delay = Math.min(30000, 1000 * 2 ** attempts);
+      const jitter = Math.random() * 500;
+      setTimeout(open, delay + jitter);
+    });
+  }
+
+  open();
+
+  return {
+    send(data) {
+      if (socket.readyState !== WebSocket.OPEN) {
+        throw new Error('连接未就绪，消息需要进入业务队列');
+      }
+      socket.send(data);
+    },
+    close() {
+      manuallyClosed = true;
+      socket.close(1000, '客户端主动关闭');
+    }
+  };
+}
+</pre>
+<div class="tips">
+    重连只恢复传输连接，不会自动恢复房间、订阅、游标和未确认消息。open 后还需要重新认证、恢复订阅并同步业务状态。
+</div>

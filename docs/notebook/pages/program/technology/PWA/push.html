@@ -1,0 +1,174 @@
+<header>
+    Web Push 与通知
+</header>
+<h2>
+    Push API 与 Notification API
+</h2>
+<p>
+    Push API 负责接收由推送服务转发的消息，Notification API 负责显示系统通知。Web Push 通常由应用服务器、浏览器厂商推送服务和 Service Worker 共同完成，不需要页面始终保持打开，但浏览器和操作系统仍可限制后台执行。
+</p>
+<h2>
+    基本流程
+</h2>
+<ol>
+    <li>
+        页面在用户明确操作后请求通知权限。
+    </li>
+    <li>
+        通过 Service WorkerRegistration.pushManager.subscribe 创建订阅。
+    </li>
+    <li>
+        将订阅中的 endpoint 和密钥发送到自己的应用服务器保存。
+    </li>
+    <li>
+        应用服务器使用 Web Push 协议和 VAPID 对消息加密、签名并发送到 endpoint。
+    </li>
+    <li>
+        Service Worker 收到 push 事件，解析数据并显示通知。
+    </li>
+    <li>
+        用户点击通知后，在 notificationclick 中聚焦已有窗口或打开目标页面。
+    </li>
+</ol>
+<h2>
+    请求权限与订阅
+</h2>
+<pre tag="javascript">
+async function subscribePush() {
+  if (!('serviceWorker' in navigator) ||
+      !('PushManager' in window) ||
+      !('Notification' in window)) {
+    throw new Error('当前环境不支持 Web Push');
+  }
+
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    throw new Error('用户未授予通知权限');
+  }
+
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(PUBLIC_VAPID_KEY)
+  });
+
+  await fetch('/api/push/subscriptions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(subscription)
+  });
+
+  return subscription;
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+  const rawData = atob(base64);
+  return Uint8Array.from(rawData, char =&gt; char.charCodeAt(0));
+}
+</pre>
+<p>
+    applicationServerKey 使用 VAPID 公钥，可以下发给浏览器；VAPID 私钥只能保存在应用服务器。订阅应按用户、设备和会话管理，并在失效后删除或重新订阅。
+</p>
+<h2>
+    接收消息并显示通知
+</h2>
+<pre tag="javascript">
+self.addEventListener('push', event =&gt; {
+  const text = event.data ? event.data.text() : '';
+  let data;
+
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch (error) {
+    data = { title: '新消息', body: text };
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title || '应用通知', {
+      body: data.body || '',
+      icon: './icons/icon-192.png',
+      badge: './icons/badge-96.png',
+      tag: data.tag || 'app-message',
+      renotify: Boolean(data.tag),
+      data: { url: data.url || './index.html' },
+      actions: data.actions || []
+    })
+  );
+});
+</pre>
+<p>
+    tag 可用于替换或聚合同类通知；data 可保存点击后需要的应用数据；actions 是否生效及展示方式由平台决定。通知文案不能假设推送 payload 永远存在，因为浏览器可能对无 payload 的推送仍触发事件。
+</p>
+<h2>
+    处理通知点击
+</h2>
+<pre tag="javascript">
+self.addEventListener('notificationclick', event =&gt; {
+  event.notification.close();
+
+  const targetURL = new URL(
+    event.notification.data.url,
+    self.location.origin
+  ).href;
+
+  event.waitUntil(
+    self.clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true
+    }).then(async clientList =&gt; {
+      for (const client of clientList) {
+        if (client.url === targetURL &amp;&amp; 'focus' in client) {
+          return client.focus();
+        }
+      }
+
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetURL);
+      }
+    })
+  );
+});
+</pre>
+<h2>
+    订阅维护与退订
+</h2>
+<pre tag="javascript">
+const registration = await navigator.serviceWorker.ready;
+const subscription = await registration.pushManager.getSubscription();
+
+if (subscription) {
+  await fetch('/api/push/subscriptions', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint: subscription.endpoint })
+  });
+  await subscription.unsubscribe();
+}
+</pre>
+<p>
+    浏览器可能因权限变化、推送服务更新或订阅过期而使旧 endpoint 失效。服务端发送失败时应根据推送服务响应清理订阅，客户端也应支持重新获取和校正订阅。
+</p>
+<h2>
+    权限与体验原则
+</h2>
+<ul>
+    <li>
+        先说明通知价值，再由用户操作触发权限请求；不要在首屏无上下文地弹权限框。
+    </li>
+    <li>
+        通知应克制、可操作，并提供应用内关闭入口。滥用通知容易导致用户永久拒绝权限。
+    </li>
+    <li>
+        iOS 和 iPadOS 等平台对 Web Push 有安装状态及系统权限要求，应根据实际环境提供降级说明。
+    </li>
+    <li>
+        推送不是可靠的消息数据库。重要消息仍应能从服务端收件箱重新拉取。
+    </li>
+    <li>
+        不要在推送 payload 中放置不必要的敏感信息，通知本身也可能出现在锁屏界面。
+    </li>
+</ul>

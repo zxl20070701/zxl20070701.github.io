@@ -1,0 +1,215 @@
+<header>
+    编码与哈希：Base64、SHA 与 HMAC
+</header>
+<p>
+    编码和哈希经常被一起讨论，但它们的性质完全相反：编码是<b>无损、可逆、不保密</b>的搬运；哈希是<b>单向、不可逆、抗篡改</b>的指纹。搞混这两者，是很多“伪加密”的起点。
+</p>
+<h2>
+    Base64
+</h2>
+<h3>
+    为什么需要它
+</h3>
+<p>
+    很多传输通道只接受“可打印字符”（HTTP 头、URL、邮件正文、JSON 字符串）。二进制数据（图片、密钥、签名字节）直接塞进去会出现不可见字符、换行、截断等问题。Base64 把每 3 个字节（24 bit）重新切成 4 组 6 bit，每组映射到一个字符，于是任意字节都能变成纯文本。
+</p>
+<pre tag="text">
+    原始字节：  0b11101111 0b00010001 0b10101010
+    按 6 bit 切：111011 | 110001 | 000110 | 101010
+    查表得字符：  59   |   49   |   6    |   42
+</pre>
+<p>
+    因为 3 字节 → 4 字符，体积固定膨胀 4/3 ≈ 133%。不足 3 字节时用 <b>=</b> 补齐，所以结尾常看到一个或两个等号。
+</p>
+<h3>
+    Base64url
+</h3>
+<p>
+    标准 Base64 的字符表里有 <b>+</b> 和 <b>/</b>，这两个在 URL 与文件名里是特殊字符，容易被再次转义而变味。Base64url 把它们替换为 <b>-</b> 和 <b>_</b>，并去掉末尾的填充等号。JWT 的三段结构全部使用 Base64url，所以你在 token 里看不到 <b>+ / =</b>。
+</p>
+<pre tag="javascript">
+    // Node.js 里两种编码的对照
+    const buf = Buffer.from("你好，世界");
+
+    console.log(buf.toString("base64"));     // 5L2g5aW977yM5LiW55WM
+    console.log(buf.toString("base64url"));  // 5L2g5aW977yM5LiW55WM
+
+    // 解码时长度不是 4 的倍数，需要先补齐
+    const b64 = "5L2g5aW9";
+    Buffer.from(b64, "base64").toString();   // 你好
+</pre>
+<h3>
+    它不提供任何安全性
+</h3>
+<p>
+    Base64 是可逆的、公开的、没有任何密钥参与。任何人拿到字符串，一行代码就能还原。所以“把密码 Base64 一下再传”等于明文传输。真正需要保密时必须用加密。
+</p>
+<h2>
+    URL 编码
+</h2>
+<p>
+    也叫百分号编码。它解决的问题是“参数值里的 &amp;、=、?、空格不能直接出现在 URL 结构里”，做法是把这些字符转成 <b>%XX</b>。它是语法层面的转义，同样不提供安全性，但它是防御注入（如把 <b>&lt;</b> 转成 <b>%3C</b>）的第一道手。
+</p>
+<pre tag="text">
+    encodeURIComponent("a=1&b=2")  →  a%3D1%26b%3D2
+    encodeURI("https://x.com/a b") →  https://x.com/a%20b
+</pre>
+<p>
+    注意 <b>encodeURI</b> 会保留 <b>/ : ? = &amp;</b> 等结构字符，适合整条 URL；<b>encodeURIComponent</b> 会全部转义，适合拼参数值。用错会出现“参数被截断”或“二次编码”的问题。
+</p>
+<h2>
+    哈希函数
+</h2>
+<h3>
+    三个必须的性质
+</h3>
+<ol>
+    <li>
+        <b>单向性</b>：给定摘要，反推原文在计算上不可行。
+    </li>
+    <li>
+        <b>抗碰撞</b>：很难找到两段不同内容得到同一个摘要。
+    </li>
+    <li>
+        <b>雪崩效应</b>：输入改一个 bit，输出约一半的 bit 会变，毫无规律。
+    </li>
+</ol>
+<p>
+    摘要长度固定（SHA-256 恒为 256 bit / 64 个十六进制字符），所以哈希也常被用来做“定长指纹”。
+</p>
+<h3>
+    碰撞与生日界
+</h3>
+<p>
+    n 位摘要的暴力碰撞复杂度约为 <b>2^(n/2)</b>，而不是 2^n。所以 128 位摘要只能提供约 64 位的抗碰撞强度，这也是 SHA-1（160 位，约 80 位）被淘汰的数学原因之一。
+</p>
+<pre tag="text">
+    MD5   ：128 bit，2004 年王小云给出实用碰撞，2017 年出现可公开下载的碰撞 PDF
+    SHA-1 ：160 bit，2017 年 SHAttered 攻击（两个不同 PDF 同一摘要）
+    SHA-2 ：224 / 256 / 384 / 512 bit，目前未破
+    SHA-3 ：海绵结构，与 SHA-2 并存，作为备选
+</pre>
+<h2>
+    口令存储：为什么不能直接 SHA-256
+</h2>
+<p>
+    普通哈希算得太快。一块显卡每秒能算几十亿次 SHA-256，8 位口令空间几个小时就能穷举完。而且相同口令会得到相同摘要，攻击者可以“一次算好、查表复用”（彩虹表）。
+</p>
+<p>
+    正确做法是 <b>慢哈希 + 唯一盐</b>：
+</p>
+<ul>
+    <li>
+        <b>盐（salt）</b>：每个用户一条随机值，和口令一起参与计算并存库。它让“同一口令”产生不同摘要，废掉预计算表。
+    </li>
+    <li>
+        <b>慢哈希</b>：bcrypt / scrypt / Argon2id，通过可调迭代次数、内存占用与并行度，把单次计算成本拉到几十毫秒。
+    </li>
+</ul>
+<pre tag="javascript">
+    // 错误：裸哈希，且无盐
+    const digest = sha256(password);
+
+    // 正确：Argon2id（Node 可用 argon2 包）
+    const hash = await argon2.hash(password, {
+        type: argon2.argon2id,
+        memoryCost: 65536,   // 64 MB
+        timeCost: 3,
+        parallelism: 1
+    });
+
+    // 校验时只比对，不要自己拼字符串
+    const ok = await argon2.verify(hash, password);
+</pre>
+<p>
+    校验时还有一点：<b>比较摘要要用恒定时间比较</b>（如 <b>crypto.timingSafeEqual</b>），普通 <b>===</b> 会在第一个不同字符处提前返回，理论上可通过响应时间逐字节猜出正确值。
+</p>
+<h2>
+    HMAC：带密钥的哈希
+</h2>
+<p>
+    哈希只能证明“内容和摘要一致”，不能证明“摘要是谁算的”。攻击者改了内容可以顺手重算摘要。HMAC 把密钥掺进计算，只有持有密钥的人才能算出正确的值，于是变成一种“消息认证码”。
+</p>
+<pre tag="text">
+    常见错误写法（可被长度扩展攻击）：
+        MD5(secret + message)
+
+    正确写法（标准 HMAC 构造）：
+        HMAC(K, m) = H( (K ⊕ opad) || H( (K ⊕ ipad) || m ) )
+</pre>
+<p>
+    为什么 <b>H(secret + message)</b> 不安全？因为 MD5/SHA-1/SHA-2 都是 Merkle–Damgård 结构，知道 <b>H(secret + m)</b> 和 <b>m</b> 的长度后，可以在不知道 secret 的情况下续算出 <b>H(secret + m + 填充 + 追加内容)</b>。HMAC 把密钥放在内外两层，天然免疫这种攻击。
+</p>
+<pre tag="javascript">
+    const crypto = require("crypto");
+
+    function sign(payload, key) {
+        return crypto.createHmac("sha256", key).update(payload).digest("hex");
+    }
+
+    function verify(payload, key, signature) {
+        const expect = sign(payload, key);
+        // 必须恒定时间比较，且先判断长度
+        if (expect.length !== signature.length) return false;
+        return crypto.timingSafeEqual(Buffer.from(expect), Buffer.from(signature));
+    }
+</pre>
+<h2>
+    实践对照
+</h2>
+<table>
+    <thead>
+        <tr>
+            <th>场景</th>
+            <th>不要用</th>
+            <th>应该用</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>传输二进制（图片内嵌、JWT 段）</td>
+            <td>手写拼字符串 / 自定义转义</td>
+            <td>Base64 或 Base64url</td>
+        </tr>
+        <tr>
+            <td>文件完整性校验</td>
+            <td>MD5、CRC32</td>
+            <td>SHA-256</td>
+        </tr>
+        <tr>
+            <td>接口签名（防篡改）</td>
+            <td>拼接参数后 MD5(password+salt)</td>
+            <td>HMAC-SHA256，参数规范化后排序拼接</td>
+        </tr>
+        <tr>
+            <td>口令存储</td>
+            <td>SHA-256(明文)、MD5</td>
+            <td>Argon2id / bcrypt + 唯一盐</td>
+        </tr>
+        <tr>
+            <td>缓存键、去重标识</td>
+            <td>完整原文比较</td>
+            <td>SHA-256（仅用于非安全用途）</td>
+        </tr>
+    </tbody>
+</table>
+<h2>
+    易错点清单
+</h2>
+<ul>
+    <li>
+        Base64 解码时忽略长度校验，导致 JWT 各段被“容错解码”出意外内容。
+    </li>
+    <li>
+        用 Base64 当“加密”，把敏感字段（手机号、身份证）直接编码后放进 URL。
+    </li>
+    <li>
+        签名比较用 <b>==</b> 而不是恒定时间比较，留下侧信道。
+    </li>
+    <li>
+        把 HMAC 的密钥和业务密钥混用，一处泄漏全线崩。
+    </li>
+    <li>
+        对用户输入先哈希再拼接 SQL / HTML，以为“哈希过就安全”——上下文不同，该转义还是要转义。
+    </li>
+</ul>

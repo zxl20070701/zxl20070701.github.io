@@ -1,0 +1,167 @@
+<header>
+    信令与 SDP 协商
+</header>
+<h2>
+    为什么需要信令
+</h2>
+<p>
+    两个浏览器在建立 WebRTC 连接之前，需要知道对方是谁、支持哪些媒体能力、使用什么会话参数以及如何交换候选地址。这些带外信息通过信令通道传输，WebRTC 标准不规定信令协议。
+</p>
+<p>
+    常见信令消息包括 join、leave、offer、answer、ice-candidate、restart、error 和房间状态。信令服务器通常还承担认证、房间权限和消息路由。
+</p>
+<h2>
+    基于 WebSocket 的信令消息
+</h2>
+<pre tag="json">
+{
+  "type": "offer",
+  "roomId": "room-123",
+  "from": "user-a",
+  "to": "user-b",
+  "sequence": 18,
+  "payload": {
+    "type": "offer",
+    "sdp": "v=0..."
+  }
+}
+</pre>
+<p>
+    from 和 roomId 不能只信任客户端自报，服务端应把连接绑定到已认证用户，并验证其是否有权向目标房间和参与者发送消息。
+</p>
+<h2>
+    SDP 的作用
+</h2>
+<p>
+    Session Description Protocol 描述媒体会话，不传输实际媒体。SDP 通常包含媒体类型、编解码器、payload type、传输方向、ICE 参数、DTLS 指纹和 SSRC 等信息。
+</p>
+<pre>
+v=0
+o=- 46117317 2 IN IP4 127.0.0.1
+s=-
+t=0 0
+m=audio 9 UDP/TLS/RTP/SAVPF 111
+a=mid:0
+a=sendrecv
+a=rtpmap:111 opus/48000/2
+a=fingerprint:sha-256 ...
+</pre>
+<p>
+    一般不建议手工拼接或随意修改 SDP。应使用 RTCPeerConnection 提供的方法生成和设置描述；确需 SDP 改写时要清楚浏览器兼容和协议约束。
+</p>
+<h2>
+    Offer 与 Answer
+</h2>
+<ol>
+    <li>呼叫方创建 RTCPeerConnection，添加媒体轨道或 DataChannel。</li>
+    <li>呼叫方执行 createOffer 和 setLocalDescription。</li>
+    <li>通过信令把 localDescription 发给远端。</li>
+    <li>远端设置 remoteDescription，再创建并设置 Answer。</li>
+    <li>Answer 发回呼叫方，由呼叫方设置为 remoteDescription。</li>
+</ol>
+<h2>
+    呼叫方创建 Offer
+</h2>
+<pre tag="javascript">
+async function createOffer(peerConnection, signaling) {
+  const offer = await peerConnection.createOffer();
+  await peerConnection.setLocalDescription(offer);
+
+  signaling.send({
+    type: 'offer',
+    payload: peerConnection.localDescription
+  });
+}
+</pre>
+<h2>
+    接收方返回 Answer
+</h2>
+<pre tag="javascript">
+async function acceptOffer(peerConnection, offer, signaling) {
+  await peerConnection.setRemoteDescription(offer);
+
+  const answer = await peerConnection.createAnswer();
+  await peerConnection.setLocalDescription(answer);
+
+  signaling.send({
+    type: 'answer',
+    payload: peerConnection.localDescription
+  });
+}
+</pre>
+<p>
+    呼叫方收到 Answer 后执行 setRemoteDescription(answer)。设置远端描述之前到达的 ICE Candidate 可能需要暂存，之后再逐个 addIceCandidate。
+</p>
+<h2>
+    Trickle ICE
+</h2>
+<p>
+    Trickle ICE 在候选地址产生时立即通过信令发送，不必等待全部候选收集完成，通常能加快连接建立。
+</p>
+<pre tag="javascript">
+peerConnection.addEventListener('icecandidate', event =&gt; {
+  if (event.candidate) {
+    signaling.send({
+      type: 'ice-candidate',
+      payload: event.candidate.toJSON()
+    });
+  } else {
+    signaling.send({ type: 'ice-gathering-complete' });
+  }
+});
+
+async function acceptCandidate(peerConnection, candidate) {
+  await peerConnection.addIceCandidate(candidate);
+}
+</pre>
+<p>
+    不使用 Trickle ICE 时，可以等待 icegatheringstate 变为 complete，再把包含候选的完整 SDP 一次性发送，但连接可能更慢。
+</p>
+<h2>
+    候选暂存
+</h2>
+<pre tag="javascript">
+const pendingCandidates = [];
+
+async function onRemoteCandidate(candidate) {
+  if (!peerConnection.remoteDescription) {
+    pendingCandidates.push(candidate);
+    return;
+  }
+
+  await peerConnection.addIceCandidate(candidate);
+}
+
+async function flushCandidates() {
+  while (pendingCandidates.length &gt; 0) {
+    const candidate = pendingCandidates.shift();
+    await peerConnection.addIceCandidate(candidate);
+  }
+}
+</pre>
+<p>
+    候选处理需要串行并捕获失败。信令乱序、重连恢复或重复消息都可能让同一个候选被重复处理，生产代码应维护协商轮次和消息序号。
+</p>
+<h2>
+    Renegotiation 与 Glare
+</h2>
+<p>
+    添加或移除媒体轨道、改变收发方向等操作可能触发 negotiationneeded。双方如果同时创建 Offer，就会产生 Glare，普通“谁收到 Offer 就立即 Answer”的代码可能进入 InvalidStateError。
+</p>
+<p>
+    常见解决方案包括：</p>
+<ul>
+    <li>使用 Perfect Negotiation 模式，通过 polite 和 impolite 角色处理冲突。</li>
+    <li>由服务端指定唯一协商发起方，并串行化房间操作。</li>
+    <li>为每轮协商分配 ID，拒绝过期描述并支持回滚。</li>
+</ul>
+<h2>
+    信令可靠性
+</h2>
+<ul>
+    <li>信令消息需要认证、权限、目标用户、房间和序号。</li>
+    <li>断线重连后恢复房间状态，并判断现有 PeerConnection 是否仍有效。</li>
+    <li>重复的 Offer、Answer 和 Candidate 不能无限重放。</li>
+    <li>会话关闭、用户离开和权限撤销应通过信令及时通知对端。</li>
+    <li>不要在日志中长期记录完整 SDP 和候选地址，其中可能包含网络信息。</li>
+</ul>
