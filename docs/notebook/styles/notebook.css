@@ -103,34 +103,57 @@ body {
     position: fixed;
     right: 180px;
     top: 95px;
-    width: 450px;
+    width: 420px;
     max-height: calc(100% - 200px) !important;
     background-color: rgb(255, 255, 255);
     z-index: 2;
     box-shadow: rgb(213 221 225) 0px 4px 6px;
     border: none !important;
     overflow: auto;
-    padding: 0 10px;
+    padding: 6px;
+}
+
+.search-list>.search-head {
+    padding: 8px 10px 6px;
+    font-size: 12px;
 }
 
 .search-list>.item {
-    padding: 5px;
+    padding: 9px 12px;
     cursor: pointer;
-    margin: 10px 0;
+    margin: 2px 0;
+    border-radius: 8px;
 }
 
 .search-list>.item:hover {
     background-color: #e8f1f9;
-    text-decoration: underline;
+}
+
+.search-list>.item>.item-head {
+    display: flex;
+    align-items: center;
 }
 
 .search-list>.item>.title {
     font-size: 14px;
-    padding-bottom: 7px;
+    line-height: 1.45;
 }
 
-.search-list>.item>.remark {
+.search-list>.item>.crumb {
+    margin-top: 3px;
     font-size: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.search-list>.item>.crumb .crumb-sep {
+    margin: 0 4px;
+}
+
+.search-list>.item mark {
+    border-radius: 3px;
+    padding: 0 1px;
 }
 
 .search-list>.notify {
@@ -1480,11 +1503,13 @@ html[data-theme="dark"] .doc pre>.copy-icon {
 
 .search-list {
     top: 93px;
+    width: 420px;
+    max-width: calc(100vw - 32px);
     background-color: var(--card);
     border: 1px solid var(--line) !important;
-    border-radius: 12px;
+    border-radius: 14px;
     box-shadow: 0 12px 34px rgba(0, 0, 0, .12);
-    padding: 8px 10px;
+    padding: 6px;
 }
 
 /* 没有搜索结果时不要留一个空的白条 */
@@ -1492,23 +1517,88 @@ html[data-theme="dark"] .doc pre>.copy-icon {
     display: none;
 }
 
+/* 结果计数条 */
+.search-list>.search-head {
+    padding: 8px 10px 7px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--line);
+}
+
+.search-list>.search-head b {
+    color: var(--accent);
+    font-weight: 600;
+    padding: 0 1px;
+}
+
 .search-list>.item {
-    border-radius: 8px;
-    margin: 6px 0;
+    position: relative;
+    border-radius: 10px;
+    margin: 2px 0;
+    padding: 9px 12px 9px 14px;
+    transition: background-color .15s ease;
+}
+
+.search-list>.item::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 60%;
+    border-radius: 3px;
+    background-color: transparent;
+    transition: background-color .15s ease;
 }
 
 .search-list>.item:hover {
     background-color: var(--sink);
-    text-decoration: none;
+}
+
+.search-list>.item:hover::before {
+    background-color: var(--accent);
+}
+
+.search-list>.item>.item-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
 .search-list>.item>.title {
     color: var(--ink);
     font-weight: 600;
+    font-size: 14px;
+    line-height: 1.45;
 }
 
-.search-list>.item>.remark {
+.search-list>.item>.crumb {
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.5;
     color: var(--ink-3);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    overflow: hidden;
+}
+
+.search-list>.item>.crumb .crumb-sep {
+    color: var(--line-2);
+    margin: 0 4px;
+}
+
+.search-list>.item>.crumb .crumb-node:last-child {
+    color: var(--ink-2);
+}
+
+.search-list>.item mark {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 3px;
+    padding: 0 1px;
 }
 
 .search-list>.notify {

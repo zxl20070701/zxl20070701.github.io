@@ -133,6 +133,25 @@ var initSearchObj = function () {
     }
 };
 
+// HTML 转义，防止标题/路径中的特殊字符破坏结果结构
+function escapeSearchText(str) {
+    return String(str == null ? "" : str).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+}
+
+// 对命中的关键词做高亮（关键词已统一转小写，正则忽略大小写）
+function highlightSearchText(str, keywords) {
+    var safe = escapeSearchText(str);
+    if (!keywords || !keywords.length) return safe;
+    var patterns = keywords.map(function (k) {
+        return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }).filter(Boolean);
+    if (!patterns.length) return safe;
+    var re = new RegExp("(" + patterns.join("|") + ")", "ig");
+    return safe.replace(re, "<mark>$1</mark>");
+}
+
 // 搜索内容
 var searchTimeout;
 function doSearch(event) {
@@ -166,14 +185,14 @@ function doSearch(event) {
         if (!inputValue) {
             doSearchNotify("<div class='notify error'>请输入内容后再检索！</div>");
         } else {
+            var inputValues = inputValue.split(' ').filter(function (v) { return !!v; });
             var rightCount = 0;
             for (i = 0; i < searchObj.length; i++) {
                 // 如果匹配到
                 // 将inputValue按空格分割成多个值，每个值都必须分别被url或path包含
-                var inputValues = inputValue.split(' ');
                 var allMatch = true;
                 for (var j = 0; j < inputValues.length; j++) {
-                    if (inputValues[j] && !(searchObj[i].path.replace(/ /g, '').toLowerCase().indexOf(inputValues[j]) > -1 || searchObj[i].url.toLowerCase().indexOf(inputValues[j]) > -1)) {
+                    if (!(searchObj[i].path.replace(/ /g, '').toLowerCase().indexOf(inputValues[j]) > -1 || searchObj[i].url.toLowerCase().indexOf(inputValues[j]) > -1)) {
                         allMatch = false;
                         break;
                     }
@@ -181,11 +200,24 @@ function doSearch(event) {
                 if (allMatch) {
                     rightCount += 1;
                     itemEl = document.createElement("div");
-                    window.searchListEl.appendChild(itemEl);
                     itemEl.setAttribute("class", "item");
 
-                    // 拼接具体内容
-                    itemEl.innerHTML = "<div class='title'>➤《" + searchObj[i].name + "》</div><div class='remark'>" + searchObj[i].path + "</div>";
+                    // 拆分面包屑层级，并去掉末尾与标题重复的一级
+                    var nameTrim = searchObj[i].name.trim();
+                    var pathParts = searchObj[i].path.split("/").map(function (s) { return s.trim(); }).filter(Boolean);
+                    if (pathParts.length > 1 && pathParts[pathParts.length - 1].replace(/ /g, "") === nameTrim.replace(/ /g, "")) {
+                        pathParts.pop();
+                    }
+                    var crumbHtml = pathParts.map(function (p) {
+                        return "<span class='crumb-node'>" + highlightSearchText(p, inputValues) + "</span>";
+                    }).join("<span class='crumb-sep'>›</span>");
+
+                    // 拼接具体内容：标题 + 层级面包屑，命中关键词高亮
+                    itemEl.innerHTML =
+                        "<div class='item-head'><span class='title'>" + highlightSearchText(nameTrim, inputValues) + "</span></div>" +
+                        (crumbHtml ? "<div class='crumb'>" + crumbHtml + "</div>" : "");
+
+                    window.searchListEl.appendChild(itemEl);
 
                     (function (itemEl, itemObj) {
                         itemEl.addEventListener("click", function () {
@@ -198,6 +230,11 @@ function doSearch(event) {
 
             if (rightCount <= 0) {
                 doSearchNotify("<div class='notify msg'>未匹配到任何内容！</div>");
+            } else {
+                var headEl = document.createElement("div");
+                headEl.setAttribute("class", "search-head");
+                headEl.innerHTML = "共找到 <b>" + rightCount + "</b> 条相关内容";
+                window.searchListEl.insertBefore(headEl, window.searchListEl.firstChild);
             }
         }
     }

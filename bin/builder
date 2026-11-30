@@ -6,6 +6,7 @@ process.title = 'pkg-builder';
 process.env.NODE_ENV = 'production';
 
 const fs = require('fs');
+const crypto = require('crypto');
 
 const { error, log } = require('../nodejs/log');
 const { fullPath } = require('../nodejs/path');
@@ -75,7 +76,7 @@ fs.writeFileSync(fullPath('index.html', targetFolder), (template + "").replace('
 try {
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register('./ServiceWorker.js', { scope: window.location.origin + window.location.pathname })
+            navigator.serviceWorker.register('./ServiceWorker.js')
                 .then(function (registration) {
 
                     // 注册成功
@@ -126,6 +127,56 @@ while (needAnalyseFiles.length > 0) {
     fs.writeFileSync(needAnalyseFile.target, bundleCode);
     global._isEntry = false;
 }
+
+// 收集应用目录内的全部静态资源，供 Service Worker 预缓存
+function collectCacheResources(folder, relativeFolder, resources) {
+    fs.readdirSync(folder).forEach(function (fileName) {
+        let filepath = fullPath(fileName, folder);
+        let relativePath = relativeFolder ? relativeFolder + '/' + fileName : fileName;
+
+        if (fs.statSync(filepath).isDirectory()) {
+            collectCacheResources(filepath, relativePath, resources);
+        } else if (relativePath !== 'ServiceWorker.js') {
+            resources.push({
+                url: './' + relativePath,
+                filepath
+            });
+        }
+    });
+}
+
+let cacheResources = [];
+collectCacheResources(targetFolder, '', cacheResources);
+
+// 入口样式位于应用目录外，需要单独加入离线资源
+cacheResources.push({
+    url: '../styles/normalize.css',
+    filepath: fullPath('../styles/normalize.css', targetFolder)
+});
+
+cacheResources.sort(function (a, b) {
+    return a.url < b.url ? -1 : a.url > b.url ? 1 : 0;
+});
+
+// 资源内容变化时同步更新缓存版本，确保已安装应用能够获取新版本
+let contentHash = crypto.createHash('sha256');
+cacheResources.forEach(function (resource) {
+    contentHash.update(resource.url);
+    contentHash.update(fs.readFileSync(resource.filepath));
+});
+
+let cacheName = 'toolbox-pwa-' + contentHash.digest('hex').slice(0, 12);
+let cacheFiles = ['./'].concat(cacheResources.map(function (resource) {
+    return resource.url;
+}));
+
+let serviceWorkerPath = fullPath('ServiceWorker.js', targetFolder);
+let serviceWorkerContent = fs.readFileSync(serviceWorkerPath, 'utf-8')
+    .replace(/var cacheName = '[^']*';/, "var cacheName = '" + cacheName + "';")
+    .replace(/var cacheFiles = \[[\s\S]*?\];/, 'var cacheFiles = ' + JSON.stringify(cacheFiles, null, 4) + ';');
+
+fs.writeFileSync(serviceWorkerPath, serviceWorkerContent);
+log(`Service Worker cache updated: ${cacheFiles.length} entries (${cacheName})\n`);
 
 error(`
 Package succeeded!

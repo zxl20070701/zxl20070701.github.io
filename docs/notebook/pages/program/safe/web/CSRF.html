@@ -1,133 +1,52 @@
 <header>
-    CSRF（Cross Site Request Forgery）跨站请求伪造
+    CSRF（Cross Site Request Forgy）跨站请求伪造
 </header>
-<p>
-    CSRF 利用的是一个浏览器特性：<b>只要请求发往同一个站点，浏览器就自动带上该站点的 Cookie</b>，不管这个请求是哪个页面发起的。攻击者不需要偷到你的会话，只要让你在登录状态下“顺手访问”一个页面，就能以你的身份完成一次操作。
-</p>
 <h2>
     原理
 </h2>
 <p>
-    比如我们提前打开了网站 www.example.com 并登录成功，然后我们打开另一个网站往这个网站发送请求，那么这个请求就会携带和之前网站同样的 Cookie。
+    比如我们提前打开了网站www.example.com并登录成功，然后我们打开另一个网站往这个网站发送请求，那么这个请求就会携带和之前网站同样的cookie。
 </p>
-<pre tag="html">
-    &lt;!-- 攻击者页面上的一个“图片”，实际打向转账接口 --&gt;
-    &lt;img src="https://bank.example.com/transfer?to=attacker&amp;amount=10000"&gt;
-</pre>
-<p>
-    浏览器加载这张图片时，会向 bank.example.com 发起 GET 请求，并自动附上该域名下的会话 Cookie。服务端看到“合法 Cookie + 合法参数”，就执行了转账。
-</p>
-<h3>
-    为什么它能成立
-</h3>
-<ol>
-    <li>
-        Cookie 的作用域是<b>域名</b>，不是“发起页面”。任何页面都能让浏览器向目标域名发请求。
-    </li>
-    <li>
-        同源策略限制的是“<b>读取响应</b>”，不是“发出请求”。请求照样发出去，副作用照样发生。
-    </li>
-    <li>
-        很多接口只校验“有没有登录”，不校验“这个请求是不是本站在正常流程里发的”。
-    </li>
-</ol>
 <h2>
     防御
 </h2>
 <h3>
-    Token（同步令牌）
+    Tooken
 </h3>
 <p>
-    比如前端网页打开的时候，生成一个 csrf-token，添加到 Cookie 中，每次发生请求的时候，请求 body 也加上这个字段，服务器接收到请求的时候，判断这 2 个字段是否相同。
-</p>
-<pre tag="javascript">
-    // 服务端下发（双提交 Cookie 模式）
-    res.setHeader("Set-Cookie", "csrf=random32; Path=/; Secure; SameSite=Lax");
-
-    // 前端读取后放进请求头
-    fetch("/api/transfer", {
-        method: "POST",
-        credentials: "include",
-        headers: { "X-CSRF-Token": getCookie("csrf") },
-        body: JSON.stringify({ to: "b", amount: 1 })
-    });
-</pre>
-<p>
-    关键点：攻击者的页面<b>能自动带上 Cookie，但读不到 Cookie，也加不上自定义请求头</b>（跨域自定义头会触发预检并被拦截）。所以“要求请求头里带一个与 Cookie 一致的值”就能区分正常页面与攻击页面。
-</p>
-<p>
-    更严格的模式是“服务端 Session 里存一份随机 token”，前端从页面注入，提交时比对，不依赖 Cookie 可读性。
+    比如前端网页打开的时候，生成一个csrf-tooken，添加到cookie中，每次发生请求的时候，请求body也加上这个字段，服务器接收到请求的时候，判断这2个字段是否相同。
 </p>
 <h3>
     SameSite
 </h3>
 <p>
-    响应头 set-cookie 新增的属性，例子：
+    相应头 set-cookie 新增的属性，例子：
 </p>
 <pre tag="javascript">
-    set-cookie: sid=abc; expires=Wed, 17-Apr-2024 02:13:04 GMT; path=/; Secure; HttpOnly; SameSite=Lax
+    set-cookie: expires=Wed, 17-Apr-2024 02:13:04 GMT; path=/; Secure; HttpOnly; SameSite=none
 </pre>
 <p>
-    SameSite 属性可以设置三个值：
+    SameSite属性可以设置三个值：
 </p>
 <ul>
     <li>
-        Strict：严格，完全禁止第三方获取 Cookie，跨站点时，任何情况下都不会发送 Cookie；只有当前网页的 URL 与请求目标一致，才会带上 Cookie。
+        Strict：严格，完全禁止第三方获取cookie，跨站点时，任何情况下都不会发送cookie；只有当前网页的 URL 与请求目标一致，才会带上 Cookie。
     </li>
     <li>
-        Lax：防范跨站，大多数情况下禁止获取 Cookie，除非导航到目标网址的 GET 请求（链接、预加载、GET 表单）；设置了 Strict 或 Lax 以后，基本就杜绝了 CSRF 攻击。
+        Lax：防范跨站，大多数情况下禁止获取cookie，除非导航到目标网址的GET请求（链接、预加载、GET表单）；设置了Strict或Lax以后，基本就杜绝了 CSRF 攻击。
     </li>
     <li>
-        None：显式允许跨站携带，<b>必须同时设置 Secure</b>，否则浏览器直接拒收。
+        SameSite属性的默认SameSite=Lax
     </li>
 </ul>
-<p>
-    SameSite 的默认值现在是 <b>Lax</b>（Chrome 80 起）。这挡住了大部分“跨站 POST”，但 Lax 仍允许“顶层导航的 GET”，所以把状态变更放在 GET 接口里依然是致命的。
-</p>
 <h3>
-    验证码 / 二次确认
+    验证码
 </h3>
 <p>
-    比如图形验证码，可以确定是用户主动触发的或者不是脚本。同理还有短信验证码、支付密码、WebAuthn。这类手段的价值是：即使请求被伪造成功，也无法完成“最后一公里”。
-</p>
-<h3>
-    校验 Origin / Referer
-</h3>
-<pre tag="javascript">
-    // 只接受本站来源的写请求
-    const origin = req.headers.origin || req.headers.referer || "";
-    if (!/^https:\/\/(www\.)?example\.com/.test(origin)) {
-        return res.status(403).end("bad origin");
-    }
-</pre>
-<p>
-    注意 Referer 可能被裁掉（Referrer-Policy、隐私插件），Origin 在部分场景下也不发送。所以它只能作为辅助，不能作为唯一手段。另外要警惕“Origin 匹配用 <b>includes</b>”造成的 <b>example.com.evil.com</b> 绕过。
-</p>
-<h3>
-    接口语义上的防护
-</h3>
-<ul>
-    <li>
-        写操作只用 POST / PUT / DELETE，不用 GET。
-    </li>
-    <li>
-        敏感接口要求“当前密码”或“重新认证”，把会话与操作强度解耦。
-    </li>
-    <li>
-        关键操作使用一次性 token（幂等键 + 防重放 nonce）。
-    </li>
-    <li>
-        使用 JSON Content-Type 并严格校验（表单跨域提交无法设置 <b>application/json</b>，会触发预检）。
-    </li>
-</ul>
-<h2>
-    与 XSS 的关系
-</h2>
-<p>
-    XSS 能绕过所有 CSRF 防御：脚本运行在同源里，可以自己读 token、自己加请求头、自己发请求。所以 <b>CSRF token 不是 XSS 的对策</b>，两者必须分开治理。反过来，SameSite 也挡不住 XSS 发起的同站请求。
+    比如图形验证码，可以确定是用户主动触发的或者不是脚本。
 </p>
 <h2>
-    其它：同源策略与本地调试
+    其它
 </h2>
 <h3>
     同源策略
@@ -136,70 +55,31 @@
     由于现在浏览器开启了同源策略，跨域请求的时候，你可能会看见类似这样的错误：
 </p>
 <pre tag>
-Access to XMLHttpRequest at 'xxx' from origin 'xxx' has been blocked by CORS policy:
+Access to XMLHttpRequest at 'xxx' from origin 'xxx' has been blocked by CORS policy: 
 No 'Access-Control-Allow-Origin' header is present on the requested resource.
 </pre>
-<p>
-    同源策略与 CORS 的完整规则见 <a href="./index.html#/program/safe/web/same-origin">同源策略与跨域 CORS</a>。这里只强调：CORS 是“服务端主动授权某个源读取响应”，它和 CSRF 防护是两件事，<b>不要用 CORS 通配符来解决跨域</b>。
-</p>
 <h4>
-    Mac（仅供本地调试，切勿在生产或日常浏览器上使用）
+    Mac
 </h4>
 <p>
-    如果你是 Mac 电脑，直接执行下面命令后会打开新的浏览器窗口，此窗口就去掉了同源策略：
+    如果你是Mac电脑，直接执行下面命令后会打开新的浏览器窗口，此窗口就去掉了同源策略：
 </p>
 <pre tag>
     open -n /Applications/Google\ Chrome.app/ --args --disable-web-security --user-data-dir=/Users/xxx/Desktop/chrome-data
 </pre>
 <h4>
-    Windows（同上，仅供本地调试）
+    Windows
 </h4>
 <p>
-    对于 Windows 电脑，需要打开 Chrome 快捷方式的属性：
+    对于Windows电脑，需要打开Chrome快捷方式的属性：
 </p>
 <img src="./images/disable-web-security.png">
 <p>
     然后把目标输入框内容修改为：
 </p>
 <pre tag>
-C:\Users\Administrator\AppData\Local\Google\Chrome\Application\chrome.exe
---disable-web-security
---user-data-dir=C:\MyChromeDevUserData
+C:\Users\Administrator\AppData\Local\Google\Chrome\Application\chrome.exe 
+--disable-web-security 
+--user-data-dir=C:\MyChromeDevUserData 
 --allow-file-access-from-files
 </pre>
-<p>
-    这个窗口里登录过的任何账号都处在“无同源保护”的状态，用完请立刻关闭，并使用独立的 user-data-dir 与浏览器配置。
-</p>
-<h2>
-    检查清单
-</h2>
-<table>
-    <thead>
-        <tr>
-            <th>项</th>
-            <th>要求</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>会话 Cookie</td>
-            <td>HttpOnly + Secure + SameSite=Lax（跨站必须的除外，且配 CSRF token）</td>
-        </tr>
-        <tr>
-            <td>写接口</td>
-            <td>非 GET；校验 CSRF token；校验 Origin</td>
-        </tr>
-        <tr>
-            <td>敏感操作</td>
-            <td>二次认证 / 验证码</td>
-        </tr>
-        <tr>
-            <td>跨域</td>
-            <td>白名单 Origin，不用 *，不带 credentials 时也不反射 Origin</td>
-        </tr>
-        <tr>
-            <td>前端</td>
-            <td>不把 token 放 URL；不信任前端传来的“已登录”标志</td>
-        </tr>
-    </tbody>
-</table>

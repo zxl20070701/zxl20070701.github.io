@@ -1,90 +1,326 @@
 <!DOCTYPE html>
-<html lang="zh-cn">
+<html lang="zh-cn" data-theme="auto">
 
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="description" content="z Z ... 网站隐私政策，说明本站如何处理访问日志、Cookie 与第三方服务信息。">
     <link rel="shortcut icon" href="./images/logo.png">
-    <title>隐私政策 - 文档笔记</title>
+    <title>隐私政策 | z Z ...</title>
+    <script>
+        (function () {
+            var mode = "auto";
+            try {
+                mode = localStorage.getItem("zzz-theme") || "auto";
+            } catch (e) { }
+            if (["light", "dark", "auto"].indexOf(mode) < 0) mode = "auto";
+            document.documentElement.setAttribute("data-theme", mode);
+        })();
+    </script>
     <link rel="stylesheet" href="../styles/normalize.css">
-    <link rel="stylesheet" href="./styles/common.css">
+    <link rel="stylesheet" href="../styles/theme.css">
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background-color: #f5f7fa;
-            font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+            min-height: 100vh;
         }
 
-        .privacy-wrap {
-            max-width: 860px;
-            margin: 40px auto;
-            padding: 36px 48px;
-            background: #fff;
-            border-radius: 8px;
-            box-shadow: 0 2px 12px rgb(0 0 0 / 8%);
-            line-height: 1.8em;
-            color: #3c3939;
-            font-size: 14px;
+        .privacy-nav {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 1px solid var(--line);
+            background: color-mix(in srgb, var(--bg) 90%, transparent);
+            -webkit-backdrop-filter: saturate(180%) blur(14px);
+            backdrop-filter: saturate(180%) blur(14px);
         }
 
-        .privacy-wrap h1 {
-            font-size: 26px;
-            color: #0855d7;
-            border-bottom: 2px solid #eee;
-            padding-bottom: 12px;
-            margin-bottom: 20px;
+        @supports not (background: color-mix(in srgb, red 50%, blue)) {
+            .privacy-nav {
+                background: var(--bg);
+            }
         }
 
-        .privacy-wrap h2 {
-            font-size: 17px;
-            color: #294e80;
-            margin: 24px 0 10px;
+        .privacy-nav-inner {
+            width: min(100% - 48px, 1080px);
+            min-height: 66px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 28px;
         }
 
-        .privacy-wrap p {
-            margin: 8px 0;
-            text-indent: 2em;
+        .privacy-brand {
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 650;
+            letter-spacing: -.02em;
+            text-decoration: none;
+            white-space: nowrap;
         }
 
-        .privacy-wrap a {
-            color: #0286b6;
-            text-decoration: underline;
+        .privacy-brand:hover,
+        .privacy-links a:hover {
+            text-decoration: none;
         }
 
-        .back-link {
+        .privacy-links {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            flex: 1 1 auto;
+        }
+
+        .privacy-links a {
+            color: var(--ink-2);
+            font-size: 13px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .privacy-links a:hover,
+        .privacy-links a[aria-current="page"] {
+            color: var(--ink);
+        }
+
+        .privacy-content {
+            width: min(100% - 48px, 820px);
+            margin: 0 auto;
+            padding: 72px 0 96px;
+        }
+
+        .privacy-heading {
+            padding-bottom: 30px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .privacy-heading .kicker {
             display: block;
+            margin-bottom: 16px;
+        }
+
+        .privacy-heading h1 {
+            margin: 0;
+            font-size: clamp(32px, 5vw, 46px);
+            font-weight: 700;
+            letter-spacing: -.045em;
+            line-height: 1.15;
+        }
+
+        .privacy-heading p {
+            max-width: 42em;
+            margin: 16px 0 0;
+            color: var(--ink-2);
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        .privacy-card {
+            margin-top: 28px;
+            padding: 30px 36px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            background: var(--card);
+        }
+
+        .privacy-section + .privacy-section {
+            margin-top: 28px;
+            padding-top: 24px;
+            border-top: 1px solid var(--line);
+        }
+
+        .privacy-section h2 {
+            margin: 0 0 10px;
+            font-size: 17px;
+            font-weight: 650;
+            letter-spacing: -.02em;
+        }
+
+        .privacy-section p {
+            margin: 8px 0 0;
+            color: var(--ink-2);
+            font-size: 14px;
+            line-height: 1.9;
+        }
+
+        .privacy-section a {
+            color: var(--accent);
+            text-decoration: underline;
+            text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+            text-underline-offset: 3px;
+        }
+
+        .privacy-section a:hover {
+            text-decoration-color: currentColor;
+        }
+
+        .privacy-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
             margin-top: 30px;
-            text-indent: 0;
+            padding: 9px 16px 9px 10px;
+            border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: border-color .16s ease, background-color .16s ease, transform .16s ease;
+        }
+
+        .privacy-back:hover {
+            color: var(--accent);
+            border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+            transform: translateX(-2px);
+            text-decoration: none;
+        }
+
+        .privacy-back-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--card);
+            box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+        }
+
+        .privacy-back-icon svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        @media (max-width: 680px) {
+            .privacy-nav-inner {
+                width: min(100% - 32px, 1080px);
+                min-height: 60px;
+                gap: 16px;
+            }
+
+            .privacy-links {
+                display: none;
+            }
+
+            .privacy-nav .theme-switch {
+                margin-left: auto;
+            }
+
+            .privacy-content {
+                width: min(100% - 32px, 820px);
+                padding: 48px 0 72px;
+            }
+
+            .privacy-heading {
+                padding-bottom: 24px;
+            }
+
+            .privacy-card {
+                margin-top: 20px;
+                padding: 24px 20px;
+                border-radius: 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
         }
     </style>
 </head>
 
 <body>
+    <header class="privacy-nav">
+        <div class="privacy-nav-inner">
+            <a class="privacy-brand" href="../index.html">z Z ...</a>
+            <nav class="privacy-links" aria-label="主要导航">
+                <a href="./index.html">文档笔记</a>
+                <a href="../toolbox/index.html">在线工具</a>
+                <a href="../index.html">首页</a>
+            </nav>
+            <div class="theme-switch" role="group" aria-label="主题模式">
+                <button type="button" data-theme-set="light" aria-label="浅色" title="浅色">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"></circle>
+                        <path
+                            d="M12 2.6v2.2M12 19.2v2.2M21.4 12h-2.2M4.8 12H2.6M18.6 5.4l-1.6 1.6M7 16.9l-1.6 1.6M18.6 18.6l-1.6-1.6M7 7.1 5.4 5.4"
+                            stroke="currentColor" stroke-width="1.8"></path>
+                    </svg>
+                </button>
+                <button type="button" data-theme-set="dark" aria-label="深色" title="深色">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M20.5 15.2A8.6 8.6 0 0 1 8.8 3.5a8.6 8.6 0 1 0 11.7 11.7Z"
+                            stroke="currentColor" stroke-width="1.8"></path>
+                    </svg>
+                </button>
+                <button type="button" data-theme-set="auto" aria-label="跟随系统" title="跟随系统">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="3" y="4.5" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.8">
+                        </rect>
+                        <path d="M8.5 20h7" stroke="currentColor" stroke-width="1.8"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
 
-    <div class="privacy-wrap">
-        <h1>隐私政策</h1>
+    <main class="privacy-content">
+        <header class="privacy-heading">
+            <span class="kicker accent">POLICY · UPDATED 2007-2026</span>
+            <h1>隐私政策</h1>
+            <p>本政策说明 zxl20070701.github.io（下称“本站”）如何处理与访问者相关的信息。本站由 GitHub Pages 托管，提供编程、数学、计算机、英语、历史、经济学等原创笔记与文档内容。</p>
+        </header>
 
-        <p>本网站（zxl20070701.github.io/notebook，下称“本站”）由 GitHub Pages 托管，向访问者提供编程、数学、计算机、英语、历史、经济学等原创笔记与文档内容。本站重视您的隐私，本政策说明本站如何处理与您相关的信息。</p>
+        <article class="privacy-card">
+            <section class="privacy-section">
+                <h2>一、我们收集的信息</h2>
+                <p>本站不提供登录账号，不主动收集您的姓名、邮箱、手机号等个人身份信息。您访问本站时，托管服务商 GitHub Pages 及网络基础设施可能会自动记录标准访问日志（如 IP 地址、浏览器类型、访问时间等），用于站点运行与安全维护；我们不会将其用于广告定向。</p>
+            </section>
 
-        <h2>一、我们收集的信息</h2>
-        <p>本站不提供登录账号，不主动收集您的姓名、邮箱、手机号等个人身份信息。您访问本站时，托管服务商 GitHub Pages 及网络基础设施可能会自动记录标准访问日志（如 IP 地址、浏览器类型、访问时间等），用于站点运行与安全维护，我们不会将其用于广告定向。</p>
+            <section class="privacy-section">
+                <h2>二、广告与 Cookie</h2>
+                <p>本站展示 Google AdSense 提供的广告。Google 及其广告合作伙伴可能使用 Cookie 或类似技术，根据您过去访问本站及其他网站的情况，向您展示个性化或非个性化广告。详情请参阅 <a href="https://policies.google.com/privacy?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google 隐私政策</a>及 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google 如何利用合作伙伴网站或应用中的数据</a>。</p>
+                <p>您可以通过 <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google 广告设置</a>管理或停用个性化广告，也可以通过 <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">YourAdChoices</a>选择退出部分第三方广告商的 Cookie 使用。清除浏览器 Cookie 也会影响个性化广告的展示，但不影响本站正常浏览。</p>
+            </section>
 
-        <h2>二、广告与 Cookie</h2>
-        <p>本站展示 Google AdSense 提供的广告。Google 及其广告合作伙伴可能使用 Cookie 或类似技术，根据您过去访问本站及其他网站的情况，向您展示个性化或非个性化广告。有关 Google 如何使用此类信息的说明，请参阅 Google 的隐私政策及其“Google 如何利用数据”说明。</p>
-        <p>您可以通过 Google 的广告设置页面管理并停用个性化广告；也可以通过 www.aboutads.info 选择退出部分第三方广告商的 Cookie 使用。清除浏览器 Cookie 也会影响个性化广告的展示，但不影响本站正常浏览。</p>
+            <section class="privacy-section">
+                <h2>三、第三方链接</h2>
+                <p>本站部分内容可能包含指向第三方网站（如 GitHub、外部文档等）的链接。这些网站受各自隐私政策的约束，本站不对其信息处理行为负责，请您在使用时留意。</p>
+            </section>
 
-        <h2>三、第三方链接</h2>
-        <p>本站部分内容可能包含指向第三方网站（如 GitHub、外部文档等）的链接。这些网站受各自隐私政策的约束，本站不对其处理行为负责，请您在使用时留意。</p>
+            <section class="privacy-section">
+                <h2>四、您的选择</h2>
+                <p>您可以在浏览器中随时清除本站相关的 Cookie，或启用浏览器的“禁止跟踪”功能。上述操作不会影响您阅读本站内容。</p>
+            </section>
 
-        <h2>四、您的选择</h2>
-        <p>您可以在浏览器中随时清除本站相关的 Cookie，或启用浏览器的“禁止跟踪”功能。上述操作不会影响您阅读本站内容。</p>
+            <section class="privacy-section">
+                <h2>五、联系我们</h2>
+                <p>如您对本隐私政策有任何疑问，可通过邮箱 <a href="mailto:1904314465@qq.com">1904314465@qq.com</a> 与我们联系。</p>
+            </section>
 
-        <h2>五、联系我们</h2>
-        <p>如您对本隐私政策有任何疑问，可通过邮箱 1904314465@qq.com 与我们联系。</p>
+            <a class="privacy-back" href="./index.html">
+                <span class="privacy-back-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M19 12H5m0 0 6 6m-6-6 6-6" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </span>
+                返回文档笔记
+            </a>
+        </article>
+    </main>
 
-        <p class="back-link"><a href="./index.html">← 返回文档笔记</a></p>
-    </div>
-
+    <script src="../styles/theme.js"></script>
 </body>
 
 </html>

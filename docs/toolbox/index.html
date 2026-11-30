@@ -121,7 +121,7 @@
 try {
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register('./ServiceWorker.js', { scope: window.location.origin + window.location.pathname })
+            navigator.serviceWorker.register('./ServiceWorker.js')
                 .then(function (registration) {
 
                     // 注册成功
