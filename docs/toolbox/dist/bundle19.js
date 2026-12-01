@@ -1,289 +1,542 @@
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/snake-eating/index.js
+// Original file:./src/pages/model-editor/index.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['82']=function(){
+window.__pkg__bundleSrc__['84']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('237');
+    __pkg__scope_args__=window.__pkg__getBundle('211');
 var template =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('238');
+__pkg__scope_args__=window.__pkg__getBundle('212');
 
 
-__pkg__scope_args__=window.__pkg__getBundle('152');
-var canvasRender =__pkg__scope_args__.default;
+__pkg__scope_args__=window.__pkg__getBundle('213');
+var lazyDialogs =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('181');
-var getKeyCode =__pkg__scope_args__.default;
+__pkg__scope_args__=window.__pkg__getBundle('216');
+var lazyWins =__pkg__scope_args__.default;
 
+
+__pkg__scope_args__=window.__pkg__getBundle('34');
+var remove =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('219');
+var doResize =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('220');
+var webglRender =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('226');
+var Matrix4 =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('231');
+var viewHandler =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('232');
+var downloadJSON=__pkg__scope_args__.downloadJSON;
+
+__pkg__scope_args__=window.__pkg__getBundle('233');
+var assemble =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('234');
+var getColorFactory =__pkg__scope_args__.default;
+
+
+__pkg__scope_args__=window.__pkg__getBundle('235');
+var mainView=__pkg__scope_args__.mainView;
+var axios=__pkg__scope_args__.axios;
+
+__pkg__scope_args__=window.__pkg__getBundle('248');
+var UpToDown=__pkg__scope_args__.UpToDown;
+var DownToUp=__pkg__scope_args__.DownToUp;
+
+
+__pkg__scope_args__=window.__pkg__getBundle('236');
+var cylinderFactory =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('246');
+var sphereFactory =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('240');
+var prismFactory =__pkg__scope_args__.default;
+
+
+var geometry = {
+    sphere: sphereFactory(),
+    cylinder: cylinderFactory(),
+    prism: prismFactory()
+};
+
+// 着色器
+__pkg__scope_args__=window.__pkg__getBundle('249');
+var vertexShader =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('250');
+var fragmentShader =__pkg__scope_args__.default;
+
+
+// 标记当前无弹框
+var noDialog = true;
 
 __pkg__scope_bundle__.default= function (obj) {
-    var painter;
+    var wins = {};
+
+    var object3D = []; // 记录着当前的模型几何绘制
+
+    var doDraw, stopDoResize;
+    var doDraw_region, __regionList = {}, __getColor, __regionIndex = -1, __regionNeedUpdate = false;
+
+    var isFocus = false;
 
     return {
-        name: "snake-eating",
+        name: "model-editor",
         render: template,
-        data: {
-
-            // 提示内容
-            tips: obj.ref("温馨提示：点击「开始游戏」启动运行！"),
-
-            // 记录是否游戏中
-            isRuning: obj.ref(false),
-
-            // 食物
-            foodBlock: [],
-
-            // 记录小蛇
-            blocks: [],
-
-            // 下一步走法
-            mulpD: ""
-
-        },
         beforeFocus: function () {
-            document.getElementsByTagName('title')[0].innerText = "贪吃蛇" + window.systeName;
-            document.getElementById('icon-logo').setAttribute('href', './snake-eating.png');
+            document.getElementsByTagName('title')[0].innerText = "3D模型编辑器" + window.systeName;
+            document.getElementById('icon-logo').setAttribute('href', './model-editor.png');
+        },
+        data: {
+            width: obj.ref(0),
+            height: obj.ref(0),
+
+            isMenuOpen: obj.reactive({}), // 菜单是否打开
         },
         mounted: function () {
-            var canvas = this._refs.mycanvas.value;
-
-            // 获取画笔
-            painter = canvasRender(canvas, canvas.clientWidth, canvas.clientHeight, {}, true);
-
-            this.updateView();
-
-            // 启动键盘监听
+            this.resetEditor();
             var _this = this;
-            getKeyCode(function (keyCode) {
-                switch (keyCode) {
-                    case 'up': {
-                        _this.mulpD = [0, -1];
-                        break;
+
+            Promise.all([
+                this.$openWin(lazyWins.geometry, {
+                    addGeometry: function () {
+                        _this.addGeometry.apply(_this, arguments)
                     }
-                    case 'down': {
-                        _this.mulpD = [0, 1];
-                        break;
-                    }
-                    case 'left': {
-                        _this.mulpD = [-1, 0];
-                        break;
-                    }
-                    case 'right': {
-                        _this.mulpD = [1, 0];
-                        break;
-                    }
+                }),
+                this.$openWin(lazyWins.modify)
+            ]).then(function (data) {
+                for (var i = 0; i < data.length; i++) {
+                    _this.initWin(data[i].instance._name, data[i]);
                 }
             });
         },
+        beforeDestory: function () {
+
+            // 取消对画布大小改变的监听
+            if (stopDoResize) stopDoResize();
+
+            // 销毁所有的win窗口
+            for (var winName in wins) {
+                remove(wins[winName].el);
+            }
+            this.isMenuOpen = {};
+            wins = {};
+        },
+
+        beforeUnfocus: function () {
+            isFocus = false;
+
+            // 关闭所有的win窗口
+            for (var winName in wins) {
+                if (this.isMenuOpen[winName]) {
+                    wins[winName].el.style.display = "none";
+                }
+            }
+        },
+
+        focused: function () {
+            isFocus = true;
+
+            // 显示本来应该打开的窗口
+            for (var winName in wins) {
+                if (this.isMenuOpen[winName]) {
+                    wins[winName].el.style.display = "";
+                }
+            }
+        },
+
         methods: {
 
-            // 刷新视图
-            updateView: function () {
-                var i, context = painter.painter;
+            // 新窗口初始化处理
+            initWin: function (name, data) {
+                wins[name] = data;
+                this.isMenuOpen[name] = true;
+            },
 
-                painter.clearRect(0, 0, 500, 500);
+            triggleFile: function () {
+                this._refs.file.value.click();
+            },
 
-                // 先绘制格子
-                painter.config({
-                    strokeStyle: "#e7eee2"
-                });
-                for (i = 0; i < 25; i++) {
-                    painter
-
-                        // 横线条
-                        .beginPath().moveTo(0, i * 20).lineTo(500, i * 20).stroke()
-
-                        // 纵线条
-                        .beginPath().moveTo(i * 20, 0).lineTo(i * 20, 500).stroke();
-
-                }
-
-                // 蛇身使用圆角分段，头部根据前进方向绘制眼睛
-                for (i = 0; i < this.blocks.length; i++) {
-                    var x = this.blocks[i][0] * 20 + 2;
-                    var y = this.blocks[i][1] * 20 + 2;
-                    var size = 16;
-
-                    context.beginPath();
-                    context.moveTo(x + 6, y);
-                    context.lineTo(x + size - 6, y);
-                    context.quadraticCurveTo(x + size, y, x + size, y + 6);
-                    context.lineTo(x + size, y + size - 6);
-                    context.quadraticCurveTo(x + size, y + size, x + size - 6, y + size);
-                    context.lineTo(x + 6, y + size);
-                    context.quadraticCurveTo(x, y + size, x, y + size - 6);
-                    context.lineTo(x, y + 6);
-                    context.quadraticCurveTo(x, y, x + 6, y);
-                    context.closePath();
-
-                    var bodyGradient = context.createLinearGradient(x, y, x + size, y + size);
-                    if (i === 0) {
-                        bodyGradient.addColorStop(0, "#69c98d");
-                        bodyGradient.addColorStop(1, "#269565");
-                    } else {
-                        var shade = Math.max(0, 1 - i / Math.max(this.blocks.length, 12));
-                        bodyGradient.addColorStop(0, "rgba(136, 219, 157, " + (0.72 + shade * 0.28) + ")");
-                        bodyGradient.addColorStop(1, "rgba(65, 174, 113, " + (0.72 + shade * 0.28) + ")");
-                    }
-                    context.fillStyle = bodyGradient;
-                    context.shadowColor = "rgba(31, 112, 71, 0.16)";
-                    context.shadowBlur = 3;
-                    context.fill();
-                    context.shadowBlur = 0;
-
-                    if (i === 0) {
-                        var direction = this.mulpD && this.mulpD.length ? this.mulpD : [0, -1];
-                        var centerX = x + size / 2 + direction[0] * 2;
-                        var centerY = y + size / 2 + direction[1] * 2;
-                        var perpendicularX = -direction[1] * 4;
-                        var perpendicularY = direction[0] * 4;
-
-                        [[-1, 1], [1, -1]].forEach(function (side) {
-                            var eyeX = centerX + perpendicularX * side[0];
-                            var eyeY = centerY + perpendicularY * side[0];
-                            context.beginPath();
-                            context.arc(eyeX, eyeY, 2.5, 0, Math.PI * 2);
-                            context.fillStyle = "#fff";
-                            context.fill();
-                            context.beginPath();
-                            context.arc(eyeX + direction[0], eyeY + direction[1], 1.2, 0, Math.PI * 2);
-                            context.fillStyle = "#174d3b";
-                            context.fill();
+            addGeometry: function (name, x, y, z) {
+                this.$openDialog(lazyDialogs.geometry, {
+                    kind: name,
+                    name: "",
+                    x: x,
+                    y: y,
+                    z: z
+                }).then(function (data) {
+                    var geometryData = geometry[name].apply(null, data.geometry);
+                    var mesh = [];
+                    for (var i = 0; i < geometryData.length; i++) {
+                        mesh.push({
+                            geometry: {
+                                attributes: {
+                                    position: {
+                                        array: geometryData[i].points,
+                                        count: geometryData[i].length,
+                                        itemSize: 3
+                                    }
+                                },
+                                type: DownToUp[geometryData[i].method]
+                            },
+                            material: {
+                                color: {
+                                    r: 0,
+                                    g: 0,
+                                    b: 0,
+                                    alpha: 1
+                                }
+                            }
                         });
                     }
-                }
 
-                // 食物绘制成带叶子的苹果
-                if (this.foodBlock.length) {
-                    var foodX = this.foodBlock[0] * 20 + 10;
-                    var foodY = this.foodBlock[1] * 20 + 10;
+                    object3D.push({
+                        region: data.name,
+                        matrix: Matrix4(),
+                        mesh: mesh
+                    });
 
-                    context.save();
-                    context.shadowColor = "rgba(190, 67, 58, 0.22)";
-                    context.shadowBlur = 5;
-                    context.beginPath();
-                    context.moveTo(foodX, foodY - 5);
-                    context.bezierCurveTo(foodX - 2, foodY - 9, foodX - 9, foodY - 5, foodX - 8, foodY + 1);
-                    context.bezierCurveTo(foodX - 7, foodY + 9, foodX - 2, foodY + 10, foodX, foodY + 7);
-                    context.bezierCurveTo(foodX + 3, foodY + 10, foodX + 8, foodY + 8, foodX + 8, foodY + 1);
-                    context.bezierCurveTo(foodX + 9, foodY - 5, foodX + 2, foodY - 9, foodX, foodY - 5);
-                    var foodGradient = context.createRadialGradient(foodX - 3, foodY - 3, 1, foodX, foodY, 10);
-                    foodGradient.addColorStop(0, "#ff9b83");
-                    foodGradient.addColorStop(1, "#e94e55");
-                    context.fillStyle = foodGradient;
-                    context.fill();
-                    context.shadowBlur = 0;
-
-                    context.beginPath();
-                    context.moveTo(foodX, foodY - 5);
-                    context.quadraticCurveTo(foodX + 1, foodY - 9, foodX + 3, foodY - 10);
-                    context.strokeStyle = "#79563c";
-                    context.lineWidth = 1.5;
-                    context.lineCap = "round";
-                    context.stroke();
-
-                    context.beginPath();
-                    context.moveTo(foodX + 1, foodY - 8);
-                    context.bezierCurveTo(foodX + 5, foodY - 12, foodX + 9, foodY - 8, foodX + 6, foodY - 6);
-                    context.bezierCurveTo(foodX + 4, foodY - 5, foodX + 2, foodY - 6, foodX + 1, foodY - 8);
-                    context.fillStyle = "#57ae70";
-                    context.fill();
-                    context.restore();
-                }
-
+                    doDraw();
+                });
             },
 
-            // 开始游戏
-            beginGame: function () {
+            doClick: function (event) {
+                if (doDraw_region) {
+                    if (__regionNeedUpdate) doDraw_region();
+                    var regionIndex = __regionList[__getColor(event.offsetX, event.offsetY)] || -1;
+                    if (regionIndex != __regionIndex) {
+                        __regionIndex = regionIndex;
+                        doDraw(true);
 
-                // 初始化参数
-                this.isRuning = true;
-                this.mulpD = [0, -1];
-                this.foodBlock = [20, 20];
-                this.blocks = [
-                    [10, 10],
-                    [10, 11],
-                    [10, 12],
-                    [10, 13],
-                    [11, 13],
-                    [12, 13],
-                    [13, 13],
-                    [14, 13]
-                ];
+                        if (__regionIndex > 0) {
+                            wins.modify.instance.initData({
+                                name: object3D[regionIndex].region
+                            }, {
+                                save: function (data) {
+                                    object3D[regionIndex].region = data.name;
+                                },
+                                delete: function () {
+                                    object3D.splice(regionIndex, 1);
+                                    __regionIndex = -1;
+                                    doDraw();
+                                }
+                            });
+                        } else {
+                            wins.modify.instance.initData();
+                        }
 
-                this.updateView();
-
-                // 轮询修改数据
-                var _this = this;
-                var interval = setInterval(function () {
-
-                    var newBlock = [
-                        _this.blocks[0][0] + _this.mulpD[0],
-                        _this.blocks[0][1] + _this.mulpD[1]
-                    ];
-
-                    // 判断是否合法
-                    if (!_this.isValidBlock(newBlock)) {
-
-                        _this.isRuning = false;
-                        clearInterval(interval);
-                        _this.tips = "[分数：" + (_this.blocks.length - 8) + "]小蛇出界或者撞到自己了。";
-
-                        return;
                     }
+                }
+            },
 
-                    _this.blocks.unshift(newBlock);
+            // 导入本地文件
+            inputLocalFile: function (event) {
+                var i, files = event.target.files;
 
-                    // 判断是否吃到食物了
-                    if (
-                        newBlock[0] == _this.foodBlock[0] &&
-                        newBlock[1] == _this.foodBlock[1]
-                    ) {
-                        _this.foodBlock = _this.newFood();
+                var unsupportFile = "";
+                for (i = 0; i < files.length; i++) {
+
+                    // JSON文件
+                    if (/\.json$/.test(files[i].name)) {
+                        (function (file) {
+                            var reader = new FileReader();
+                            reader.onload = function () {
+                                try {
+                                    var resultObj = JSON.parse(reader.result);
+                                    if (resultObj.type == "model-eidtor") {
+                                        var _object3D = [object3D[0]];
+                                        for (var j = 0; j < resultObj.value.length; j++) {
+                                            resultObj.value[j].matrix = Matrix4(resultObj.value[j].matrix);
+                                            _object3D.push(resultObj.value[j]);
+                                        }
+                                        object3D = _object3D;
+                                    } else {
+                                        alert("【" + files[i].name + "】不支持的JSON文件");
+                                    }
+                                    doDraw();
+                                } catch (e) {
+                                    alert("【" + files[i].name + "】文件解析出错了");
+                                    console.error(e);
+                                }
+                            };
+
+                            reader.readAsText(file, "utf-8");
+                        })(files[i]);
                     } else {
-                        _this.blocks.pop();
+
+                        // 标记还没有支持的
+                        unsupportFile += files[i].name + ",";
                     }
-
-                    _this.updateView();
-                }, 200);
-
-            },
-
-            // 判断是否合法
-            isValidBlock: function (block) {
-
-                // 如果越界了
-                if (block[0] < 0 || block[0] >= 25 || block[1] < 0 || block[1] >= 25) return false;
-
-                for (var i = 0; i < this.blocks.length; i++) {
-
-                    // 如果撞到自己了
-                    if (this.blocks[i][0] == block[0] && this.blocks[i][1] == block[1]) return false;
                 }
 
-                return true;
+                // 如果存在还不支持的，提示一下
+                if (unsupportFile.length > 0) {
+                    alert('部分文件由于时间问题，目前不支持打开其格式：【 ' + (unsupportFile.replace(/\,$/, '')) + '】');
+                }
             },
 
-            // 产生新的事物
-            newFood: function () {
-                var newFood, tryNum = 1;
-                do {
+            // 导出
+            exportFile: function () {
 
-                    if (tryNum >= 10000) {
-                        this.isRuning = false;
-                        this.tips = '意外终止，系统内部错误。';
+                noDialog = false;
+                this.$openDialog(lazyDialogs.save, {
+                    name: "model",
+                }).then(function (data) {
+
+                    var object3DArray = [];
+                    for (var i = 1; i < object3D.length; i++) {
+                        object3DArray.push({
+                            region: object3D[i].region,
+                            mesh: object3D[i].mesh,
+                            matrix: object3D[i].matrix.value()
+                        });
                     }
 
-                    newFood = [
-                        +(Math.random() * 24).toFixed(0),
-                        +(Math.random() * 24).toFixed(0)
-                    ];
-                    tryNum += 1;
-                } while (!this.isValidBlock(newFood));
+                    downloadJSON(data.name, {
+                        type: "model-eidtor",
+                        version: "0.1.0",
+                        value: object3DArray
+                    });
 
-                return newFood;
+                }).finally(function () {
+                    noDialog = true;
+                });
+            },
+
+            // 新建
+            resetEditor: function (event) {
+                object3D = event ? [object3D[0]] : mainView();
+
+                if (event) wins.modify.instance.initData();
+                if (stopDoResize) stopDoResize();
+
+                // 启动画布监听
+                var _this = this;
+                var el = this._refs.mainViewRoot.value;
+
+                // 绘制刻度尺的方法
+                var drawAxis = this.renderAxisView();
+
+                stopDoResize = doResize(el, function () {
+                    _this.width = el.clientWidth;
+                    _this.height = el.clientHeight;
+
+                    setTimeout(function () {
+                        _this.updateView(drawAxis);
+                    });
+
+                });
+
+                if (event) {
+                    alert("新建成功！");
+                }
+            },
+
+            // 根据模型数据进行绘制
+            updateView: function (drawAxis) {
+
+                //  当前缩放率
+                var rateScale = 5;
+
+                // 创建3d对象
+                var webgl = webglRender(this._refs.mainView.value);
+                webgl.updateScale(rateScale);
+
+                // => 区域
+                var webgl_region = webglRender(this._refs.mainView_region.value);
+                webgl_region.updateScale(rateScale);
+
+                // 启用着色器
+                webgl.shader(vertexShader, fragmentShader);
+
+                // => 区域
+                webgl_region.shader(vertexShader, fragmentShader);
+
+                // 初始化缓冲区
+                var buffer = webgl.buffer();
+
+                // => 区域
+                var buffer_region = webgl_region.buffer();
+
+                // 获取画笔并开启深度计算
+                var painter = webgl.painter().openDeep();
+
+                // => 区域
+                var painter_region = webgl_region.painter().openDeep();
+
+                // 控制矩阵
+                var matrix = Matrix4().multiply([
+                    1 / 5, 0, 0, 0,
+                    0, 1 / 5, 0, 0,
+                    0, 0, -1 / 5, 0,
+                    0, 0, 0, 1
+                ]).rotate(-0.4, 1, 0, 0);
+
+                // 为了控制不变形而提前计算的比例参数
+                var proportion = webgl._gl_.canvas.clientWidth / webgl._gl_.canvas.clientHeight;
+                var xProportion = 1, yProportion = 1;
+                if (proportion > 1) yProportion = proportion; else xProportion = 1 / proportion;
+                var zProportion = Math.min(xProportion, yProportion);
+
+                //  定义绘制方法
+                doDraw = function (regionNotUpdate) {
+                    drawAxis(matrix);
+
+                    // 区域是否需要更新
+                    __regionNeedUpdate = !regionNotUpdate;
+
+                    // 相机矩阵
+                    webgl.setUniformMatrix4fv('u_camera', Matrix4(matrix.value()).multiply([
+                        xProportion, 0, 0, 0,
+                        0, yProportion, 0, 0,
+                        0, 0, zProportion, 0,
+                        0, 0, 0, 1
+                    ]).value());
+
+                    for (var i = 0; i < object3D.length; i++) {
+
+                        // 物体矩阵
+                        webgl.setUniformMatrix4fv('u_matrix', object3D[i].matrix.value());
+
+                        // 一个个绘制
+                        for (var j = 0; j < object3D[i].mesh.length; j++) {
+
+                            var itemValue = object3D[i].mesh[j];
+
+                            // 设置颜色
+                            if (__regionIndex == i) {
+                                webgl.setUniform4f('u_color', 1, 1, 1, 1);
+                            } else {
+                                webgl.setUniform4f('u_color', itemValue.material.color.r, itemValue.material.color.g, itemValue.material.color.b, itemValue.material.color.alpha);
+                            }
+
+                            // 缓冲区写入数据并分配
+                            buffer.write(new Float32Array(itemValue.geometry.attributes.position.array)).use('a_position', 3, 3, 0);
+
+                            // 绘制
+                            painter[UpToDown[itemValue.geometry.type]](0, itemValue.geometry.attributes.position.count);
+
+                        }
+                    }
+
+                };
+
+                // => 区域
+                doDraw_region = function () {
+
+                    // 相机矩阵
+                    webgl_region.setUniformMatrix4fv('u_camera', Matrix4(matrix.value()).multiply([
+                        xProportion, 0, 0, 0,
+                        0, yProportion, 0, 0,
+                        0, 0, zProportion, 0,
+                        0, 0, 0, 1
+                    ]).value());
+
+                    var regionAssemble = assemble(0, 1, 0.2, 3);
+                    __regionList = {};
+
+                    for (var i = 1; i < object3D.length; i++) {
+
+                        // 物体矩阵
+                        webgl_region.setUniformMatrix4fv('u_matrix', object3D[i].matrix.value());
+
+                        // 设置颜色
+                        var regionColor = regionAssemble();
+
+                        __regionList["rgba(" + regionColor[0] * 255 + "," + regionColor[1] * 255 + "," + regionColor[2] * 255 + "," + 255 + ")"] = i
+                        webgl_region.setUniform4f('u_color', regionColor[0], regionColor[1], regionColor[2], 1);
+
+                        // 一个个绘制
+                        for (var j = 0; j < object3D[i].mesh.length; j++) {
+
+                            var itemValue = object3D[i].mesh[j];
+
+                            // 缓冲区写入数据并分配
+                            buffer_region.write(new Float32Array(itemValue.geometry.attributes.position.array)).use('a_position', 3, 3, 0);
+
+                            // 绘制
+                            painter_region[UpToDown[itemValue.geometry.type]](0, itemValue.geometry.attributes.position.count);
+                        }
+                    }
+
+                    __getColor = getColorFactory(webgl_region._gl_);
+                };
+
+                // 每次调整的幅度
+                var deg = 0.1;
+                viewHandler(function (data) {
+                    if (!isFocus) return;
+
+                    /*
+                     * 修改相机
+                     */
+
+                    // 键盘控制
+                    if (data.type == 'lookUp') {
+
+                    } else if (data.type == 'lookDown') {
+
+                    } else if (data.type == 'lookLeft') {
+
+                    } else if (data.type == 'lookRight') {
+
+                    }
+
+                    // 鼠标拖动或手指控制
+                    else if (data.type == 'rotate') {
+                        matrix.rotate(deg * data.dist * 0.07, data.normal[0], data.normal[1], data.normal[2]);
+                    }
+
+                    // 滚轮控制
+                    else if (data.type == 'scale') {
+                        var baseTimes = 0.98;
+                        var times = data.kind == 'enlarge' ? 2 - baseTimes : baseTimes;
+                        rateScale *= times;
+                        webgl.updateScale(rateScale);
+                    }
+
+                    doDraw();
+                });
+
+                doDraw();
+            },
+
+            // 绘制刻度尺图标
+            renderAxisView: function () {
+                var webgl = webglRender(this._refs.axios.value);
+                webgl.shader(vertexShader, fragmentShader);
+                var buffer = webgl.buffer();
+                var painter = webgl.painter().openDeep();
+
+                webgl.setUniformMatrix4fv('u_matrix', Matrix4().value());
+
+                webgl.updateScale(3);
+
+                var axisValue = axios();
+
+                // 返回绘制方法由主流程控制
+                return function (matrix) {
+                    setTimeout(function () {
+                        webgl.setUniformMatrix4fv('u_camera', matrix.value());
+                        for (var index = 0; index < axisValue.length; index++) {
+                            var itemValue = axisValue[index];
+
+                            webgl.setUniform4f('u_color', itemValue.color[0], itemValue.color[1], itemValue.color[2], itemValue.color[3]);
+                            buffer.write(new Float32Array(itemValue.points)).use('a_position', 3, 3, 0);
+                            painter[itemValue.method](0, itemValue.length);
+
+                        }
+                    });
+                };
             }
         }
     };
@@ -293,323 +546,829 @@ __pkg__scope_bundle__.default= function (obj) {
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/snake-eating/index.html
+// Original file:./src/pages/model-editor/index.html
 /*****************************************************************/
-window.__pkg__bundleSrc__['237']=function(){
+window.__pkg__bundleSrc__['211']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= [{"type":"tag","name":"root","attrs":{},"childNodes":[1,8,9]},{"type":"tag","name":"h2","attrs":{"ui-dragdrop:desktop":""},"childNodes":[2,3]},{"type":"text","content":"贪吃蛇","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"win-btns"},"childNodes":[4,6]},{"type":"tag","name":"button","attrs":{"class":"min","ui-on:click.stop":"$minView"},"childNodes":[5]},{"type":"text","content":"最小化","childNodes":[]},{"type":"tag","name":"button","attrs":{"class":"close","ui-on:click.stop":"$closeView"},"childNodes":[7]},{"type":"text","content":"关闭","childNodes":[]},{"type":"tag","name":"canvas","attrs":{"ref":"mycanvas"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"ui-bind:active":"isRuning?'no':'yes'"},"childNodes":[10,11]},{"type":"tag","name":"span","attrs":{"ui-bind":"tips"},"childNodes":[]},{"type":"tag","name":"button","attrs":{"ui-on:click":"beginGame"},"childNodes":[12]},{"type":"text","content":"开始游戏","childNodes":[]}]
+    __pkg__scope_bundle__.default= [{"type":"tag","name":"root","attrs":{},"childNodes":[1,19,22,24]},{"type":"tag","name":"div","attrs":{"class":"menu","ui-dragdrop:desktop":""},"childNodes":[2,4,6,12,14]},{"type":"tag","name":"h2","attrs":{},"childNodes":[3]},{"type":"text","content":"3D模型编辑器","childNodes":[]},{"type":"tag","name":"span","attrs":{"ui-on:click":"resetEditor"},"childNodes":[5]},{"type":"text","content":"新建","childNodes":[]},{"type":"tag","name":"span","attrs":{"class":"more"},"childNodes":[7,8]},{"type":"text","content":"导入","childNodes":[]},{"type":"tag","name":"div","attrs":{},"childNodes":[9]},{"type":"tag","name":"span","attrs":{},"childNodes":[10]},{"type":"tag","name":"label","attrs":{"ui-on:click":"triggleFile"},"childNodes":[11]},{"type":"text","content":"本地选择","childNodes":[]},{"type":"tag","name":"span","attrs":{"ui-on:click":"exportFile"},"childNodes":[13]},{"type":"text","content":"导出","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"win-btns"},"childNodes":[15,17]},{"type":"tag","name":"button","attrs":{"class":"min","ui-on:click.stop":"$minView"},"childNodes":[16]},{"type":"text","content":"最小化","childNodes":[]},{"type":"tag","name":"button","attrs":{"class":"close","ui-on:click.stop":"$closeView"},"childNodes":[18]},{"type":"text","content":"关闭","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"content","ref":"mainViewRoot","ui-on:mousedown":"doClick"},"childNodes":[20,21]},{"type":"tag","name":"canvas","attrs":{"ui-bind:width":"width","ui-bind:height":"height","ref":"mainView_region","class":"region"},"childNodes":[]},{"type":"tag","name":"canvas","attrs":{"ui-bind:width":"width","ui-bind:height":"height","ref":"mainView"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"axis"},"childNodes":[23]},{"type":"tag","name":"canvas","attrs":{"width":"100","height":"100","ref":"axios"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"no-view"},"childNodes":[25]},{"type":"tag","name":"input","attrs":{"type":"file","ref":"file","multiple":"","ui-on:change":"inputLocalFile","accept":".json"},"childNodes":[]}]
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/snake-eating/index.scss
+// Original file:./src/pages/model-editor/index.scss
 /*****************************************************************/
-window.__pkg__bundleSrc__['238']=function(){
+window.__pkg__bundleSrc__['212']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     var styleElement = document.createElement('style');
 var head = document.head || document.getElementsByTagName('head')[0];
-styleElement.innerHTML = "\n [page-view=\"snake-eating\"]{\n\nwidth: 500px;\n\nleft: calc(50vw - 250px);\n\ntop: 50px;\n\nfont-size: 0;\n\noverflow: hidden;\n\nborder: 1px solid rgba(111, 158, 120, 0.24);\n\nborder-radius: 20px;\n\nbackground-color: #f5fbf1;\n\nbox-shadow:\r\n        0 18px 48px rgba(84, 126, 91, 0.16),\r\n        0 3px 10px rgba(84, 126, 91, 0.08);\n\n}\n\n [page-view=\"snake-eating\"][focus=\"no\"]>h2{\n\ncolor: #9aaa98;\n\nbackground-color: #edf4e9;\n\n}\n\n [page-view=\"snake-eating\"][focus=\"no\"]>h2::after{\n\nopacity: 0.45;\n\n}\n\n [page-view=\"snake-eating\"][focus=\"no\"]>canvas{\n\nfilter: saturate(0.75);\n\n}\n\n [page-view=\"snake-eating\"]>h2{\n\nposition: relative;\n\nz-index: 1;\n\nheight: 56px;\n\nbox-sizing: border-box;\n\npadding-left: 62px;\n\nfont-size: 16px;\n\nfont-weight: 600;\n\nline-height: 56px;\n\nletter-spacing: 2px;\n\ncolor: #473d1c;\n\nbackground-color: #e8f4e4;\n\nbackground-image: url(\"./snake-eating.png\");\n\nbackground-repeat: no-repeat;\n\nbackground-size: auto 80%;\n\nbackground-position: 10px center;\n\nborder-bottom: 1px solid rgba(111, 158, 120, 0.2);\n\n}\n\n [page-view=\"snake-eating\"]>h2 .win-btns>button{\n\nopacity: 0.75;\n\ntransition: opacity 0.2s ease, filter 0.2s ease;\n\n}\n\n [page-view=\"snake-eating\"]>h2 .win-btns>button:hover{\n\nopacity: 1;\n\nfilter: drop-shadow(0 2px 4px rgba(74, 130, 86, 0.25));\n\n}\n\n [page-view=\"snake-eating\"]>canvas{\n\ndisplay: block;\n\nwidth: 500px;\n\nheight: 500px;\n\nbackground-color: #f7fbf2;\n\nfilter: drop-shadow(0 2px 4px rgba(96, 145, 99, 0.08));\n\n}\n\n [page-view=\"snake-eating\"]::after{\n\ncontent: \" \";\n\nposition: absolute;\n\nleft: 0;\n\ntop: 56px;\n\nz-index: 1;\n\nwidth: 500px;\n\nheight: 500px;\n\nbox-sizing: border-box;\n\nborder: 1px solid rgba(125, 164, 117, 0.12);\n\nbox-shadow: inset 0 0 32px rgba(220, 238, 210, 0.18);\n\npointer-events: none;\n\n}\n\n [page-view=\"snake-eating\"]>div{\n\nposition: absolute;\n\nleft: 0;\n\ntop: 56px;\n\nz-index: 2;\n\ndisplay: flex;\n\nflex-direction: column;\n\nalign-items: center;\n\njustify-content: center;\n\nwidth: 500px;\n\nheight: 500px;\n\nborder-radius: 0 0 20px 20px;\n\nbackground-color: rgba(245, 250, 239, 0.72);\n\nbackground-image: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.52), rgba(231, 243, 224, 0.74));\n\n-webkit-backdrop-filter: blur(5px);\n\nbackdrop-filter: blur(5px);\n\n}\n\n [page-view=\"snake-eating\"]>div[active='no']{\n\ndisplay: none;\n\n}\n\n [page-view=\"snake-eating\"]>div>span{\n\nposition: absolute;\n\nleft: 20px;\n\ntop: 20px;\n\nmax-width: calc(100% - 40px);\n\nbox-sizing: border-box;\n\npadding: 9px 14px;\n\nborder: 1px solid rgba(133, 178, 127, 0.24);\n\nborder-radius: 12px;\n\ncolor: #979324;\n\nbackground-color: rgba(255, 255, 255, 0.74);\n\nbox-shadow: 0 4px 14px rgba(85, 126, 88, 0.08);\n\nfont-size: 12px;\n\nfont-weight: 400;\n\nline-height: 1.7em;\n\nletter-spacing: 0.3px;\n\n}\n\n [page-view=\"snake-eating\"]>div>span::before{\n\ncontent: \" \";\n\ndisplay: inline-block;\n\nwidth: 7px;\n\nheight: 7px;\n\nmargin-right: 8px;\n\nmargin-top: -1px;\n\nvertical-align: middle;\n\nborder-radius: 50%;\n\nbackground-color: #58531d;\n\n}\n\n [page-view=\"snake-eating\"]>div>button{\n\nposition: relative;\n\ndisplay: block;\n\nmin-width: 168px;\n\nheight: 46px;\n\nmargin: 0;\n\npadding: 0 32px;\n\nborder: 1px solid rgba(107, 163, 116, 0.2);\n\nborder-radius: 999px;\n\noutline: none;\n\ncolor: #fff;\n\nbackground-color: #979326;\n\nbackground-image: linear-gradient(135deg, #989427, #8a861f);\n\nbox-shadow:\r\n                0 8px 18px rgba(99, 158, 107, 0.24),\r\n                inset 0 1px 0 rgba(255, 255, 255, 0.5);\n\nfont-size: 14px;\n\nfont-weight: 600;\n\nletter-spacing: 3px;\n\ncursor: pointer;\n\ntransition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;\n\n}\n\n [page-view=\"snake-eating\"]>div>button::after{\n\ncontent: \" \";\n\nposition: absolute;\n\ninset: -5px;\n\nborder: 1px solid rgba(126, 184, 132, 0.25);\n\nborder-radius: 999px;\n\npointer-events: none;\n\n}\n\n [page-view=\"snake-eating\"]>div>button:hover{\n\ntransform: translateY(-2px);\n\nfilter: brightness(1.04);\n\nbox-shadow:\r\n                    0 12px 22px rgba(99, 158, 107, 0.3),\r\n                    inset 0 1px 0 rgba(255, 255, 255, 0.58);\n\n}\n\n [page-view=\"snake-eating\"]>div>button:active{\n\ntransform: translateY(0) scale(0.98);\n\n}\n";
+styleElement.innerHTML = "\n [page-view=\"model-editor\"]{\n\nwidth: calc(100vw - 160px);\n\nheight: calc(100vh - 55px);\n\nleft: 80px;\n\ntop: 10px;\n\n}\n\n [page-view=\"model-editor\"] .no-view{\n\ndisplay: none;\n\n}\n\n [page-view=\"model-editor\"][focus=\"no\"]>div.menu{\n\nbackground-color: #afbabe;\n\n}\n\n [page-view=\"model-editor\"]>div.menu{\n\nbackground-color: #cad6db;\n\nborder-bottom: 1px solid #cccccc;\n\nheight: 30px;\n\nheight: 30px;\n\nline-height: 30px;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>h2{\n\nbackground-image: url('./model-editor.png');\n\npadding-left: 30px;\n\npadding-right: 10px;\n\ndisplay: inline-block;\n\nvertical-align: top;\n\nbackground-size: auto 70%;\n\nbackground-repeat: no-repeat;\n\nbackground-position: 5px center;\n\nfont-size: 12px;\n\ncolor: rgb(0, 0, 0);\n\nfont-weight: 800;\n\nborder-right: 1px solid #cccccc;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span{\n\nmargin-left: 20px;\n\ndisplay: inline-block;\n\nvertical-align: top;\n\nfont-size: 12px;\n\ncursor: pointer;\n\nwhite-space: nowrap;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span:hover{\n\ntext-decoration: underline;\n\nfont-weight: 800;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more{\n\nposition: relative;\n\npadding-right: 10px;\n\nz-index: 10;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more:hover>div{\n\ndisplay: block;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more::after{\n\nposition: absolute;\n\ntop: 13px;\n\nright: -3px;\n\nwidth: 0;\n\nheight: 0;\n\nborder-left: 4px solid transparent;\n\nborder-right: 4px solid transparent;\n\nborder-top: 5px solid #4f5959;\n\ncontent: \" \";\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div{\n\nposition: absolute;\n\nbackground-color: white;\n\nbox-shadow: 0 0 7px 0px #cccccc;\n\npadding: 5px 0;\n\nline-height: 1.8em;\n\ndisplay: none;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div>span{\n\ndisplay: block;\n\npadding: 0 10px;\n\nfont-weight: 400;\n\ncursor: pointer;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div>span>label{\n\ncursor: pointer;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div>span:hover{\n\ntext-decoration: underline;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div>span:not(:last-child){\n\nborder-bottom: 1px solid #cccccc;\n\n}\n\n [page-view=\"model-editor\"]>div.content{\n\nwidth: 100%;\n\nheight: calc(100% - 30px);\n\noverflow: hidden;\n\ntext-align: center;\n\nbackground-color: #9fa2a3;\n\nposition: relative;\n\n}\n\n [page-view=\"model-editor\"]>div.content>.region{\n\nposition: absolute;\n\nz-index: -1;\n\nleft: 0;\n\ntop: 0;\n\n}\n\n [page-view=\"model-editor\"]>div.axis{\n\nposition: absolute;\n\nright: 30px;\n\nbottom: 30px;\n\npointer-events: none;\n\n}\n";
 styleElement.setAttribute('type', 'text/css');head.appendChild(styleElement);
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/canvas/index
+// Original file:./src/pages/model-editor/dialogs/lazy-load
 /*****************************************************************/
-window.__pkg__bundleSrc__['152']=function(){
+window.__pkg__bundleSrc__['213']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('153');
-var initText=__pkg__scope_args__.initText;
-var initArc=__pkg__scope_args__.initArc;
-var initCircle=__pkg__scope_args__.initCircle;
-var initRect=__pkg__scope_args__.initRect;
+    __pkg__scope_bundle__.default= {
 
-__pkg__scope_args__=window.__pkg__getBundle('155');
-var linearGradient=__pkg__scope_args__.linearGradient;
-var radialGradient=__pkg__scope_args__.radialGradient;
+    // 保存
+    save: function () {
+        return window.__pkg__getLazyBundle('./dist/bundle60.js','214')
+    },
 
-__pkg__scope_args__=window.__pkg__getBundle('153');
-var initPainterConfig=__pkg__scope_args__.initPainterConfig;
-
-
-// 画笔对象
-
-__pkg__scope_bundle__.default= function (canvas, width, height, opts, isScale) {
-
-    // 设置宽
-    if (width) {
-        canvas.style.width = width + "px";
-        canvas.setAttribute('width', (isScale ? 2 : 1) * width);
+    // 立方体
+    geometry: function () {
+        return window.__pkg__getLazyBundle('./dist/bundle61.js','215')
     }
 
-    // 设置高
-    if (height) {
-        canvas.style.height = height + "px";
-        canvas.setAttribute('height', (isScale ? 2 : 1) * height);
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/pages/model-editor/wins/lazy-load
+/*****************************************************************/
+window.__pkg__bundleSrc__['216']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.default= {
+
+    // 立方体
+    geometry: function () {
+        return window.__pkg__getLazyBundle('./dist/bundle62.js','217')
+    },
+
+    // 修改器
+    modify: function () {
+        return window.__pkg__getLazyBundle('./dist/bundle63.js','218')
     }
 
-    var painter = canvas.getContext("2d", opts || {});
-    if (isScale) painter.scale(2, 2);
+};
 
-    // 默认配置canvas2D对象已经存在的属性
-    painter.textBaseline = 'middle';
-    painter.textAlign = 'left';
+    return __pkg__scope_bundle__;
+}
 
-    // 用于记录配置
-    // 因为部分配置的设置比较特殊，只先记录意图
-    var config = {
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/ResizeObserver
+/*****************************************************************/
+window.__pkg__bundleSrc__['219']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    var _support_ = true;
 
-        // 文字大小
-        "fontSize": 16,
+__pkg__scope_bundle__.default= function (el, doback) {
 
-        // 字体
-        "fontFamily": "sans-serif",
+    var observer = null;
+    var _hadWilldo_ = false;
+    var _hadNouse_ = false;
 
-        // 字重
-        "fontWeight": 400,
+    var doit = function () {
 
-        // 字类型
-        "fontStyle": "normal",
+        // 如果前置任务都完成了
+        if (!_hadWilldo_) {
+            _hadWilldo_ = true;
 
-        // 圆弧开始端闭合方式（"butt"直线闭合、"round"圆帽闭合）
-        "arcStartCap": 'butt',
+            // 既然前置任务已经没有了，那么就可以更新了？
+            // 不是的，可能非常短的时间里，后续有改变
+            // 因此延迟一点点来看看后续有没有改变
+            // 如果改变了，就再延迟看看
+            var interval = window.setInterval(function () {
 
-        // 圆弧结束端闭合方式，和上一个类似
-        "arcWndCap": 'butt',
+                // 判断当前是否可以立刻更新
+                if (!_hadNouse_) {
+                    window.clearInterval(interval);
+
+                    _hadWilldo_ = false;
+                    doback();
+
+                }
+
+                _hadNouse_ = false;
+            }, 100);
+
+        } else {
+            _hadNouse_ = true;
+        }
+    }
+
+    try {
+
+
+        observer = new ResizeObserver(doit);
+        observer.observe(el);
+
+    } catch (e) {
+
+        // 如果浏览器不支持此接口
+
+        if (_support_) {
+            console.error('ResizeObserver undefined!');
+
+            // 不支持的话，提示一次就可以了
+            _support_ = false;
+        }
+
+        // 使用resize进行退化支持
+        doit();
+        window.addEventListener('resize', doit, false);
+
+    }
+
+    return function () {
+        if (observer) {
+
+            // 解除对画布大小改变的监听
+            observer.disconnect();
+
+        } else {
+            window.removeEventListener('resize', doit);
+        }
     };
 
-    // 配置生效方法
-    var useConfig = function (key, value) {
+};
 
-        /**
-         * -----------------------------
-         * 特殊的设置开始
-         * -----------------------------
-         */
 
-        if (key == 'lineDash') {
-            if (painter.setLineDash) painter.setLineDash(value);
-        }
+    return __pkg__scope_bundle__;
+}
 
-        /**
-         * -----------------------------
-         * 常规的配置开始
-         * -----------------------------
-         */
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/webgl/index
+/*****************************************************************/
+window.__pkg__bundleSrc__['220']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('221');
+var useShader=__pkg__scope_args__.useShader;
 
-        // 如果已经存在默认配置中，说明只需要缓存起来即可
-        else if (key in config) {
-            config[key] = value;
-        }
+__pkg__scope_args__=window.__pkg__getBundle('222');
+var newBuffer=__pkg__scope_args__.newBuffer;
+var writeBuffer=__pkg__scope_args__.writeBuffer;
+var useBuffer=__pkg__scope_args__.useBuffer;
 
-        // 其它情况直接生效即可
-        else if (key in initPainterConfig) {
-            painter[key] = value;
-        }
+__pkg__scope_args__=window.__pkg__getBundle('223');
+var initTexture=__pkg__scope_args__.initTexture;
+var linkImage=__pkg__scope_args__.linkImage;
+var linkCube=__pkg__scope_args__.linkCube;
 
-        // 如果属性未被定义
-        else {
-            throw new Error('Illegal configuration item of painter : ' + key + " !");
-        }
-    };
+__pkg__scope_args__=window.__pkg__getBundle('224');
+var value =__pkg__scope_args__.default;
 
-    // 画笔
-    var enhancePainter = {
-        __only__painter__: true,
+__pkg__scope_args__=window.__pkg__getBundle('225');
+var painter =__pkg__scope_args__.default;
 
-        // 原生画笔
-        painter: painter,
 
-        // 属性设置或获取
-        "config": function () {
-            if (arguments.length === 1) {
-                if (typeof arguments[0] !== 'object') {
+// 获取webgl上下文
+var getCanvasWebgl = function (node, opts) {
+    var names = ["webgl", "experimental-webgl", "webkit-3d", "moz-webgl"],
+        context = null, i;
+    for (i = 0; i < names.length; i++) {
+        try {
+            context = node.getContext(names[i], opts);
+        } catch (e) { }
+        if (context) break;
+    }
+    if (!context) throw new Error('Non canvas or browser does not support webgl.');
+    return context;
+}
 
-                    // 暂存的
-                    if (arguments[0] in config) return config[arguments[0]];
+// 绘图核心对象
+__pkg__scope_bundle__.default= function (node, opts) {
+    var gl = getCanvasWebgl(node, opts),
+        glObj = {
 
-                    // lineDash
-                    if ('lineDash' == arguments[0]) return painter.getLineDash();
+            "_gl_": gl,
 
-                    // 普通的
-                    return painter[arguments[0]];
-                }
-                for (var key in arguments[0]) {
-                    useConfig(key, arguments[0][key]);
-                }
-            } else if (arguments.length === 2) {
-                useConfig(arguments[0], arguments[1]);
-            }
-            return enhancePainter;
-        },
+            // 画笔
+            "painter": function () {
+                return painter(gl);
+            },
 
-        // 文字
-        "fillText": function (text, x, y, deg) {
-            painter.save();
-            initText(painter, config, x, y, deg || 0).fillText(text, 0, 0);
-            painter.restore();
-            return enhancePainter;
-        },
-        "strokeText": function (text, x, y, deg) {
-            painter.save();
-            initText(painter, config, x, y, deg || 0).strokeText(text, 0, 0);
-            painter.restore();
-            return enhancePainter;
-        },
-        "fullText": function (text, x, y, deg) {
-            painter.save();
-            initText(painter, config, x, y, deg || 0);
-            painter.fillText(text, 0, 0);
-            painter.strokeText(text, 0, 0);
-            painter.restore();
-            return enhancePainter;
-        },
+            // 启用着色器
+            "shader": function (vshaderSource, fshaderSource) {
+                gl.program = useShader(gl, vshaderSource, fshaderSource);
+                return glObj;
+            },
 
-        // 路径
-        "beginPath": function () { painter.beginPath(); return enhancePainter; },
-        "closePath": function () { painter.closePath(); return enhancePainter; },
-        "moveTo": function (x, y) {
+            // 缓冲区
+            "buffer": function (isElement) {
+                // 创建缓冲区
+                newBuffer(gl, isElement);
+                var bufferData,
+                    bufferObj = {
+                        // 写入数据
+                        "write": function (data, usage) {
+                            usage = usage || gl.STATIC_DRAW;
+                            writeBuffer(gl, data, usage, isElement);
+                            bufferData = data;
+                            return bufferObj;
+                        },
+                        // 分配使用
+                        "use": function (location, size, stride, offset, type, normalized) {
+                            var fsize = bufferData.BYTES_PER_ELEMENT;
+                            if (typeof location == 'string') location = gl.getAttribLocation(gl.program, location);
+                            stride = stride || 0;
+                            offset = offset || 0;
+                            type = type || gl.FLOAT;
+                            useBuffer(gl, location, size, type, stride * fsize, offset * fsize, normalized);
+                            return bufferObj;
+                        }
+                    };
+                return bufferObj;
+            },
 
-            // 解决1px模糊问题，别的地方类似原因
-            painter.moveTo(Math.round(x) + 0.5, Math.round(y) + 0.5);
-            return enhancePainter;
-        },
-        "lineTo": function (x, y) { painter.lineTo(Math.round(x) + 0.5, Math.round(y) + 0.5); return enhancePainter; },
-        "arc": function (x, y, r, beginDeg, deg) {
-            painter.arc(x, y, r, beginDeg, beginDeg + deg, deg < 0);
-            return enhancePainter;
-        },
-        "fill": function () { painter.fill(); return enhancePainter; },
-        "stroke": function () { painter.stroke(); return enhancePainter; },
-        "full": function () { painter.fill(); painter.stroke(); return enhancePainter; },
+            // 纹理
+            "texture": function (_type_, unit) {
+                var type = {
+                    "2d": gl.TEXTURE_2D,/*二维纹理*/
+                    "cube": gl.TEXTURE_CUBE_MAP/*立方体纹理*/
+                }[_type_];
 
-        "save": function () { painter.save(); return enhancePainter; },
-        "restore": function () { painter.restore(); return enhancePainter; },
+                // 创建纹理
+                var texture = initTexture(gl, type, unit, _type_);
 
-        // 路径 - 贝塞尔曲线
-        "quadraticCurveTo": function (cpx, cpy, x, y) {
-            painter.quadraticCurveTo(cpx, cpy, x, y); return enhancePainter;
-        },
-        "bezierCurveTo": function (cp1x, cp1y, cp2x, cp2y, x, y) {
-            painter.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y); return enhancePainter;
-        },
+                // 配置纹理
+                gl.texParameteri(type, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+                gl.texParameteri(type, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+                gl.texParameteri(type, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(type, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-        // 擦除画面
-        "clearRect": function (x, y, w, h) { painter.clearRect(x, y, w, h); return enhancePainter; },
-        "clearCircle": function (cx, cy, r) {
-            painter.beginPath();
-            painter.globalCompositeOperation = "destination-out";
-            painter.arc(cx, cy, r, 0, Math.PI * 2); // 绘制圆形
-            painter.fill(); // 填充圆形，这将会清除这个圆形区域
-            painter.globalCompositeOperation = "source-over";
-            painter.closePath();
-            return enhancePainter;
-        },
+                var textureObj = {
+                    // 链接图片资源
+                    "useImage": function (image, level, format, textureType) {
+                        linkImage(gl, type, level, format, textureType, image);
+                        return textureObj;
+                    },
+                    // 链接多张图片
+                    "useCube": function (images, width, height, level, format, textureType) {
+                        linkCube(gl, type, level, format, textureType, images, width, height, texture);
+                        return textureObj;
+                    }
+                };
+                return textureObj;
+            },
 
-        // 弧
-        "fillArc": function (cx, cy, r1, r2, beginDeg, deg) {
-            initArc(painter, config, cx, cy, r1, r2, beginDeg, deg).fill(); return enhancePainter;
-        },
-        "strokeArc": function (cx, cy, r1, r2, beginDeg, deg) {
-            initArc(painter, config, cx, cy, r1, r2, beginDeg, deg).stroke(); return enhancePainter;
-        },
-        "fullArc": function (cx, cy, r1, r2, beginDeg, deg) {
-            initArc(painter, config, cx, cy, r1, r2, beginDeg, deg);
-            painter.fill();
-            painter.stroke();
-            return enhancePainter;
-        },
+            // 视图窗口缩放设置
+            "updateScale": function (value) {
 
-        // 圆形
-        "fillCircle": function (cx, cy, r) {
-            initCircle(painter, cx, cy, r).fill(); return enhancePainter;
-        },
-        "strokeCircle": function (cx, cy, r) {
-            initCircle(painter, cx, cy, r).stroke(); return enhancePainter;
-        },
-        "fullCircle": function (cx, cy, r) {
-            initCircle(painter, cx, cy, r);
-            painter.fill();
-            painter.stroke();
-            return enhancePainter;
-        },
+                var viewWidth = gl.canvas.width * value;
+                var viewHeight = gl.canvas.height * value;
 
-        // 矩形
-        "fillRect": function (x, y, width, height) {
-            initRect(painter, x, y, width, height).fill(); return enhancePainter;
-        },
-        "strokeRect": function (x, y, width, height) {
-            initRect(painter, x, y, width, height).stroke(); return enhancePainter;
-        },
-        "fullRect": function (x, y, width, height) {
-            initRect(painter, x, y, width, height);
-            painter.fill();
-            painter.stroke();
-            return enhancePainter;
-        },
+                var elWidth = gl.canvas.width;
+                var elHeight = gl.canvas.height;
 
-        // base64
-        "toDataURL": function (type) {
-            type = type || 'image/png';
-            return canvas.toDataURL(type);
-        },
+                gl.viewport((elWidth - viewWidth) * 0.5, (elHeight - viewHeight) * 0.5, viewWidth, viewHeight);
 
-        // 获取指定位置颜色
-        "getColor": function (x, y) {
-            var currentRGBA = painter.getImageData(x - 0.5, y - 0.5, 1, 1).data;
-            return "rgba(" + currentRGBA[0] + "," + currentRGBA[1] + "," + currentRGBA[2] + "," + currentRGBA[3] + ")";
-        },
-
-        // image
-        "drawImage": function (img, sx, sy, sw, sh, x, y, w, h) {
-            sx = sx || 0;
-            sy = sy || 0;
-            x = x || 0;
-            y = y || 0;
-            w = w ? w : canvas.getAttribute('width');
-            h = h ? h : canvas.getAttribute('height');
-
-            if (img.nodeName == 'CANVAS') {
-                sw = sw ? sw : canvas.getAttribute('width');
-                sh = sh ? sh : canvas.getAttribute('height');
-            } else {
-                // 默认类型是图片
-                sw = sw || img.width;
-                sh = sh || img.height;
+                return glObj;
             }
 
-            painter.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-            return enhancePainter;
+        };
+
+    // attribue和uniform数据设置
+    var valueMethods = value(gl);
+    for (var key in valueMethods) {
+        glObj[key] = valueMethods[key];
+    }
+
+    /**
+     * gl.viewport告诉WebGL如何将裁剪空间（-1 到 +1）中的点转换到像素空间
+     * 当你第一次创建WebGL上下文的时候WebGL会设置视域大小和画布大小匹配
+     * 但是在那之后就需要你自己设置（当你改变画布大小就需要告诉WebGL新的视域设置）
+     * 为了避免麻烦，我们每次都主动调用一下
+     */
+    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+
+    // https://developer.mozilla.org/zh-CN/docs/Web/API/WebGLRenderingContext/depthFunc
+    gl.depthFunc(gl.LEQUAL);
+
+    return glObj;
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/webgl/shader
+/*****************************************************************/
+window.__pkg__bundleSrc__['221']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    /**
+ * 着色器一些公共的方法
+ * --------------------------------------------
+ * 主要是和生成特定着色器无关的方法
+ * 着色器分为两类：顶点着色器 + 片段着色器
+ * 前者用于定义一个点的特性，比如位置，大小，颜色等
+ * 后者用于针对每个片段（可以理解为像素）进行处理
+ *
+ * 着色器采用的语言是：GLSL ES语言
+ */
+
+// 把着色器字符串加载成着色器对象
+var _loadShader = function (gl, type, source) {
+    // 创建着色器对象
+    var shader = gl.createShader(type);
+    if (shader == null) throw new Error('Unable to create shader!');
+    // 绑定资源
+    gl.shaderSource(shader, source);
+    // 编译着色器
+    gl.compileShader(shader);
+    // 检测着色器编译是否成功
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+        throw new Error('Failed to compile shader:' + gl.getShaderInfoLog(shader));
+    return shader;
+};
+
+// 初始化着色器
+var _useShader = function (gl, vshaderSource, fshaderSource) {
+    // 分别加载顶点着色器对象和片段着色器对象
+    var vertexShader = _loadShader(gl, gl.VERTEX_SHADER, vshaderSource),
+        fragmentShader = _loadShader(gl, gl.FRAGMENT_SHADER, fshaderSource);
+    // 创建一个着色器程序
+    var glProgram = gl.createProgram();
+    // 把前面创建的两个着色器对象添加到着色器程序中
+    gl.attachShader(glProgram, vertexShader);
+    gl.attachShader(glProgram, fragmentShader);
+    // 把着色器程序链接成一个完整的程序
+    gl.linkProgram(glProgram);
+    // 检测着色器程序链接是否成功
+    if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS))
+        throw new Error('Failed to link program: ' + gl.getProgramInfoLog(glProgram));
+    // 使用这个完整的程序
+    gl.useProgram(glProgram);
+    return glProgram;
+};
+
+__pkg__scope_bundle__.loadShader = _loadShader;
+__pkg__scope_bundle__.useShader = _useShader;
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/webgl/buffer
+/*****************************************************************/
+window.__pkg__bundleSrc__['222']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    /**
+ * 缓冲区核心方法
+ * --------------------------------------------
+ * 缓冲区分为两种：
+ *  1.缓冲区中保存了包含顶点的数据
+ *  2.缓冲区保存了包含顶点的索引值
+ *
+ */
+
+// 获取一个新的缓冲区
+// isElement默认false，创建第一种缓冲区，为true创建第二种
+__pkg__scope_bundle__.newBuffer = function (gl, isElement) {
+    var buffer = gl.createBuffer(),
+        TYPE = isElement ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER;
+    // 把缓冲区对象绑定到目标
+    gl.bindBuffer(TYPE, buffer);
+    return buffer;
+};
+
+// 数据写入缓冲区
+// data是一个类型化数组，表示写入的数据
+// usage表示程序如何使用存储在缓冲区的数据
+__pkg__scope_bundle__.writeBuffer = function (gl, data, usage, isElement) {
+    var TYPE = isElement ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER;
+    gl.bufferData(TYPE, data, usage);
+};
+
+// 使用缓冲区数据
+// location指定待分配的attribute变量的存储位置
+// size每个分量个数
+// type数据类型，应该是以下的某个：
+//      gl.UNSIGNED_BYTE    Uint8Array
+//      gl.SHORT            Int16Array
+//      gl.UNSIGNED_SHORT   Uint16Array
+//      gl.INT              Int32Array
+//      gl.UNSIGNED_INT     Uint32Array
+//      gl.FLOAT            Float32Array
+// stride相邻两个数据项的字节数
+// offset数据的起点字节位置
+// normalized是否把非浮点型的数据归一化到[0,1]或[-1,1]区间
+__pkg__scope_bundle__.useBuffer = function (gl, location, size, type, stride, offset, normalized) {
+    // 把缓冲区对象分配给目标变量
+    gl.vertexAttribPointer(location, size, type, normalized || false, stride || 0, offset || 0);
+    // 连接目标对象和缓冲区对象
+    gl.enableVertexAttribArray(location);
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/webgl/texture
+/*****************************************************************/
+window.__pkg__bundleSrc__['223']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    /**
+ * 纹理方法
+ * --------------------------------------------
+ * 在绘制的多边形上贴图
+ * 丰富效果
+ */
+
+// 初始化一个纹理对象
+// type有gl.TEXTURE_2D代表二维纹理，gl.TEXTURE_CUBE_MAP 立方体纹理等
+__pkg__scope_bundle__.initTexture = function (gl, type, unit, _type_) {
+    // 创建纹理对象
+    var texture = gl.createTexture();
+
+    unit = unit || 0;
+    // 开启纹理单元，unit表示开启的编号
+    gl.activeTexture(gl['TEXTURE' + unit]);
+
+    // 绑定纹理对象到目标上
+    gl.bindTexture(type, texture);
+    return texture;
+};
+
+// 链接资源图片
+// level默认传入0即可，和金字塔纹理有关
+// format表示图像的内部格式：
+//      gl.RGB(红绿蓝)
+//      gl.RGBA(红绿蓝透明度)
+//      gl.ALPHA(0.0,0.0,0.0,透明度)
+//      gl.LUMINANCE(L、L、L、1L:流明)
+//      gl.LUMINANCE_ALPHA(L、L、L,透明度)
+// textureType表示纹理数据的格式：
+//      gl.UNSIGNED_BYTE: 表示无符号整形，每一个颜色分量占据1字节
+//      gl.UNSIGNED_SHORT_5_6_5: 表示RGB，每一个分量分别占据占据5, 6, 5比特
+//      gl.UNSIGNED_SHORT_4_4_4_4: 表示RGBA，每一个分量分别占据占据4, 4, 4, 4比特
+//      gl.UNSIGNED_SHORT_5_5_5_1: 表示RGBA，每一个分量分别占据占据5比特，A分量占据1比特
+__pkg__scope_bundle__.linkImage = function (gl, type, level, format, textureType, image) {
+    format = {
+        "rgb": gl.RGB,
+        "rgba": gl.RGBA,
+        "alpha": gl.ALPHA
+    }[format] || gl.RGBA;
+
+    gl.texImage2D(type, level || 0, format, format, {
+
+        // 目前一律采用默认值，先不对外提供修改权限
+
+    }[textureType] || gl.UNSIGNED_BYTE, image);
+};
+
+__pkg__scope_bundle__.linkCube = function (gl, type, level, format, textureType, images, width, height, texture) {
+    format = {
+        "rgb": gl.RGB,
+        "rgba": gl.RGBA,
+        "alpha": gl.ALPHA
+    }[format] || gl.RGBA;
+
+    level = level || 0;
+
+    textureType = {
+
+        // 目前一律采用默认值，先不对外提供修改权限
+
+    }[textureType] || gl.UNSIGNED_BYTE;
+
+    var types = [
+        gl.TEXTURE_CUBE_MAP_POSITIVE_X,//右
+        gl.TEXTURE_CUBE_MAP_NEGATIVE_X,//左
+        gl.TEXTURE_CUBE_MAP_POSITIVE_Y,//上
+        gl.TEXTURE_CUBE_MAP_NEGATIVE_Y,//下
+        gl.TEXTURE_CUBE_MAP_POSITIVE_Z,//后
+        gl.TEXTURE_CUBE_MAP_NEGATIVE_Z//前
+    ], i, target;
+
+    for (i = 0; i < types.length; i++) {
+        target = types[i];
+        gl.texImage2D(target, level, format, width, height, 0, format, textureType, null);
+        gl.bindTexture(type, texture);
+        gl.texImage2D(target, level, format, format, textureType, images[i]);
+    }
+
+    gl.generateMipmap(type);
+
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/webgl/value
+/*****************************************************************/
+window.__pkg__bundleSrc__['224']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.default= function (gl) {
+    return {
+
+        /**
+         * attribue
+         * ----------------------------------------
+         */
+
+        // 浮点数
+        setAttribute1f: function (name, v0) {
+            // 获取存储位置
+            var location = gl.getAttribLocation(gl.program, name);
+            // 传递数据给变量
+            gl.vertexAttrib1f(location, v0);
+        },
+        setAttribute2f: function (name, v0, v1) {
+            var location = gl.getAttribLocation(gl.program, name);
+            gl.vertexAttrib2f(location, v0, v1);
+        },
+        setAttribute3f: function (name, v0, v1, v2) {
+            var location = gl.getAttribLocation(gl.program, name);
+            gl.vertexAttrib3f(location, v0, v1, v2);
+        },
+        setAttribute4f: function (name, v0, v1, v2, v3) {
+            var location = gl.getAttribLocation(gl.program, name);
+            gl.vertexAttrib4f(location, v0, v1, v2, v3);
+        },
+
+        // 整数
+        setAttribute1i: function (name, v0) {
+            // 获取存储位置
+            var location = gl.getAttribLocation(gl.program, name);
+            // 传递数据给变量
+            gl.vertexAttrib1i(location, v0);
+        },
+        setAttribute2i: function (name, v0, v1) {
+            var location = gl.getAttribLocation(gl.program, name);
+            gl.vertexAttrib2i(location, v0, v1);
+        },
+        setAttribute3i: function (name, v0, v1, v2) {
+            var location = gl.getAttribLocation(gl.program, name);
+            gl.vertexAttrib3i(location, v0, v1, v2);
+        },
+        setAttribute4i: function (name, v0, v1, v2, v3) {
+            var location = gl.getAttribLocation(gl.program, name);
+            gl.vertexAttrib4i(location, v0, v1, v2, v3);
         },
 
         /**
-        * 渐变
-        * -------------
+        * uniform
+        * ----------------------------------------
         */
 
-        //  线性渐变
-        "createLinearGradient": function (x0, y0, x1, y1) {
-            return linearGradient(painter, x0, y0, x1, y1);
+        // 浮点数
+        setUniform1f: function (name, v0) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniform1f(location, v0);
+        },
+        setUniform2f: function (name, v0, v1) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniform2f(location, v0, v1);
+        },
+        setUniform3f: function (name, v0, v1, v2) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniform3f(location, v0, v1, v2);
+        },
+        setUniform4f: function (name, v0, v1, v2, v3) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniform4f(location, v0, v1, v2, v3);
         },
 
-        // 环形渐变
-        "createRadialGradient": function (cx, cy, r1, r2) {
-            if (arguments.length < 4) {
-                return radialGradient(painter, cx, cy, 0, r1);
-            } else {
-                return radialGradient(painter, cx, cy, r1, r2);
-            }
+        // 整数
+        setUniform1i: function (name, v0) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniform1i(location, v0);
+        },
+        setUniform2i: function (name, v0, v1) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniform2i(location, v0, v1);
+        },
+        setUniform3i: function (name, v0, v1, v2) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniform3i(location, v0, v1, v2);
+        },
+        setUniform4i: function (name, v0, v1, v2, v3) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniform4i(location, v0, v1, v2, v3);
+        },
 
+        // 矩阵
+        setUniformMatrix2fv: function (name, value) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniformMatrix2fv(location, false, value);
+        },
+        setUniformMatrix3fv: function (name, value) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniformMatrix3fv(location, false, value);
+        },
+        setUniformMatrix4fv: function (name, value) {
+            var location = gl.getUniformLocation(gl.program, name);
+            gl.uniformMatrix4fv(location, false, value);
+        },
+    };
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/webgl/painter
+/*****************************************************************/
+window.__pkg__bundleSrc__['225']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.default= function (gl) {
+
+    var typeMap = {
+        "byte": gl.UNSIGNED_BYTE,
+        "short": gl.UNSIGNED_SHORT
+    };
+
+    return {
+
+        // 开启深度计算
+        openDeep:function() {
+            gl.enable(gl.DEPTH_TEST);
+            return this;
+        },
+
+        // 绘制点
+        points:function(first, count, type) {
+            if (type) {
+                gl.drawElements(gl.POINTS, count, typeMap[type], first);
+            } else {
+                gl.drawArrays(gl.POINTS, first, count);
+            }
+            return this;
+        },
+
+        // 绘制直线
+        lines:function(first, count, type) {
+            if (type) {
+                gl.drawElements(gl.LINES, count, typeMap[type], first);
+            } else {
+                gl.drawArrays(gl.LINES, first, count);
+            }
+            return this;
+        },
+
+        // 绘制连续直线
+        stripLines:function(first, count, type) {
+            if (type) {
+                gl.drawElements(gl.LINE_STRIP, count, typeMap[type], first);
+            } else {
+                gl.drawArrays(gl.LINE_STRIP, first, count);
+            }
+            return this;
+        },
+
+        // 绘制闭合直线
+        loopLines:function(first, count, type) {
+            if (type) {
+                gl.drawElements(gl.LINE_LOOP, count, typeMap[type], first);
+            } else {
+                gl.drawArrays(gl.LINE_LOOP, first, count);
+            }
+            return this;
+        },
+
+        // 绘制三角形
+        triangles:function(first, count, type) {
+            if (type) {
+                gl.drawElements(gl.TRIANGLES, count, typeMap[type], first);
+            } else {
+                gl.drawArrays(gl.TRIANGLES, first, count);
+            }
+            return this;
+        },
+
+        // 绘制共有边三角形
+        stripTriangles:function(first, count, type) {
+            if (type) {
+                gl.drawElements(gl.TRIANGLE_STRIP, count, typeMap[type], first);
+            } else {
+                gl.drawArrays(gl.TRIANGLE_STRIP, first, count);
+            }
+            return this;
+        },
+
+        // 绘制旋转围绕三角形
+        fanTriangles:function(first, count, type) {
+            if (type) {
+                gl.drawElements(gl.TRIANGLE_FAN, count, typeMap[type], first);
+            } else {
+                gl.drawArrays(gl.TRIANGLE_FAN, first, count);
+            }
+            return this;
+        }
+    };
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/Matrix4/index
+/*****************************************************************/
+window.__pkg__bundleSrc__['226']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    // 两个4x4矩阵相乘
+// 或矩阵和齐次坐标相乘
+var _multiply = function (matrix4, param) {
+    var newParam = [];
+    for (var i = 0; i < 4; i++)
+        for (var j = 0; j < param.length / 4; j++)
+            newParam[j * 4 + i] =
+                matrix4[i] * param[j * 4] +
+                matrix4[i + 4] * param[j * 4 + 1] +
+                matrix4[i + 8] * param[j * 4 + 2] +
+                matrix4[i + 12] * param[j * 4 + 3];
+    return newParam;
+};
+
+__pkg__scope_args__=window.__pkg__getBundle('227');
+var _move =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('228');
+var _rotate =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('229');
+var _scale =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('230');
+var _transform =__pkg__scope_args__.default;
+
+
+// 列主序存储的4x4矩阵
+
+__pkg__scope_bundle__.default= function (initMatrix4) {
+
+    var matrix4 = initMatrix4 || [
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+    ];
+
+    var matrix4Obj = {
+
+        // 移动
+        "move": function (dis, a, b, c) {
+            matrix4 = _multiply(_move(dis, a, b, c), matrix4);
+            return matrix4Obj;
+        },
+
+        // 旋转
+        "rotate": function (deg, a1, b1, c1, a2, b2, c2) {
+            var matrix4s = _transform(a1, b1, c1, a2, b2, c2);
+            matrix4 = _multiply(_multiply(_multiply(matrix4s[1], _rotate(deg)), matrix4s[0]), matrix4);
+            return matrix4Obj;
+        },
+
+        // 缩放
+        "scale": function (xTimes, yTimes, zTimes, cx, cy, cz) {
+            matrix4 = _multiply(_scale(xTimes, yTimes, zTimes, cx, cy, cz), matrix4);
+            return matrix4Obj;
+        },
+
+        // 乘法
+        // 可以传入一个矩阵(matrix4,flag)
+        "multiply": function (newMatrix4, flag) {
+            matrix4 = flag ? _multiply(matrix4, newMatrix4) : _multiply(newMatrix4, matrix4);
+            return matrix4Obj;
+        },
+
+        // 对一个坐标应用变换
+        // 齐次坐标(x,y,z,w)
+        "use": function (x, y, z, w) {
+            // w为0表示点位于无穷远处，忽略
+            z = z || 0; w = w || 1;
+            var temp = _multiply(matrix4, [x, y, z, w]);
+            temp[0] = +temp[0].toFixed(7);
+            temp[1] = +temp[1].toFixed(7);
+            temp[2] = +temp[2].toFixed(7);
+            temp[3] = +temp[3].toFixed(7);
+            return temp;
+        },
+
+        // 矩阵的值
+        "value": function () {
+            return matrix4;
         }
 
     };
 
-    return enhancePainter;
+    return matrix4Obj;
 
 };
 
@@ -618,181 +1377,251 @@ __pkg__scope_bundle__.default= function (canvas, width, height, opts, isScale) {
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/canvas/config
+// Original file:./src/tool/Matrix4/move
 /*****************************************************************/
-window.__pkg__bundleSrc__['153']=function(){
+window.__pkg__bundleSrc__['227']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('154');
-var arc =__pkg__scope_args__.default;
-
-
-__pkg__scope_bundle__.initPainterConfig = {
-
-    // 填充色或图案
-    "fillStyle": 'black',
-
-    // 轮廓色或图案
-    "strokeStyle": 'black',
-
-    // 线的端点类型，（"butt"平直边缘、"round"半圆和"square"矩形）
-    "lineCap": "butt",
-
-    // 线的拐角连接方式，（"miter"连接处边缘延长相接、"bevel"对角线斜角和"round"圆）
-    "lineJoin": "miter",
-
-    // 线条宽度(单位px，下同)
-    "lineWidth": 1,
-
-    // 设置线条虚线，应该是一个数组[number,...]
-    "lineDash": [],
-
-    // 文字水平对齐方式（"left"左对齐、"center"居中和"right"右对齐）
-    "textAlign": 'left',
-
-    // 文字垂直对齐方式（"middle"垂直居中、"top"上对齐和"bottom"下对齐）
-    "textBaseline": 'middle',
-
-    // 阴影的模糊系数，默认0，也就是无阴影
-    "shadowBlur": 0,
-
-    // 阴影的颜色
-    "shadowColor": "black"
-
-};
-
-// 文字统一设置方法
-__pkg__scope_bundle__.initText = function (painter, config, x, y, deg) {
-
-    painter.beginPath();
-    painter.translate(x, y);
-    painter.rotate(deg);
-    painter.font = config.fontStyle + " " + config.fontWeight + " " + config.fontSize + "px " + config.fontFamily;
-    return painter;
-};
-
-// 画弧统一设置方法
-__pkg__scope_bundle__.initArc = function (painter, config, cx, cy, r1, r2, beginDeg, deg) {
-
-    if (r1 > r2) {
-        var temp = r1;
-        r1 = r2;
-        r2 = temp;
-    }
-
-    beginDeg = beginDeg % (Math.PI * 2);
-
-    // 当|deg|>=2π的时候都认为是一个圆环
-    // 为什么不取2π比较，是怕部分浏览器浮点不精确
-    if (deg >= Math.PI * 1.999999 || deg <= -Math.PI * 1.999999) {
-        deg = Math.PI * 2;
-    } else {
-        deg = deg % (Math.PI * 2);
-    }
-
-    arc(beginDeg, deg, cx, cy, r1, r2, function (
-        beginA, endA,
-        begInnerX, begInnerY,
-        begOuterX, begOuterY,
-        endInnerX, endInnerY,
-        endOuterX, endOuterY,
-        r
-    ) {
-        if (r < 0) r = -r;
-        painter.beginPath();
-        painter.moveTo(begInnerX, begInnerY);
-        painter.arc(
-            // (圆心x，圆心y，半径，开始角度，结束角度，true逆时针/false顺时针)
-            cx, cy, r1, beginA, endA, false);
-        // 结尾
-        if (config.arcEndCap != 'round')
-            painter.lineTo(endOuterX, endOuterY);
-        else
-            painter.arc((endInnerX + endOuterX) * 0.5, (endInnerY + endOuterY) * 0.5, r, endA - Math.PI, endA, true);
-        painter.arc(cx, cy, r2, endA, beginA, true);
-        // 开头
-        if (config.arcStartCap != 'round')
-            painter.lineTo(begInnerX, begInnerY);
-        else
-            painter.arc((begInnerX + begOuterX) * 0.5, (begInnerY + begOuterY) * 0.5, r, beginA, beginA - Math.PI, true);
-    });
-    if (config.arcStartCap == 'butt') painter.closePath();
-    return painter;
-};
-
-// 画圆统一设置方法
-__pkg__scope_bundle__.initCircle = function (painter, cx, cy, r) {
-    painter.beginPath();
-    painter.moveTo(cx + r, cy);
-    painter.arc(cx, cy, r, 0, Math.PI * 2);
-    return painter;
-};
-
-// 画矩形统一设置方法
-__pkg__scope_bundle__.initRect = function (painter, x, y, width, height) {
-    painter.beginPath();
-    painter.rect(x, y, width, height);
-    return painter;
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/canvas/arc
-/*****************************************************************/
-window.__pkg__bundleSrc__['154']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    
-// 点（x,y）围绕中心（cx,cy）旋转deg度
-
-var rotate = function (cx, cy, deg, x, y) {
-    var cos = Math.cos(deg), sin = Math.sin(deg);
+    /**
+ * 在(a,b,c)方向位移d
+ */
+__pkg__scope_bundle__.default= function (d, a, b, c) {
+    c = c || 0;
+    var sqrt = Math.sqrt(a * a + b * b + c * c);
     return [
-        +((x - cx) * cos - (y - cy) * sin + cx).toFixed(7),
-        +((x - cx) * sin + (y - cy) * cos + cy).toFixed(7)
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        a * d / sqrt, b * d / sqrt, c * d / sqrt, 1
     ];
 };
 
-// r1和r2，内半径和外半径
-// beginA起点弧度，rotateA旋转弧度式
 
-__pkg__scope_bundle__.default= function (beginA, rotateA, cx, cy, r1, r2, doback) {
+    return __pkg__scope_bundle__;
+}
 
-    // 保证逆时针也是可以的
-    if (rotateA < 0) {
-        beginA += rotateA;
-        rotateA *= -1;
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/Matrix4/rotate
+/*****************************************************************/
+window.__pkg__bundleSrc__['228']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    /**
+ * 围绕0Z轴旋转
+ * 其它的旋转可以借助transform实现
+ * 旋转角度单位采用弧度制
+ */
+__pkg__scope_bundle__.default= function (deg) {
+    var sin = Math.sin(deg),
+        cos = Math.cos(deg);
+    return [
+        cos, sin, 0, 0,
+        -sin, cos, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+    ];
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/Matrix4/scale
+/*****************************************************************/
+window.__pkg__bundleSrc__['229']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    /**
+ * 围绕圆心x、y和z分别缩放xTimes, yTimes和zTimes倍
+ */
+__pkg__scope_bundle__.default= function (xTimes, yTimes, zTimes, cx, cy, cz) {
+    cx = cx || 0; cy = cy || 0; cz = cz || 0;
+    return [
+        xTimes, 0, 0, 0,
+        0, yTimes, 0, 0,
+        0, 0, zTimes, 0,
+        cx - cx * xTimes, cy - cy * yTimes, cz - cz * zTimes, 1
+    ];
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/Matrix4/transform
+/*****************************************************************/
+window.__pkg__bundleSrc__['230']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    /**
+ * 针对任意射线(a1,b1,c1)->(a2,b2,c2)
+ * 计算出两个变换矩阵
+ * 分别为：任意射线变成OZ轴变换矩阵 + OZ轴变回原来的射线的变换矩阵
+ */
+__pkg__scope_bundle__.default= function (a1, b1, c1, a2, b2, c2) {
+
+    if (typeof a1 === 'number' && typeof b1 === 'number') {
+
+        // 如果设置两个点
+        // 表示二维上围绕某个点旋转
+        if (typeof c1 !== 'number') {
+            c1 = 0; a2 = a1; b2 = b1; c2 = 1;
+        }
+        // 只设置三个点(设置不足六个点都认为只设置了三个点)
+        // 表示围绕从原点出发的射线旋转
+        else if (typeof a2 !== 'number' || typeof b2 !== 'number' || typeof c2 !== 'number') {
+            a2 = a1; b2 = b1; c2 = c1; a1 = 0; b1 = 0; c1 = 0;
+        }
+
+        if (a1 == a2 && b1 == b2 && c1 == c2) throw new Error('It\'s not a legitimate ray!');
+
+        var sqrt1 = Math.sqrt((a2 - a1) * (a2 - a1) + (b2 - b1) * (b2 - b1)),
+            cos1 = sqrt1 != 0 ? (b2 - b1) / sqrt1 : 1,
+            sin1 = sqrt1 != 0 ? (a2 - a1) / sqrt1 : 0,
+
+            b = (a2 - a1) * sin1 + (b2 - b1) * cos1,
+            c = c2 - c1,
+
+            sqrt2 = Math.sqrt(b * b + c * c),
+            cos2 = sqrt2 != 0 ? c / sqrt2 : 1,
+            sin2 = sqrt2 != 0 ? b / sqrt2 : 0;
+
+        return [
+
+            // 任意射线变成OZ轴变换矩阵
+            [
+                cos1, cos2 * sin1, sin1 * sin2, 0,
+                -sin1, cos1 * cos2, cos1 * sin2, 0,
+                0, -sin2, cos2, 0,
+                b1 * sin1 - a1 * cos1, c1 * sin2 - a1 * sin1 * cos2 - b1 * cos1 * cos2, -a1 * sin1 * sin2 - b1 * cos1 * sin2 - c1 * cos2, 1
+            ],
+
+            // OZ轴变回原来的射线的变换矩阵
+            [
+                cos1, -sin1, 0, 0,
+                cos2 * sin1, cos2 * cos1, -sin2, 0,
+                sin1 * sin2, cos1 * sin2, cos2, 0,
+                a1, b1, c1, 1
+            ]
+
+        ];
+    } else {
+        throw new Error('a1 and b1 is required!');
     }
+};
 
-    var temp = [], p;
 
-    // 内部
-    p = rotate(0, 0, beginA, r1, 0);
-    temp[0] = p[0];
-    temp[1] = p[1];
-    p = rotate(0, 0, rotateA, p[0], p[1]);
-    temp[2] = p[0];
-    temp[3] = p[1];
+    return __pkg__scope_bundle__;
+}
 
-    // 外部
-    p = rotate(0, 0, beginA, r2, 0);
-    temp[4] = p[0];
-    temp[5] = p[1];
-    p = rotate(0, 0, rotateA, p[0], p[1]);
-    temp[6] = p[0];
-    temp[7] = p[1];
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/viewHandler
+/*****************************************************************/
+window.__pkg__bundleSrc__['231']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    // 屏幕3D控制信息捕获
 
-    doback(
-        beginA, beginA + rotateA,
-        temp[0] + cx, temp[1] + cy,
-        temp[4] + cx, temp[5] + cy,
-        temp[2] + cx, temp[3] + cy,
-        temp[6] + cx, temp[7] + cy,
-        (r2 - r1) * 0.5
-    );
+__pkg__scope_args__=window.__pkg__getBundle('120');
+var mousePosition =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('22');
+var bind =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('184');
+var getKeyCode =__pkg__scope_args__.default;
+
+
+__pkg__scope_bundle__.default= function (callback) {
+
+    var el = document.getElementsByTagName('body')[0];
+
+    // 键盘控制
+    getKeyCode(function (keyCode) {
+        callback({
+            type: {
+                up: "lookUp", // 向上
+                down: "lookDown", // 向下
+                left: "lookLeft", // 向左
+                right: "lookRight", // 向右
+            }[keyCode]
+        });
+    });
+
+    // 鼠标控制
+    var mouseP = null;
+    var doMove = function (event) {
+        if (mouseP == null) return;
+
+        var tempMouseP = mousePosition(el, event);
+
+        // 先求解出轨迹向量
+        var normal = [tempMouseP.x - mouseP.x, mouseP.y - tempMouseP.y];
+
+        // 方向向量旋转90deg得到选择向量
+        var rotateNormal = [
+            normal[1],
+            normal[0] * -1,
+            0
+        ]
+
+        // 非法射线忽略
+        if (rotateNormal[0] == 0 && rotateNormal[1] == 0) return;
+
+        callback({
+            type: "rotate",
+            normal: rotateNormal,
+            dist: Math.abs(tempMouseP.x - mouseP.x) + Math.abs(tempMouseP.y - mouseP.y)
+        });
+
+        mouseP = tempMouseP;
+    };
+
+    bind(el, 'mousedown', function (event) {
+        mouseP = mousePosition(el, event);
+    });
+    bind(el, 'mouseup', function (event) {
+        mouseP = null;
+    });
+    bind(el, 'mousemove', function (event) {
+        doMove(event);
+    });
+
+    // 手指控制
+    bind(el, 'touchend', function (event) {
+        mouseP = null;
+    });
+    bind(el, 'touchstart', function (event) {
+        mouseP = mousePosition(el, event.touches[0]);
+    });
+    bind(el, 'touchmove', function (event) {
+        doMove(event.touches[0]);
+    });
+
+    var doScale = function (value) {
+        if (value == 0) return;
+
+        callback({
+            type: "scale",
+            kind: value < 0 ? "reduce" : "enlarge",
+            rate: Math.abs(value),
+        });
+    };
+
+    // 滚轮控制
+    bind(el, 'mousewheel', function (event) {
+        doScale(event.wheelDelta);
+    });
+
+    if (window.addEventListener) {
+
+        // 针对火狐浏览器
+        window.addEventListener('DOMMouseScroll', function (event) {
+            doScale(-1 * event.detail);
+        }, false);
+    }
 
 };
 
@@ -801,41 +1630,30 @@ __pkg__scope_bundle__.default= function (beginA, rotateA, cx, cy, r1, r2, doback
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/canvas/Gradient
+// Original file:./src/tool/xhtml/mousePosition
 /*****************************************************************/
-window.__pkg__bundleSrc__['155']=function(){
+window.__pkg__bundleSrc__['120']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    // 线性渐变
-__pkg__scope_bundle__.linearGradient = function (painter, x0, y0, x1, y1) {
-    var gradient = painter.createLinearGradient(x0, y0, x1, y1);
-    var enhanceGradient = {
-        "value": function () {
-            return gradient;
-        },
-        "addColorStop": function (stop, color) {
-            gradient.addColorStop(stop, color);
-            return enhanceGradient;
-        }
-    };
-    return enhanceGradient;
-};
+    // 获取鼠标相对特定元素左上角位置
+__pkg__scope_bundle__.default= function (el, event) {
 
-// 环形渐变
-__pkg__scope_bundle__.radialGradient = function (painter, cx, cy, r1, r2) {
-    var gradient = painter.createRadialGradient(cx, cy, r1, cx, cy, r2);
-    var enhanceGradient = {
-        "value": function () {
-            return gradient;
-        },
-        "addColorStop": function (stop, color) {
-            gradient.addColorStop(stop, color);
-            return enhanceGradient;
-        }
-    };
-    return enhanceGradient;
-};
+    event = event || window.event;
 
+    // 返回元素的大小及其相对于视口的位置
+    var bounding = el.getBoundingClientRect();
+
+    if (!event || !event.clientX)
+        throw new Error('Event is necessary!');
+    var temp = {
+
+        // 鼠标相对元素位置 = 鼠标相对窗口坐标 - 元素相对窗口坐标
+        "x": event.clientX - bounding.left + el.scrollLeft,
+        "y": event.clientY - bounding.top + el.scrollTop
+    };
+
+    return temp;
+};
 
     return __pkg__scope_bundle__;
 }
@@ -843,7 +1661,7 @@ __pkg__scope_bundle__.radialGradient = function (painter, cx, cy, r1, r2) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/keyCode
 /*****************************************************************/
-window.__pkg__bundleSrc__['181']=function(){
+window.__pkg__bundleSrc__['184']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 字典表
@@ -1041,6 +1859,847 @@ __pkg__scope_bundle__.default= function (callback) {
         document.body.removeEventListener('keyup', doKeyup, false);
     }
 };
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/download
+/*****************************************************************/
+window.__pkg__bundleSrc__['232']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.downloadJSON = function (name, json) {
+    var blob = new Blob([JSON.stringify(json)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = name + ".json";
+    link.click();
+    URL.revokeObjectURL(url);
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/assemble
+/*****************************************************************/
+window.__pkg__bundleSrc__['233']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.default= function (begin, end, step, count) {
+    var val = [];
+    for (var index = 0; index < count; index++) val[index] = begin;
+
+    // 非常类似进制数，每次调用都+1
+    return function () {
+        for (var i = 0; i < count; i++) {
+
+            // 如果当前位可以进1
+            if (val[i] + step < end) {
+                val[i] = +(val[i] + step).toFixed(7);
+                break;
+            }
+
+            // 如果当前位不可以，那当前位归0，尝试下一位
+            else if (i < count - 1) {
+                val[i] = begin;
+            }
+        }
+
+        return val;
+    }
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/webgl/getColorFactory
+/*****************************************************************/
+window.__pkg__bundleSrc__['234']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.default= function (painter) {
+    var width = painter.drawingBufferWidth, height = painter.drawingBufferHeight;
+
+    var pixels = new Uint8Array(
+        4 * width * height
+    );
+    painter.readPixels(
+        0,
+        0,
+        width,
+        height,
+        painter.RGBA,
+        painter.UNSIGNED_BYTE,
+        pixels
+    );
+
+    return function (x, y) {
+        y = height - y;
+
+        var pixelR = pixels[4 * (y * width + x)];
+        var pixelG = pixels[4 * (y * width + x) + 1];
+        var pixelB = pixels[4 * (y * width + x) + 2];
+        var pixelA = pixels[4 * (y * width + x) + 3];
+
+        return "rgba(" + pixelR + "," + pixelG + "," + pixelB + "," + pixelA + ")";
+    };
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/pages/model-editor/initModelValue
+/*****************************************************************/
+window.__pkg__bundleSrc__['235']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('226');
+var Matrix4 =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('236');
+var cylinderFactory =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('246');
+var sphereFactory =__pkg__scope_args__.default;
+
+
+__pkg__scope_args__=window.__pkg__getBundle('248');
+var DownToUp=__pkg__scope_args__.DownToUp;
+
+
+var sphere = sphereFactory(), cylinder = cylinderFactory();
+
+// 主视图
+__pkg__scope_bundle__.mainView = function () {
+
+    var modelValue = [{
+        geometry: {
+            attributes: {
+                position: {
+                    array: [],
+                    count: 0,
+                    itemSize: 3
+                }
+            },
+            type: "LINES"
+        },
+        material: {
+            color: {
+                r: 0.5,
+                g: 0.5,
+                b: 0.5,
+                alpha: 1
+            }
+        }
+    }, {
+        geometry: {
+            attributes: {
+                position: {
+                    array: [],
+                    count: 0,
+                    itemSize: 3
+                }
+            },
+            type: "LINES"
+        },
+        material: {
+            color: {
+                r: 0.8,
+                g: 0.8,
+                b: 0.8,
+                alpha: 1
+            }
+        }
+    }];
+
+    for (var i = 0; i <= 25; i++) {
+
+        // 深色线
+        if (i % 5 == 0) {
+            modelValue[0].geometry.attributes.position.array.push(
+
+                // 横
+                // [-1,0,-1+(2/25)*i]
+                -1, 0, 0.08 * i - 1,
+                1, 0, 0.08 * i - 1,
+
+                // 竖
+                0.08 * i - 1, 0, -1,
+                0.08 * i - 1, 0, 1
+            );
+        }
+
+        // 浅色线
+        else {
+            modelValue[1].geometry.attributes.position.array.push(
+                -1, 0, 0.08 * i - 1,
+                1, 0, 0.08 * i - 1,
+                0.08 * i - 1, 0, -1,
+                0.08 * i - 1, 0, 1
+            );
+        }
+
+    }
+
+    modelValue[0].geometry.attributes.position.count = modelValue[0].geometry.attributes.position.array.length / 3;
+    modelValue[1].geometry.attributes.position.count = modelValue[1].geometry.attributes.position.array.length / 3;
+
+    var object3D = [{
+        region: "Axios",
+        matrix: Matrix4(),
+        mesh: modelValue
+    }];
+
+    var geometryOral = [];
+
+    // 氢原子
+    geometryOral.push([sphere(-0.7, 0, 0, 0.36), [0.6, 0.6, 0.6, 1.0]]);
+    geometryOral.push([sphere(0.7, 0, 0, 0.36), [0.6, 0.6, 0.6, 1.0]]);
+
+    // 氧原子
+    geometryOral.push([sphere(0, 0.7, 0, 0.5), [1, 0.2, 0.2, 1.0]]);
+
+    // 化学键（左）
+    geometryOral.push([cylinder(-0.7, 0, 0, 0.16, 0, 0.7, 0), [0.2, 0.3, 0.1, 0.4]]);
+
+    // 化学键（右）
+    geometryOral.push([cylinder(0.7, 0, 0, 0.16, 0, 0.7, 0), [0.2, 0.3, 0.1, 0.4]]);
+
+    for (var i = 0; i < geometryOral.length; i++) {
+        var mesh = []
+        for (var j = 0; j < geometryOral[i][0].length; j++) {
+            mesh.push({
+                geometry: {
+                    attributes: {
+                        position: {
+                            array: geometryOral[i][0][j].points,
+                            count: geometryOral[i][0][j].length,
+                            itemSize: 3
+                        }
+                    },
+                    type: DownToUp[geometryOral[i][0][j].method]
+                },
+                material: {
+                    color: {
+                        r: geometryOral[i][1][0],
+                        g: geometryOral[i][1][1],
+                        b: geometryOral[i][1][2],
+                        alpha: geometryOral[i][1][3]
+                    }
+                }
+            });
+        }
+
+        object3D.push({
+            region: "H2O#" + i,
+            matrix: Matrix4().scale(0.5, 0.5, 0.5, 0, 0, 0),
+            mesh: mesh
+        });
+    }
+
+    return object3D;
+};
+
+// 方向图标
+__pkg__scope_bundle__.axios = function () {
+
+    return [
+
+        // X轴承
+        {
+            length: 2,
+            method: "lines",
+            points: [-1.3, 0, 0, 1.3, 0, 0],
+            color: [1, 0, 0, 1]
+        }, {
+            length: 6,
+            method: "fanTriangles",
+            points: [
+                2, 0, 0,
+                1.25, 0.3, 0.3,
+                1.25, -0.3, 0.3,
+                1.25, -0.3, -0.3,
+                1.25, 0.3, -0.3,
+                1.25, 0.3, 0.3
+            ],
+            color: [1, 0, 0, 1]
+        },
+
+        // Y轴承
+        {
+            length: 2,
+            method: "lines",
+            points: [0, -1.3, 0, 0, 1.3, 0],
+            color: [0, 1, 0, 1]
+        }, {
+            length: 6,
+            method: "fanTriangles",
+            points: [
+                0, 2, 0,
+                0.3, 1.25, 0.3,
+                -0.3, 1.25, 0.3,
+                -0.3, 1.25, -0.3,
+                0.3, 1.25, -0.3,
+                0.3, 1.25, 0.3,
+            ],
+            color: [0, 1, 0, 1]
+        },
+
+        // Z轴承
+        {
+            length: 2,
+            method: "lines",
+            points: [0, 0, -1.3, 0, 0, 1.3],
+            color: [0, 0, 1, 1]
+        }, {
+            length: 6,
+            method: "fanTriangles",
+            points: [
+                0, 0, 2,
+                0.3, 0.3, 1.25,
+                -0.3, 0.3, 1.25,
+                -0.3, -0.3, 1.25,
+                0.3, -0.3, 1.25,
+                0.3, 0.3, 1.25
+            ],
+            color: [0, 0, 1, 1]
+        }
+    ];
+
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/cylinder
+/*****************************************************************/
+window.__pkg__bundleSrc__['236']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('237');
+var getOption =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('239');
+var splitNum=__pkg__scope_args__.splitNum;
+
+__pkg__scope_args__=window.__pkg__getBundle('240');
+var prism =__pkg__scope_args__.default;
+
+
+__pkg__scope_bundle__.default= function (option) {
+    var __option = getOption(option);
+
+    // 圆柱体
+    return function (x, y, z, radius, x2, y2, z2) {
+        // 求解出需要切割多少份比较合理
+        var num = splitNum(__option.precision, radius);
+
+        if (arguments.length == 5) {
+            return prism(option)(x, y, z, radius, x2, num);
+        } else {
+            return prism(option)(x, y, z, radius, x2, y2, z2, num);
+        }
+    };
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/option
+/*****************************************************************/
+window.__pkg__bundleSrc__['237']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('238');
+var initConfig=__pkg__scope_args__.initConfig;
+
+
+__pkg__scope_bundle__.default= function (option) {
+    return initConfig({
+        precision: 0.1, // 精度
+        normal: false, // 是否需要法向量
+    }, option || {});
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/config
+/*****************************************************************/
+window.__pkg__bundleSrc__['238']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    
+// 初始化配置文件
+
+__pkg__scope_bundle__.initConfig = function (init, data) {
+    var key;
+    for (key in data)
+        try {
+            init[key] = data[key];
+        } catch (e) {
+            throw new Error("Illegal property value！");
+        }
+    return init;
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/tool/circle
+/*****************************************************************/
+window.__pkg__bundleSrc__['239']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    // 计算切割份数
+__pkg__scope_bundle__.splitNum = function (precision, radius) {
+
+    // 根据切割弧度得出切割块数目
+    var num = Math.ceil(Math.PI * 2 /
+
+        // 为了满足最小精度而得出的切割弧度
+        Math.asin(precision / radius) * 2);
+
+    return (isNaN(num) || num < 12) ? 12 : num;
+
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/prism
+/*****************************************************************/
+window.__pkg__bundleSrc__['240']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('237');
+var getOption =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('241');
+var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
+
+__pkg__scope_args__=window.__pkg__getBundle('242');
+var rotateLineFactory =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('243');
+var prismHorizontal =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('245');
+var prismVertical =__pkg__scope_args__.default;
+
+
+__pkg__scope_bundle__.default= function (option) {
+    var __option = getOption(option);
+
+    // 棱柱体
+    return function (x, y, z, radius, x2, y2, z2, num) {
+        var height, rotateLine = null;
+
+        if (arguments.length == 6) {
+            height = x2;
+            num = y2;
+        } else {
+            height = (y > y2 ? -1 : 1) * Math.sqrt((x2 - x) * (x2 - x) + (y2 - y) * (y2 - y) + (z2 - z) * (z2 - z));
+            rotateLine = rotateLineFactory(x, y, z, x2, y2, z2);
+        }
+
+        var result = [{
+            name: "bottom",
+            points: [],
+            length: 0,
+            method: "triangles"
+        }, {
+            name: "top",
+            points: [],
+            length: 0,
+            method: "triangles"
+        }, {
+            name: "side",
+            points: [],
+            length: 0,
+            method: "triangles"
+        }];
+
+        // 绘制底部的盖子
+        mergeArrayTo(result[0].points, prismHorizontal(__option.normal, x, y, z, radius, num, height > 0 ? -1 : 1));
+
+        // 绘制顶部的盖子
+        mergeArrayTo(result[1].points, prismHorizontal(__option.normal, x, y + height, z, radius, num, height > 0 ? 1 : -1));
+
+        // 绘制侧边部分
+        mergeArrayTo(result[2].points, prismVertical(__option.normal, x, y, z, radius, height, num));
+
+        for (var i = 0; i < result.length; i++) {
+            if (rotateLine) {
+
+                var points = [];
+                var isNormal = false;
+                for (var index = 0; index < result[i].points.length; index += 3) {
+                    mergeArrayTo(points, rotateLine(result[i].points[index], result[i].points[index + 1], result[i].points[index + 2], (__option.normal) && isNormal));
+                    isNormal = !isNormal;
+                }
+                result[i].points = points;
+            }
+            result[i].length = result[i].points.length / (__option.normal ? 6 : 3);
+        }
+
+        return result;
+
+    };
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/Array
+/*****************************************************************/
+window.__pkg__bundleSrc__['241']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    // 合并数组到第一个
+__pkg__scope_bundle__.mergeArrayTo = function (targetArray) {
+    var sourceArray;
+    for (var i = 1; i < arguments.length; i++) {
+        sourceArray = arguments[i];
+        if (Array.isArray(sourceArray)) {
+            for (var j = 0; j < sourceArray.length; j++) {
+                targetArray.push(sourceArray[j]);
+            }
+        } else {
+            targetArray.push(sourceArray);
+        }
+    }
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/tool/rotateLine
+/*****************************************************************/
+window.__pkg__bundleSrc__['242']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.default= function (x, y, z, x2, y2, z2) {
+    return function (x0, y0, z0, isNormal) {
+        if (x == x2 && z == z2) return [x0, y0, z0];
+
+        var sin, cos, temp;
+
+        // 第一步：归零化
+        var _x0 = x0 - (isNormal ? 0 : x), _y0 = y0 - (isNormal ? 0 : y), _z0 = z0 - (isNormal ? 0 : z);  // 法向量起点本来就是原点
+        var _x2 = x2 - x, _y2 = y2 - y, _z2 = z2 - z;
+
+        // 第二步：围绕OZ轴旋转
+
+        var __d = Math.sqrt(_x2 * _x2 + _z2 * _z2);
+        cos = _x2 / __d;
+        sin = _z2 / __d;
+
+        var _x2N = _z2 * sin + _x2 * cos;
+
+        var d = Math.sqrt(_y2 * _y2 + _x2N * _x2N);
+        cos = _y2 / d;
+        sin = _x2N / d;
+
+        temp = [_y0, _x0];
+        _y0 = temp[0] * cos - temp[1] * sin;
+        _x0 = temp[0] * sin + temp[1] * cos;
+
+        // 第三步：围绕0Y轴旋转
+        cos = _x2 / __d;
+        sin = _z2 / __d;
+
+        temp = [_x0, _z0];
+        _x0 = temp[0] * cos - temp[1] * sin;
+        _z0 = temp[0] * sin + temp[1] * cos;
+
+        // 第四步：去零化（直接返回）
+        return [_x0 + (isNormal ? 0 : x), _y0 + (isNormal ? 0 : y), _z0 + (isNormal ? 0 : z)];
+    };
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/tool/prism-horizontal
+/*****************************************************************/
+window.__pkg__bundleSrc__['243']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('244');
+var rotate =__pkg__scope_args__.default;
+
+
+// 棱柱水平部分
+
+__pkg__scope_bundle__.default= function (normal, x, y, z, radius, num, d) {
+
+    var beginX, beginZ;
+    if (num == 4) {
+        var temp = radius / 1.414;
+        beginX = x + temp;
+        beginZ = z + temp;
+
+    } else {
+        beginX = x + radius;
+        beginZ = z;
+    }
+
+    var point = [beginX, beginZ];
+    var points = [];
+    var deg = Math.PI * 2 / num;
+    for (var i = 0; i < num; i++) {
+
+        points.push(x, y, z);
+        if (normal) points.push(0, d, 0);
+
+        points.push(point[0], y, point[1]);
+        if (normal) points.push(0, d, 0);
+
+        point = rotate(x, z, deg * (i + 1), beginX, beginZ);
+        points.push(point[0], y, point[1]);
+        if (normal) points.push(0, d, 0);
+    }
+
+    return points;
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/transform/rotate
+/*****************************************************************/
+window.__pkg__bundleSrc__['244']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    // 点（x,y）围绕中心（cx,cy）旋转deg度
+__pkg__scope_bundle__.default= function (cx, cy, deg, x, y) {
+    var cos = Math.cos(deg), sin = Math.sin(deg);
+    return [
+        +((x - cx) * cos - (y - cy) * sin + cx).toFixed(7),
+        +((x - cx) * sin + (y - cy) * cos + cy).toFixed(7)
+    ];
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/tool/prism-vertical
+/*****************************************************************/
+window.__pkg__bundleSrc__['245']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('244');
+var rotate =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('241');
+var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
+
+
+// 棱柱垂直部分
+
+__pkg__scope_bundle__.default= function (normal, x, y, z, radius, height, num) {
+    var points = [], beginPosition;
+
+    if (num == 4) {
+        beginPosition = rotate(x, z, Math.PI * 0.25, x - radius, z);
+    } else {
+        beginPosition = [x + radius, z];
+    }
+
+    var deg = Math.PI * 2 / num, degHalf = Math.PI * 2 / (num * 2);
+
+    var endPosition, normalPosition = [];
+    for (var i = 0; i < num; i++) {
+
+        endPosition = rotate(x, z, deg, beginPosition[0], beginPosition[1]);
+
+        if (normal) {
+            var halfPosition = rotate(x, z, degHalf, beginPosition[0], beginPosition[1]);
+            normalPosition = [halfPosition[0], 0, halfPosition[1]];
+        }
+
+        mergeArrayTo(points, beginPosition[0], y, beginPosition[1], normalPosition)
+        mergeArrayTo(points, beginPosition[0], y + height, beginPosition[1], normalPosition);
+        mergeArrayTo(points, endPosition[0], y + height, endPosition[1], normalPosition);
+
+        mergeArrayTo(points, beginPosition[0], y, beginPosition[1], normalPosition);
+        mergeArrayTo(points, endPosition[0], y, endPosition[1], normalPosition);
+        mergeArrayTo(points, endPosition[0], y + height, endPosition[1], normalPosition);
+
+        beginPosition = endPosition;
+    }
+
+    return points;
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/sphere
+/*****************************************************************/
+window.__pkg__bundleSrc__['246']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('237');
+var getOption =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('241');
+var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
+
+__pkg__scope_args__=window.__pkg__getBundle('247');
+var sphereFragment =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('239');
+var splitNum=__pkg__scope_args__.splitNum;
+
+
+__pkg__scope_bundle__.default= function (option) {
+    var __option = getOption(option);
+
+    // 球体
+    return function (cx, cy, cz, radius) {
+
+        // 求解出需要切割多少份比较合理
+        var num = splitNum(__option.precision, radius);
+
+        // 然后一瓣瓣的绘制
+        var result = [{
+            name: "surface",
+            points: [],
+            length: 0,
+            method: "triangles"
+        }];
+        for (var i = 0; i < num; i++) {
+            mergeArrayTo(result[0].points, sphereFragment(__option.normal, cx, cy, cz, radius, num, i));
+        }
+
+        result[0].length = result[0].points.length / (__option.normal ? 6 : 3);
+        return result;
+    };
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/geometry/tool/sphere-fragment
+/*****************************************************************/
+window.__pkg__bundleSrc__['247']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('244');
+var rotate =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('241');
+var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
+
+
+// 球体中的一瓣子
+
+__pkg__scope_bundle__.default= function (normal, cx, cy, cz, radius, num, index) {
+    var points = [cx, cy + radius, cz], deg = Math.PI * 2 / num, point;
+
+    if (normal) points.push(0, radius, 0);
+
+    var copy2 = function () {
+        mergeArrayTo(points, points.slice(points.length - (normal ? 12 : 6)));
+    }
+
+    for (var i = 1; i < num * 0.5; i++) {
+        point = rotate(cx, cy, deg * i, cx, cy + radius);
+
+        if (i > 1) copy2();
+
+        // 第一个点
+        var point1 = rotate(cx, cz, deg * index, point[0], cz);
+        points.push(point1[0], point[1], point1[1]);
+
+        if (normal) points.push(point1[0] - cx, point[1] - cy, point1[1] - cz);
+
+        if (i > 1) copy2();
+
+        // 下一个点
+        var point2 = rotate(cx, cz, deg * (index + 1), point[0], cz);
+        points.push(point2[0], point[1], point2[1]);
+
+        if (normal) points.push(point2[0] - cx, point2[1] - cy, point2[1] - cz);
+    }
+    copy2();
+    points.push(cx, cy - radius, cz);
+
+    if (normal) points.push(0, - radius, 0);
+
+    return points;
+};
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/pages/model-editor/methodChange
+/*****************************************************************/
+window.__pkg__bundleSrc__['248']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.UpToDown = {
+    "LINES": "lines",
+    "LINE_STRIP": "stripLines",
+    "LINE_LOOP": "loopLines",
+    "TRIANGLES": "triangles",
+    "TRIANGLE_STRIP": "stripTriangles",
+    "TRIANGLE_FAN": "fanTriangles"
+};
+
+__pkg__scope_bundle__.DownToUp = {
+    "lines": "LINES",
+    "stripLines": "LINE_STRIP",
+    "loopLines": "LINE_LOOP",
+    "triangles": "TRIANGLES",
+    "stripTriangles": "TRIANGLE_STRIP",
+    "fanTriangles": "TRIANGLE_FAN"
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/pages/model-editor/shader-vertex.c
+/*****************************************************************/
+window.__pkg__bundleSrc__['249']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.default= "attribute vec4 a_position;\nuniform mat4 u_camera;\nuniform mat4 u_matrix;\n\nvoid main()\n{\n    vec4 temp = u_camera * u_matrix * a_position;\n\n    // 表示眼睛距离vec4(0.0,0.0,1.0)的距离\n    float dist = 2.0;\n\n    // 使用投影直接计算\n    // 为保证纹理和相对位置正确\n    // x、y、z的改变满足线性变换\n    gl_Position = vec4((dist + 1.0) * temp.x, (dist + 1.0) * temp.y, dist * (dist + temp.z) + 1.0 - dist * dist, temp.w * 2.0 * (dist + temp.z));\n}"
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/pages/model-editor/shader-fragment.c
+/*****************************************************************/
+window.__pkg__bundleSrc__['250']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_bundle__.default= "precision mediump float;\nuniform vec4 u_color;\n\nvoid main()\n{\n    gl_FragColor = u_color;\n}\n"
 
     return __pkg__scope_bundle__;
 }

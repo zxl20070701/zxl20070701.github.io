@@ -13,6 +13,11 @@ export default {
     // 应用右键
     "app": function () {
         return import('./app/index.js')
+    },
+
+    // 图层右键
+    "layer-item": function () {
+        return import('./layer-item/index.js')
     }
 
 };

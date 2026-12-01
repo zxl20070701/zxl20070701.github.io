@@ -131,6 +131,18 @@
             半径：
             <input type="text" ui-model="eraser_bg_size">
         </li>
+        <li>
+            容差：
+            <input type="text" ui-model="eraser_bg_tolerance">
+            <span class="tip">(0-255)</span>
+        </li>
+        <li>
+            取样：
+            <select tag="eraser_bg_sample" ui-on:change="changeSelect">
+                <option value="once" selected>按下时取样</option>
+                <option value="continue">连续取样</option>
+            </select>
+        </li>
     </ul>
 
     <!-- 抓手工具 -->
@@ -161,7 +173,14 @@
             <input type="text" ui-model="resize_velocity">
         </li>
         <li>
+            当前：
+            <span ui-bind="zoomText" class="zoom-text"></span>
+        </li>
+        <li>
             <button ui-on:click="resetSize">恢复尺寸</button>
+        </li>
+        <li>
+            <button ui-on:click="fitView">适应窗口</button>
         </li>
     </ul>
 
@@ -171,17 +190,58 @@
             文字大小：
             <input type="text" ui-model="text_size">
         </li>
+        <li>
+            水平对齐：
+            <select tag="text_align" ui-on:change="changeSelect">
+                <option value="left" selected>左</option>
+                <option value="center">居中</option>
+                <option value="right">右</option>
+            </select>
+        </li>
+        <li>
+            垂直对齐：
+            <select tag="text_valign" ui-on:change="changeSelect">
+                <option value="top">上</option>
+                <option value="center" selected>居中</option>
+                <option value="bottom">下</option>
+            </select>
+        </li>
+        <li>
+            <span class="tip">点击位置即对齐基准点，默认左对齐、垂直居中</span>
+        </li>
     </ul>
 
     <!-- 几何绘制 -->
     <ul ui-bind:active="activeTool=='geometry'?'yes':'no'">
-
+        <li>
+            形状：
+            <select tag="geo_shape" ui-on:change="changeSelect">
+                <option value="rect" selected>矩形</option>
+                <option value="ellipse">椭圆</option>
+                <option value="line">直线</option>
+                <option value="arrow">箭头</option>
+            </select>
+        </li>
+        <li>
+            线宽：
+            <input type="text" ui-model="geo_line_width">
+        </li>
+        <li>
+            填充：
+            <select tag="geo_fill" ui-on:change="changeSelect">
+                <option value="no" selected>否</option>
+                <option value="yes">是</option>
+            </select>
+        </li>
+        <li>
+            <span class="tip">描边取前景色，填充取背景色；Shift 等比，Alt 从中心</span>
+        </li>
     </ul>
 
 </div>
 
 <!-- 画布 -->
-<div class="image" ref="editorView">
+<div class="image" ref="editorView" ui-bind:data-tool="activeTool" ui-bind:data-zoom="resize_direction">
     <canvas ref="mycanvas"
         ui-bind:style="'transform:scale('+scale+');left:'+left+'px;top:'+top+'px;width:'+width+'px;height:'+height+'px;'">
     </canvas>

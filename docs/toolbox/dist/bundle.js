@@ -1,61 +1,61 @@
 /******/
-/******/  // pkg Bootstrap/******/  
-/******/  /******/  
-/******/  var now = new Date();/******/  
-/******/  var hash = now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate();/******/  
-/******/  /******/  
-/******/  // 记录bundle的函数源码/******/  
-/******/  window.__pkg__bundleSrc__ = {};/******/  
-/******/  /******/  
-/******/  // 记录bundle的运行结果/******/  
-/******/  window.__pkg__bundleObj__ = {};/******/  
-/******/  /******/  
-/******/  // 获取bundle结果/******/  
-/******/  window.__pkg__getBundle = function (bundleName) {/******/  
-/******/  /******/  
-/******/      // 一个bundle只有第一次导入的时候需要执行/******/  
-/******/      if (!(bundleName in window.__pkg__bundleObj__)) {/******/  
-/******/          window.__pkg__bundleObj__[bundleName] = window.__pkg__bundleSrc__[bundleName]();/******/  
-/******/      }/******/  
-/******/  /******/  
-/******/      // 返回需要的bundle的结果/******/  
-/******/      return window.__pkg__bundleObj__[bundleName];/******/  
-/******/  }/******/  
-/******/  /******/  
-/******/  window.__pkg__bundleFile__ = {};/******/  
-/******/  /******/  
-/******/  // 获取懒加载bundle结果/******/  
-/******/  window.__pkg__getLazyBundle = function (fileName, bundleName) {/******/  
-/******/      return new Promise(function (resolve) {/******/  
-/******/  /******/  
-/******/          // 如果加载过了/******/  
-/******/          if (window.__pkg__bundleFile__[fileName]) {/******/  
-/******/              resolve(window.__pkg__getBundle(bundleName));/******/  
-/******/              return;/******/  
-/******/          }/******/  
-/******/  /******/  
-/******/          // 获取head标签/******/  
-/******/          var head = document.getElementsByTagName('head')[0];/******/  
-/******/  /******/  
-/******/          // 创建script/******/  
-/******/          var script = document.createElement('script');/******/  
-/******/  /******/  
-/******/          // 设置属性/******/  
-/******/          script.setAttribute("async", "async");/******/  
-/******/          script.src = fileName + "?hash=" + hash;/******/  
-/******/  /******/  
-/******/          // 追加到页面/******/  
-/******/          head.appendChild(script);/******/  
-/******/  /******/  
-/******/          window.__pkg__bundleFile__[fileName] = true;/******/  
-/******/  /******/  
-/******/          script.addEventListener('load', function () {/******/  
-/******/              resolve(window.__pkg__getBundle(bundleName));/******/  
-/******/          }, false);/******/  
-/******/  /******/  
-/******/  /******/  
-/******/      });/******/  
-/******/  }/******/  
+/******/  // pkg Bootstrap
+/******/  
+/******/  var now = new Date();
+/******/  var hash = now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate();
+/******/  
+/******/  // 记录bundle的函数源码
+/******/  window.__pkg__bundleSrc__ = {};
+/******/  
+/******/  // 记录bundle的运行结果
+/******/  window.__pkg__bundleObj__ = {};
+/******/  
+/******/  // 获取bundle结果
+/******/  window.__pkg__getBundle = function (bundleName) {
+/******/  
+/******/      // 一个bundle只有第一次导入的时候需要执行
+/******/      if (!(bundleName in window.__pkg__bundleObj__)) {
+/******/          window.__pkg__bundleObj__[bundleName] = window.__pkg__bundleSrc__[bundleName]();
+/******/      }
+/******/  
+/******/      // 返回需要的bundle的结果
+/******/      return window.__pkg__bundleObj__[bundleName];
+/******/  }
+/******/  
+/******/  window.__pkg__bundleFile__ = {};
+/******/  
+/******/  // 获取懒加载bundle结果
+/******/  window.__pkg__getLazyBundle = function (fileName, bundleName) {
+/******/      return new Promise(function (resolve) {
+/******/  
+/******/          // 如果加载过了
+/******/          if (window.__pkg__bundleFile__[fileName]) {
+/******/              resolve(window.__pkg__getBundle(bundleName));
+/******/              return;
+/******/          }
+/******/  
+/******/          // 获取head标签
+/******/          var head = document.getElementsByTagName('head')[0];
+/******/  
+/******/          // 创建script
+/******/          var script = document.createElement('script');
+/******/  
+/******/          // 设置属性
+/******/          script.setAttribute("async", "async");
+/******/          script.src = fileName + "?hash=" + hash;
+/******/  
+/******/          // 追加到页面
+/******/          head.appendChild(script);
+/******/  
+/******/          window.__pkg__bundleFile__[fileName] = true;
+/******/  
+/******/          script.addEventListener('load', function () {
+/******/              resolve(window.__pkg__getBundle(bundleName));
+/******/          }, false);
+/******/  
+/******/  
+/******/      });
+/******/  }
 /******/  
 /************************************************************************/
 /******/
@@ -75,41 +75,41 @@ __pkg__scope_args__=window.__pkg__getBundle('2');
 var useTemplate =__pkg__scope_args__.default;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('30');
+__pkg__scope_args__=window.__pkg__getBundle('31');
 var urlFormat =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('31');
+__pkg__scope_args__=window.__pkg__getBundle('32');
 var isString =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('32');
+__pkg__scope_args__=window.__pkg__getBundle('33');
 var isFunctin =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('33');
+__pkg__scope_args__=window.__pkg__getBundle('34');
 var remove =__pkg__scope_args__.default;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('34');
+__pkg__scope_args__=window.__pkg__getBundle('35');
 var lazyLoad =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('39');
+__pkg__scope_args__=window.__pkg__getBundle('40');
 var lazyDialogs =__pkg__scope_args__.default;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('44');
-
-
-// 浏览器兼容文件
 __pkg__scope_args__=window.__pkg__getBundle('45');
 
 
+// 浏览器兼容文件
+__pkg__scope_args__=window.__pkg__getBundle('46');
+
+
 // 调试后台
-__pkg__scope_args__=window.__pkg__getBundle('53');
+__pkg__scope_args__=window.__pkg__getBundle('54');
 var runDebug =__pkg__scope_args__.default;
 
 runDebug();
 
 // 系统相关
-__pkg__scope_args__=window.__pkg__getBundle('62');
+__pkg__scope_args__=window.__pkg__getBundle('63');
 
 
 // 桌面壁纸
@@ -2177,6 +2177,11 @@ window.__pkg__bundleSrc__['26']=function(){
     // 应用右键
     "app": function () {
         return window.__pkg__getLazyBundle('./dist/bundle3.js','29')
+    },
+
+    // 图层右键
+    "layer-item": function () {
+        return window.__pkg__getLazyBundle('./dist/bundle4.js','30')
     }
 
 };
@@ -2187,7 +2192,7 @@ window.__pkg__bundleSrc__['26']=function(){
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/urlFormat
 /*****************************************************************/
-window.__pkg__bundleSrc__['30']=function(){
+window.__pkg__bundleSrc__['31']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     /**
@@ -2225,7 +2230,7 @@ __pkg__scope_bundle__.default= function () {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/type/isString
 /*****************************************************************/
-window.__pkg__bundleSrc__['31']=function(){
+window.__pkg__bundleSrc__['32']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
@@ -2250,7 +2255,7 @@ __pkg__scope_bundle__.default= function (value) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/type/isFunction
 /*****************************************************************/
-window.__pkg__bundleSrc__['32']=function(){
+window.__pkg__bundleSrc__['33']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
@@ -2283,7 +2288,7 @@ __pkg__scope_bundle__.default= function (value) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/remove
 /*****************************************************************/
-window.__pkg__bundleSrc__['33']=function(){
+window.__pkg__bundleSrc__['34']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 删除节点
@@ -2297,29 +2302,29 @@ __pkg__scope_bundle__.default= function (el) {
 /*************************** [bundle] ****************************/
 // Original file:./src/lazy-load
 /*****************************************************************/
-window.__pkg__bundleSrc__['34']=function(){
+window.__pkg__bundleSrc__['35']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_bundle__.default= {
 
     // PC
     "pcDesktop": function () {
-        return window.__pkg__getLazyBundle('./dist/bundle4.js','35')
+        return window.__pkg__getLazyBundle('./dist/bundle5.js','36')
     },
 
     // Mobile
     "mobileDesktop": function () {
-        return window.__pkg__getLazyBundle('./dist/bundle5.js','36')
+        return window.__pkg__getLazyBundle('./dist/bundle6.js','37')
     },
 
     // PC应用列表
     "pcPages": function () {
-        return window.__pkg__getLazyBundle('./dist/bundle6.js','37')
+        return window.__pkg__getLazyBundle('./dist/bundle7.js','38')
     },
 
     // Mobile应用列表
     "mobilePages": function () {
-        return window.__pkg__getLazyBundle('./dist/bundle7.js','38')
+        return window.__pkg__getLazyBundle('./dist/bundle8.js','39')
     }
 
 };
@@ -2330,29 +2335,29 @@ window.__pkg__bundleSrc__['34']=function(){
 /*************************** [bundle] ****************************/
 // Original file:./src/dialogs/lazy-load
 /*****************************************************************/
-window.__pkg__bundleSrc__['39']=function(){
+window.__pkg__bundleSrc__['40']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_bundle__.default= {
 
     // 调试
     debugger: function () {
-        return window.__pkg__getLazyBundle('./dist/bundle8.js','40')
+        return window.__pkg__getLazyBundle('./dist/bundle9.js','41')
     },
 
     // 颜色选择
     "color-picker": function () {
-        return window.__pkg__getLazyBundle('./dist/bundle9.js','41')
+        return window.__pkg__getLazyBundle('./dist/bundle10.js','42')
     },
 
     // 接口文档
     api: function () {
-        return window.__pkg__getLazyBundle('./dist/bundle10.js','42')
+        return window.__pkg__getLazyBundle('./dist/bundle11.js','43')
     },
 
     // 项目介绍
     what: function () {
-        return window.__pkg__getLazyBundle('./dist/bundle11.js','43')
+        return window.__pkg__getLazyBundle('./dist/bundle12.js','44')
     }
 
 };
@@ -2363,7 +2368,7 @@ window.__pkg__bundleSrc__['39']=function(){
 /*************************** [bundle] ****************************/
 // Original file:./src/common.scss
 /*****************************************************************/
-window.__pkg__bundleSrc__['44']=function(){
+window.__pkg__bundleSrc__['45']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     var styleElement = document.createElement('style');
@@ -2377,12 +2382,10 @@ styleElement.setAttribute('type', 'text/css');head.appendChild(styleElement);
 /*************************** [bundle] ****************************/
 // Original file:./src/polyfill/index
 /*****************************************************************/
-window.__pkg__bundleSrc__['45']=function(){
+window.__pkg__bundleSrc__['46']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('46');
-
-__pkg__scope_args__=window.__pkg__getBundle('47');
+    __pkg__scope_args__=window.__pkg__getBundle('47');
 
 __pkg__scope_args__=window.__pkg__getBundle('48');
 
@@ -2394,6 +2397,8 @@ __pkg__scope_args__=window.__pkg__getBundle('51');
 
 __pkg__scope_args__=window.__pkg__getBundle('52');
 
+__pkg__scope_args__=window.__pkg__getBundle('53');
+
 
     return __pkg__scope_bundle__;
 }
@@ -2401,7 +2406,7 @@ __pkg__scope_args__=window.__pkg__getBundle('52');
 /*************************** [bundle] ****************************/
 // Original file:./src/polyfill/Promise.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['46']=function(){
+window.__pkg__bundleSrc__['47']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     var isObject = function (value) {
@@ -2838,7 +2843,7 @@ if (!('Promise' in window)) {
 /*************************** [bundle] ****************************/
 // Original file:./src/polyfill/event.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['47']=function(){
+window.__pkg__bundleSrc__['48']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 兼容老IE浏览器
@@ -2888,7 +2893,7 @@ if ('keyCode' in Event.prototype === false) {
 /*************************** [bundle] ****************************/
 // Original file:./src/polyfill/function.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['48']=function(){
+window.__pkg__bundleSrc__['49']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 获取函数名称
@@ -2909,7 +2914,7 @@ if ('name' in Function.prototype === false) {
 /*************************** [bundle] ****************************/
 // Original file:./src/polyfill/Math.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['49']=function(){
+window.__pkg__bundleSrc__['50']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 判断一个数字正负
@@ -2928,7 +2933,7 @@ if (Math.sign === undefined) {
 /*************************** [bundle] ****************************/
 // Original file:./src/polyfill/number.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['50']=function(){
+window.__pkg__bundleSrc__['51']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 表示二个正的浮点数之间的最新差值
@@ -2956,7 +2961,7 @@ if (Number.isInteger === undefined) {
 /*************************** [bundle] ****************************/
 // Original file:./src/polyfill/Object.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['51']=function(){
+window.__pkg__bundleSrc__['52']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 用于复制属性
@@ -2990,7 +2995,7 @@ if (Object.assign === undefined) {
 /*************************** [bundle] ****************************/
 // Original file:./src/polyfill/innerHTML.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['52']=function(){
+window.__pkg__bundleSrc__['53']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 针对部分浏览器svg上没有innerHTML进行加强
@@ -3053,10 +3058,10 @@ if ('innerHTML' in SVGSVGElement.prototype === false) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/debugger/index
 /*****************************************************************/
-window.__pkg__bundleSrc__['53']=function(){
+window.__pkg__bundleSrc__['54']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('54');
+    __pkg__scope_args__=window.__pkg__getBundle('55');
 var showData =__pkg__scope_args__.default;
 
 
@@ -3194,28 +3199,28 @@ __pkg__scope_bundle__.default= function () {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/debugger/showData
 /*****************************************************************/
-window.__pkg__bundleSrc__['54']=function(){
+window.__pkg__bundleSrc__['55']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('55');
+    __pkg__scope_args__=window.__pkg__getBundle('56');
 var appendTo =__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
 var bind =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('31');
+__pkg__scope_args__=window.__pkg__getBundle('32');
 var isString =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('32');
+__pkg__scope_args__=window.__pkg__getBundle('33');
 var isFunction =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('58');
+__pkg__scope_args__=window.__pkg__getBundle('59');
 var isNumber =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('59');
+__pkg__scope_args__=window.__pkg__getBundle('60');
 var isBoolean =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('60');
+__pkg__scope_args__=window.__pkg__getBundle('61');
 var toString =__pkg__scope_args__.default;
 
 
@@ -3290,13 +3295,13 @@ __pkg__scope_bundle__.default= function (target, msg) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/appendTo
 /*****************************************************************/
-window.__pkg__bundleSrc__['55']=function(){
+window.__pkg__bundleSrc__['56']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('56');
+    __pkg__scope_args__=window.__pkg__getBundle('57');
 var isElement =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('57');
+__pkg__scope_args__=window.__pkg__getBundle('58');
 var toNode =__pkg__scope_args__.default;
 
 
@@ -3313,7 +3318,7 @@ __pkg__scope_bundle__.default= function (el, template) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/type/isElement
 /*****************************************************************/
-window.__pkg__bundleSrc__['56']=function(){
+window.__pkg__bundleSrc__['57']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_bundle__.default= function (dom) {
@@ -3327,10 +3332,10 @@ window.__pkg__bundleSrc__['56']=function(){
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/toNode
 /*****************************************************************/
-window.__pkg__bundleSrc__['57']=function(){
+window.__pkg__bundleSrc__['58']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('56');
+    __pkg__scope_args__=window.__pkg__getBundle('57');
 var isElement =__pkg__scope_args__.default;
 
 
@@ -3370,7 +3375,7 @@ __pkg__scope_bundle__.default= function (template) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/type/isNumber
 /*****************************************************************/
-window.__pkg__bundleSrc__['58']=function(){
+window.__pkg__bundleSrc__['59']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
@@ -3397,7 +3402,7 @@ __pkg__scope_bundle__.default= function (value) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/type/isBoolean
 /*****************************************************************/
-window.__pkg__bundleSrc__['59']=function(){
+window.__pkg__bundleSrc__['60']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
@@ -3422,10 +3427,10 @@ __pkg__scope_bundle__.default= function (value) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/debugger/toString
 /*****************************************************************/
-window.__pkg__bundleSrc__['60']=function(){
+window.__pkg__bundleSrc__['61']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('61');
+    __pkg__scope_args__=window.__pkg__getBundle('62');
 var isPlainObject =__pkg__scope_args__.default;
 
 
@@ -3456,7 +3461,7 @@ __pkg__scope_bundle__.default= function (val) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/type/isPlainObject
 /*****************************************************************/
-window.__pkg__bundleSrc__['61']=function(){
+window.__pkg__bundleSrc__['62']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
@@ -3495,7 +3500,7 @@ __pkg__scope_bundle__.default= function (value) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/system/keep-time
 /*****************************************************************/
-window.__pkg__bundleSrc__['62']=function(){
+window.__pkg__bundleSrc__['63']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 如果time不是空，说明当前打开前，已经有这个页面打开了，无需更新打开时间

@@ -3,10 +3,13 @@
     top: 140px;
     border: 1px solid gray;
     min-height: 300px;
-    width: 160px;
+    width: 180px;
     background-color: white;
+    display: flex;
+    flex-direction: column;
 
     &>h2 {
+        flex: 0 0 30px;
         font-size: 12px;
         padding-left: 30px;
         background-image: url('./image-editor.png');
@@ -20,10 +23,16 @@
     }
 
     &>.list {
-        max-height: 300px;
+        flex: 1 1 auto;
+        min-height: 0;
         overflow: auto;
 
         &>li {
+            height: 32px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            padding-left: 4px;
             border-bottom: 1px solid #d7d6d6;
             cursor: pointer;
             position: relative;
@@ -32,10 +41,20 @@
                 background-color: #607d8b40;
             }
 
-            &>i,
-            &>span {
-                display: inline-block;
-                vertical-align: top;
+            &[hidden='yes'] {
+                cursor: default;
+
+                &>span.eye {
+                    background-image: url('./eye-off.png');
+                }
+
+                &>span.name {
+                    color: #999999;
+                }
+
+                &>i.thumb {
+                    opacity: 0.55;
+                }
             }
 
             &::before {
@@ -46,29 +65,71 @@
                 background-size: 10px auto;
                 content: " ";
                 position: absolute;
-                left: 2px;
-                top: 2px;
+                left: 27px;
+                top: 3px;
             }
 
-            &>i {
-                width: 26px;
-                height: 26px;
+            // 眼睛：显示 / 隐藏
+            &>span.eye {
+                flex: 0 0 18px;
+                width: 18px;
+                height: 13px;
+                margin-right: 5px;
+                background-image: url('./eye.png');
                 background-size: contain;
                 background-repeat: no-repeat;
                 background-position: center center;
-                margin: 2px;
-                border: 1px solid #d7d6d6;
                 position: relative;
+                z-index: 1;
             }
 
-            &>span {
+            &>i.thumb {
+                flex: 0 0 26px;
+                width: 26px;
+                height: 26px;
+                box-sizing: border-box;
+                background-size: contain;
+                background-repeat: no-repeat;
+                background-position: center center;
+                border: 1px solid #d7d6d6;
+                position: relative;
+                z-index: 1;
+            }
+
+            &>span.name {
+                flex: 1;
+                min-width: 0;
                 font-size: 12px;
-                height: 30px;
-                line-height: 30px;
-                width: calc(100% - 30px);
+                padding-left: 5px;
                 white-space: nowrap;
                 text-overflow: ellipsis;
                 overflow: hidden;
+                position: relative;
+                z-index: 1;
+            }
+        }
+    }
+
+    // 底部操作条
+    &>.foot {
+        flex: 0 0 auto;
+        display: flex;
+        padding: 3px;
+        border-top: 1px solid #d7d6d6;
+
+        &>button {
+            flex: 1;
+            height: 24px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid #adadad;
+            border-radius: 3px;
+            background-color: #e1e1e1;
+            color: #333333;
+
+            &:hover {
+                background-color: #e5f1fb;
+                border-color: #0078d7;
             }
         }
     }

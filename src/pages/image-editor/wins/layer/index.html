@@ -1,4 +1,7 @@
 <h2 ui-dragdrop="dragdropPadding">
     图层
 </h2>
-<ul class="list" ref="layerList"></ul>
+<ul class="list" ref="layerList" ui-right-menu:layer-item></ul>
+<div class="foot">
+    <button ui-on:click="doAdd">＋ 新建图层</button>
+</div>

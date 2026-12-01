@@ -1,0 +1,12 @@
+<ul>
+    <li ui-bind:class="canUp?'btn':'btn gray'" ui-on:click="doUp">
+        上移
+    </li>
+    <li ui-bind:class="canDown?'btn':'btn gray'" ui-on:click="doDown">
+        下移
+    </li>
+    <li class="line"></li>
+    <li ui-bind:class="canRemove?'btn':'btn gray'" ui-on:click="doRemove">
+        删除
+    </li>
+</ul>

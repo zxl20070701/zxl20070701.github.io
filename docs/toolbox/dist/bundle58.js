@@ -1,37 +1,44 @@
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/dialogs/save/index.js
+// Original file:./src/pages/image-editor/wins/tool/index.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['200']=function(){
+window.__pkg__bundleSrc__['198']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('379');
+    __pkg__scope_args__=window.__pkg__getBundle('391');
 var template =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('380');
+__pkg__scope_args__=window.__pkg__getBundle('392');
 
 
 __pkg__scope_bundle__.default= function (obj, props) {
-
     return {
-        name: "save",
+        name: "tool",
         render: template,
         data: {
-            name: obj.ref(props.name),
+            active: obj.ref('move'),
+            dragdropPadding: [30, 0, 0, 0]
         },
         methods: {
 
-            // 确定
-            doSubmit: function () {
-
-                this.$closeDialog({
-                    name: this.name
-                });
+            // 选择工具
+            changeTool: function (event, target) {
+                this.active = target.getAttribute('name');
+                this.callback('activeTool', this.active);
             },
 
-            // 取消
-            doClose: function () {
-                this.$closeDialog();
+            // 选择颜色
+            selectColor: function (event, target) {
+                var _this = this;
+
+                this.$openDialog('color-picker', {
+                    title: target.getAttribute('title'),
+                    color: target.style.backgroundColor
+                }).then(function (data) {
+                    target.style.backgroundColor = data;
+                    _this.callback(target.getAttribute('tag'), data);
+                });
+
             }
         }
     };
@@ -41,25 +48,25 @@ __pkg__scope_bundle__.default= function (obj, props) {
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/dialogs/save/index.html
+// Original file:./src/pages/image-editor/wins/tool/index.html
 /*****************************************************************/
-window.__pkg__bundleSrc__['379']=function(){
+window.__pkg__bundleSrc__['391']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= [{"type":"tag","name":"root","attrs":{},"childNodes":[1,3]},{"type":"tag","name":"h2","attrs":{"ui-dragdrop":""},"childNodes":[2]},{"type":"text","content":"保存","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"right-btn"},"childNodes":[4,13]},{"type":"tag","name":"div","attrs":{},"childNodes":[5]},{"type":"tag","name":"fieldset","attrs":{},"childNodes":[6,8]},{"type":"tag","name":"legend","attrs":{},"childNodes":[7]},{"type":"text","content":"基础","childNodes":[]},{"type":"tag","name":"ul","attrs":{},"childNodes":[9]},{"type":"tag","name":"li","attrs":{},"childNodes":[10,12]},{"type":"tag","name":"label","attrs":{},"childNodes":[11]},{"type":"text","content":"名称：","childNodes":[]},{"type":"tag","name":"input","attrs":{"ui-model":"name"},"childNodes":[]},{"type":"tag","name":"div","attrs":{},"childNodes":[14,16]},{"type":"tag","name":"button","attrs":{"ui-on:click":"doSubmit"},"childNodes":[15]},{"type":"text","content":"确定","childNodes":[]},{"type":"tag","name":"button","attrs":{"ui-on:click":"doClose"},"childNodes":[17]},{"type":"text","content":"取消","childNodes":[]}]
+    __pkg__scope_bundle__.default= [{"type":"tag","name":"root","attrs":{},"childNodes":[1,3,12]},{"type":"tag","name":"h2","attrs":{"ui-dragdrop":"dragdropPadding"},"childNodes":[2]},{"type":"text","content":"工具箱","childNodes":[]},{"type":"tag","name":"ul","attrs":{"class":"list"},"childNodes":[4,5,6,7,8,9,10,11]},{"type":"tag","name":"li","attrs":{"title":"移动工具","class":"move","ui-on:click":"changeTool","name":"move","ui-bind:active":"active=='move'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"title":"橡皮擦","class":"eraser","ui-on:click":"changeTool","name":"eraser","ui-bind:active":"active=='eraser'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"title":"背景橡皮擦","class":"eraser-bg","ui-on:click":"changeTool","name":"eraser-bg","ui-bind:active":"active=='eraser-bg'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"title":"抓手工具","class":"drap","ui-on:click":"changeTool","name":"drap","ui-bind:active":"active=='drap'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"title":"画笔","class":"painter","ui-on:click":"changeTool","name":"painter","ui-bind:active":"active=='painter'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"title":"缩放工具","class":"resize","ui-on:click":"changeTool","name":"resize","ui-bind:active":"active=='resize'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"title":"文字","class":"text","ui-on:click":"changeTool","name":"text","ui-bind:active":"active=='text'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"title":"几何绘制","class":"geometry","ui-on:click":"changeTool","name":"geometry","ui-bind:active":"active=='geometry'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"color"},"childNodes":[13,14]},{"type":"tag","name":"span","attrs":{"tag":"backcolor","ui-on:click":"selectColor","title":"背景色","style":"background-color: black;"},"childNodes":[]},{"type":"tag","name":"span","attrs":{"tag":"forecolor","ui-on:click":"selectColor","title":"前景色","style":"background-color: red;"},"childNodes":[]}]
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/dialogs/save/index.scss
+// Original file:./src/pages/image-editor/wins/tool/index.scss
 /*****************************************************************/
-window.__pkg__bundleSrc__['380']=function(){
+window.__pkg__bundleSrc__['392']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     var styleElement = document.createElement('style');
 var head = document.head || document.getElementsByTagName('head')[0];
-styleElement.innerHTML = "\n [dialog-view='save']{\n\nleft: calc(50vw - 150px);\n\ntop: 100px;\n\nmin-height: 300px;\n\nwidth: 300px;\n\nbackground-color: white;\n\n}\n\n [dialog-view='save']>h2{\n\nfont-size: 12px;\n\npadding-left: 30px;\n\nbackground-image: url('./model-editor.png');\n\nbackground-size: auto 80%;\n\nbackground-repeat: no-repeat;\n\nbackground-position: 3px center;\n\nline-height: 30px;\n\nheight: 30px;\n\nuser-select: none;\n\nbackground-color: #cad6db;\n\n}\n\n [dialog-view='save']>div.right-btn{\n\ndisplay: flex;\n\n}\n\n [dialog-view='save']>div.right-btn>div:first-child{\n\nflex-grow: 1;\n\npadding: 10px 0 10px 10px;\n\n}\n\n [dialog-view='save']>div.right-btn>div:last-child{\n\ntext-align: center;\n\nflex-grow: 0;\n\nflex-shrink: 0;\n\nflex-basis: 70px;\n\n}\n\n [dialog-view='save']>div.right-btn>div:last-child>button{\n\nheight: 30px;\n\nborder-radius: 15px;\n\nwidth: 50px;\n\nmargin-top: 10px;\n\n}\n\n [dialog-view='save']>div.right-btn>div:last-child>button:hover{\n\nbackground-color: rgb(127, 131, 131);\n\ncursor: pointer;\n\n}\n\n [dialog-view='save'] fieldset{\n\nmargin-top: 10px;\n\nfont-size: 12px;\n\n}\n\n [dialog-view='save'] ul>li{\n\nline-height: 2em;\n\nmargin-top: 5px;\n\nwhite-space: nowrap;\n\n}\n\n [dialog-view='save'] ul>li>label{\n\nwidth: 40px;\n\ndisplay: inline-block;\n\ntext-align: right;\n\n}\n\n [dialog-view='save'] ul>li>input{\n\nwidth: 150px;\n\nmargin-right: 5px;\n\n}\n";
+styleElement.innerHTML = "\n [win-view='tool']{\n\nwidth: 82px;\n\nright: 220px;\n\ntop: 140px;\n\nborder: 1px solid gray;\n\nmin-height: 400px;\n\nbackground-color: white;\n\n}\n\n [win-view='tool']>h2{\n\nfont-size: 12px;\n\npadding-left: 30px;\n\nbackground-image: url('./image-editor.png');\n\nbackground-size: auto 80%;\n\nbackground-repeat: no-repeat;\n\nbackground-position: 3px center;\n\nborder-bottom: 1px solid gray;\n\nline-height: 30px;\n\nheight: 30px;\n\nuser-select: none;\n\n}\n\n [win-view='tool']>.list>li{\n\ndisplay: inline-block;\n\nwidth: 30px;\n\nheight: 30px;\n\nmargin: 5px;\n\noutline: 1px solid rgb(185, 182, 182);\n\nfont-size: 0;\n\nvertical-align: top;\n\nbackground-size: contain;\n\nbackground-repeat: no-repeat;\n\nbackground-position: center center;\n\ncursor: pointer;\n\n}\n\n [win-view='tool']>.list>li[active='yes']{\n\nbackground-color: #e6e1e1;\n\n}\n\n [win-view='tool']>.list>li.move{\n\nbackground-image: url('./move.png');\n\n}\n\n [win-view='tool']>.list>li.eraser{\n\nbackground-image: url('./eraser.png');\n\n}\n\n [win-view='tool']>.list>li.eraser-bg{\n\nbackground-image: url('./eraser-bg.png');\n\n}\n\n [win-view='tool']>.list>li.drap{\n\nbackground-image: url('./drap.png');\n\n}\n\n [win-view='tool']>.list>li.painter{\n\nbackground-image: url('./painter.png');\n\n}\n\n [win-view='tool']>.list>li.resize{\n\nbackground-image: url('./resize.png');\n\n}\n\n [win-view='tool']>.list>li.text{\n\nbackground-image: url('./text.png');\n\n}\n\n [win-view='tool']>.list>li.geometry{\n\nbackground-image: url('./geometry.png');\n\n}\n\n [win-view='tool']>.color{\n\nheight: 40px;\n\nposition: absolute;\n\nbottom: 5px;\n\nleft: 0;\n\n}\n\n [win-view='tool']>.color>span{\n\nposition: absolute;\n\ndisplay: inline-block;\n\noutline: 1px solid rgb(201, 201, 202);\n\nwidth: 30px;\n\nheight: 30px;\n\ncursor: pointer;\n\n}\n\n [win-view='tool']>.color>span[tag='forecolor']{\n\nleft: 15px;\n\ntop: 0;\n\n}\n\n [win-view='tool']>.color>span[tag='backcolor']{\n\nleft: 35px;\n\ntop: 10px;\n\n}\n";
 styleElement.setAttribute('type', 'text/css');head.appendChild(styleElement);
 
     return __pkg__scope_bundle__;

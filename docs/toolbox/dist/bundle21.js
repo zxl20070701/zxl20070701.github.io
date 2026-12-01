@@ -1,213 +1,54 @@
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/code-editor/index.js
+// Original file:./src/pages/scss/index.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['84']=function(){
+window.__pkg__bundleSrc__['86']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('242');
+    __pkg__scope_args__=window.__pkg__getBundle('253');
 var template =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('243');
+__pkg__scope_args__=window.__pkg__getBundle('254');
 
 
-__pkg__scope_args__=window.__pkg__getBundle('244');
-var getListByFileHandle =__pkg__scope_args__.default;
+__pkg__scope_args__=window.__pkg__getBundle('255');
+var scssLoader =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('181');
-var getKeyCode =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('245');
-var pushNavEditor =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('246');
-var getTypeName =__pkg__scope_args__.default;
+__pkg__scope_args__=window.__pkg__getBundle('172');
+var editorRender =__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {
-    var currentInfo = null;
+    var sourceEditor, targetEditor;
 
     return {
-        name: "code-editor",
+        name: "scss",
         render: template,
-        data: {
-            nav: obj.ref('folder')
-        },
         beforeFocus: function () {
-            document.getElementsByTagName('title')[0].innerText = "代码编辑器" + window.systeName;
-            document.getElementById('icon-logo').setAttribute('href', './code-editor.png');
+            document.getElementsByTagName('title')[0].innerText = "scss转css" + window.systeName;
+            document.getElementById('icon-logo').setAttribute('href', './scss.png');
         },
         mounted: function () {
-            var _this = this;
-
-            // 启动键盘监听
-            getKeyCode(function (keyCode, event) {
-
-                var handler = {
-                    'ctrl+shift+o': _this.openFolder,
-                    'ctrl+o': _this.openFile,
-                    'ctrl+n': _this.newFile,
-                    'ctrl+s': _this.saveFile
-                }[keyCode];
-
-                if (handler) {
-                    event.preventDefault();
-                    handler();
-                }
-
+            sourceEditor = new editorRender({
+                el: this._refs.source.value,
+                shader: ['css']
             });
 
+            targetEditor = new editorRender({
+                el: this._refs.target.value,
+                shader: ['css'],
+                readonly: true
+            });
         },
         methods: {
-
-            // 切换功能
-            changeNav: function (event, target) {
-                this.nav = target.getAttribute('tag');
-            },
-
-            // 打开文件夹
-            openFolder: function () {
-                var _this = this;
-
-                window.showDirectoryPicker({
-                    mode: "readwrite"
-                }).then(function (handle) {
-
-                    var el = _this._refs.folder.value;
-                    el.innerHTML = "";
-
-                    var initMenu = function (el, handle) {
-                        getListByFileHandle(handle).then(function (list) {
-                            var ulEl = document.createElement('ul');
-                            el.appendChild(ulEl);
-
-                            for (var i = 0; i < list.length; i++) {
-                                (function (list, i) {
-                                    var liEl = document.createElement('li');
-                                    ulEl.appendChild(liEl);
-
-                                    var textEl = document.createElement('div');
-                                    liEl.appendChild(textEl);
-
-                                    textEl.innerText = list[i].name;
-                                    textEl.setAttribute('is-directory', list[i].isDirectory);
-
-
-                                    textEl.setAttribute('load', 'no'); // 目录是否加载或文件是否已经打开
-                                    if (list[i].isDirectory == 'yes') {
-                                        textEl.setAttribute('open', 'no'); // 目录是否打开
-                                        textEl.setAttribute('file-type', "folder");
-                                    } else {
-
-                                        var typeName = getTypeName(list[i].name);
-                                        if (typeName) textEl.setAttribute('file-type', typeName); //  文件类型
-                                        else textEl.setAttribute('file-type', "plain");
-                                    }
-
-                                    textEl.addEventListener('click', function () {
-
-                                        // 如果是文件夹
-                                        if (list[i].isDirectory == 'yes') {
-
-                                            // 如果没有加载过
-                                            if (textEl.getAttribute('load') == 'no') {
-
-                                                textEl.setAttribute('load', 'yes');
-                                                initMenu(liEl, list[i].handle);
-                                            }
-
-                                            // 展开闭合切换
-                                            textEl.setAttribute('open', textEl.getAttribute('open') == 'yes' ? 'no' : 'yes');
-
-                                        }
-
-                                        // 如果是文件
-                                        else {
-                                            if (textEl.getAttribute('load') == 'yes') {
-                                                textEl._navItem_.click();
-                                            } else {
-
-                                                list[i].handle.getFile().then(function (file) {
-                                                    var reader = new FileReader();
-                                                    reader.onload = function () {
-                                                        pushNavEditor(_this._refs.nav.value, _this._refs.editor.value, textEl.innerText, textEl.getAttribute('file-type'), reader.result, function (_currentInfo) {
-                                                            currentInfo = _currentInfo;
-                                                        }, list[i].handle, textEl);
-                                                    };
-
-                                                    // 图片
-                                                    if (textEl.getAttribute('file-type') == 'image') reader.readAsDataURL(file);
-
-                                                    // 普通文本
-                                                    else reader.readAsText(file);
-                                                });
-                                            }
-                                        }
-
-                                    });
-                                })(list, i);
-                            }
-
-                        });
-                    }
-
-                    initMenu(el, handle);
-                }).catch(function (error) {
-                    console.debug(error);
-                });
-            },
-
-            // 打开文件
-            openFile: function () {
-                var _this = this;
-
-                window.showOpenFilePicker().then(function (handles) {
-                    handles[0].getFile().then(function (file) {
-                        var reader = new FileReader();
-                        reader.onload = function () {
-                            pushNavEditor(_this._refs.nav.value, _this._refs.editor.value, handles[0].name, getTypeName(handles[0].name), reader.result, function (_currentInfo) {
-                                currentInfo = _currentInfo;
-                            }, handles[0]);
-                        };
-                        reader.readAsText(file);
-                    });
-                });
-            },
-
-            // 新建文件
-            newFile: function () {
-                var _this = this;
-
-                window.showSaveFilePicker().then(function (handle) {
-                    pushNavEditor(_this._refs.nav.value, _this._refs.editor.value, handle.name, getTypeName(handle.name), "", function (_currentInfo) {
-                        currentInfo = _currentInfo;
-                    }, handle);
-                });
-            },
-
-            // 保存文件
-            saveFile: function () {
-                // 判断是否需要保存
-                if (currentInfo && currentInfo.nav.getAttribute('modify') == 'yes') {
-                    // 创建写入对象
-                    currentInfo.handle.createWritable().then(function (writable) {
-
-                        // 对于没有新建编辑器的，说明只可以查看而不提供编辑
-                        if (currentInfo.editor) {
-
-                            // 写入内容
-                            writable.write(currentInfo.editor.valueOf()).then(function () {
-                                // 关闭并确认写入
-                                writable.close().then(function () {
-                                    // 修改记录，标记写入完毕
-                                    currentInfo.nav.setAttribute('modify', 'no');
-                                });
-                            });
-                        }
-                    });
+            scssToCss: function () {
+                try {
+                    targetEditor.valueOf(scssLoader(sourceEditor.valueOf()));
+                } catch (e) {
+                    console.error(e);
+                    alert('运行出错（' + e + '）');
                 }
             }
-
         }
     };
 };
@@ -216,424 +57,295 @@ __pkg__scope_bundle__.default= function (obj) {
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/code-editor/index.html
+// Original file:./src/pages/scss/index.html
 /*****************************************************************/
-window.__pkg__bundleSrc__['242']=function(){
+window.__pkg__bundleSrc__['253']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= [{"type":"tag","name":"root","attrs":{},"childNodes":[1,38,103]},{"type":"tag","name":"header","attrs":{"ui-dragdrop:desktop":""},"childNodes":[2,33]},{"type":"tag","name":"ul","attrs":{},"childNodes":[3]},{"type":"tag","name":"li","attrs":{},"childNodes":[4,5]},{"type":"text","content":"文件","childNodes":[]},{"type":"tag","name":"ul","attrs":{},"childNodes":[6,10,11,15,19,28,29]},{"type":"tag","name":"li","attrs":{"ui-on:click":"newFile"},"childNodes":[7,8]},{"type":"text","content":"新建文件","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[9]},{"type":"text","content":"Ctrl+N","childNodes":[]},{"type":"tag","name":"li","attrs":{"class":"line"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"ui-on:click":"openFile"},"childNodes":[12,13]},{"type":"text","content":"打开文件","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[14]},{"type":"text","content":"Ctrl+O","childNodes":[]},{"type":"tag","name":"li","attrs":{"ui-on:click":"openFolder"},"childNodes":[16,17]},{"type":"text","content":"打开文件夹","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[18]},{"type":"text","content":"Ctrl+Shift+O","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[20,21,22]},{"type":"text","content":"最近打开","childNodes":[]},{"type":"tag","name":"em","attrs":{"class":"more"},"childNodes":[]},{"type":"tag","name":"ul","attrs":{},"childNodes":[23,25,26]},{"type":"tag","name":"li","attrs":{},"childNodes":[24]},{"type":"text","content":"无文件夹","childNodes":[]},{"type":"tag","name":"li","attrs":{"class":"line"},"childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[27]},{"type":"text","content":"无文件","childNodes":[]},{"type":"tag","name":"li","attrs":{"class":"line"},"childNodes":[]},{"type":"tag","name":"li","attrs":{"ui-on:click":"saveFile"},"childNodes":[30,31]},{"type":"text","content":"保存","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[32]},{"type":"text","content":"Ctrl+S","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"win-btns"},"childNodes":[34,36]},{"type":"tag","name":"button","attrs":{"class":"min","ui-on:click.stop":"$minView"},"childNodes":[35]},{"type":"text","content":"最小化","childNodes":[]},{"type":"tag","name":"button","attrs":{"class":"close","ui-on:click.stop":"$closeView"},"childNodes":[37]},{"type":"text","content":"关闭","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"content"},"childNodes":[39,44,58]},{"type":"tag","name":"div","attrs":{"class":"nav"},"childNodes":[40,41,42,43]},{"type":"tag","name":"span","attrs":{"tag":"folder","ui-on:click":"changeNav","ui-bind:active":"nav=='folder'?'yes':'no'","title":"浏览打开的文件"},"childNodes":[]},{"type":"tag","name":"span","attrs":{"tag":"search","ui-on:click":"changeNav","ui-bind:active":"nav=='search'?'yes':'no'","title":"查找文件"},"childNodes":[]},{"type":"tag","name":"span","attrs":{"tag":"plug","ui-on:click":"changeNav","ui-bind:active":"nav=='plug'?'yes':'no'","title":"安装插件"},"childNodes":[]},{"type":"tag","name":"span","attrs":{"tag":"set","title":"配置系统"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"platform"},"childNodes":[45,56,57]},{"type":"tag","name":"div","attrs":{"class":"folder","ui-bind:active":"nav=='folder'?'yes':'no'","ref":"folder"},"childNodes":[46]},{"type":"tag","name":"p","attrs":{"class":"noFolder"},"childNodes":[47,49,50,55]},{"type":"tag","name":"p","attrs":{},"childNodes":[48]},{"type":"text","content":"还没有打开任何文件夹或项目。","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"button","value":"打开文件夹","ui-on:click":"openFolder"},"childNodes":[]},{"type":"tag","name":"p","attrs":{},"childNodes":[51,52,54]},{"type":"text","content":"或者你可以创建一个文件进行编辑，更多细节请进入我们的","childNodes":[]},{"type":"tag","name":"a","attrs":{"href":"https://github.com/zxl20070701/zxl20070701.github.io/issues","target":"_blank"},"childNodes":[53]},{"type":"text","content":"issue","childNodes":[]},{"type":"text","content":"进行讨论交流，也欢迎你加入我们。","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"button","value":"创建一个文件","ui-on:click":"newFile"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"search","ui-bind:active":"nav=='search'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"plug","ui-bind:active":"nav=='plug'?'yes':'no'"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"view"},"childNodes":[59,60]},{"type":"tag","name":"ul","attrs":{"class":"nav","ref":"nav"},"childNodes":[]},{"type":"tag","name":"ul","attrs":{"class":"editor","ref":"editor"},"childNodes":[61]},{"type":"tag","name":"li","attrs":{"class":"welcome"},"childNodes":[62]},{"type":"tag","name":"div","attrs":{},"childNodes":[63,64,73,82,94]},{"type":"tag","name":"p","attrs":{"class":"logo"},"childNodes":[]},{"type":"tag","name":"p","attrs":{"class":"cmd"},"childNodes":[65,67]},{"type":"tag","name":"span","attrs":{},"childNodes":[66]},{"type":"text","content":"新建文件","childNodes":[]},{"type":"tag","name":"span","attrs":{},"childNodes":[68,70,71]},{"type":"tag","name":"em","attrs":{},"childNodes":[69]},{"type":"text","content":"Ctrl","childNodes":[]},{"type":"text","content":"+","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[72]},{"type":"text","content":"N","childNodes":[]},{"type":"tag","name":"p","attrs":{"class":"cmd"},"childNodes":[74,76]},{"type":"tag","name":"span","attrs":{},"childNodes":[75]},{"type":"text","content":"打开文件","childNodes":[]},{"type":"tag","name":"span","attrs":{},"childNodes":[77,79,80]},{"type":"tag","name":"em","attrs":{},"childNodes":[78]},{"type":"text","content":"Ctrl","childNodes":[]},{"type":"text","content":"+","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[81]},{"type":"text","content":"O","childNodes":[]},{"type":"tag","name":"p","attrs":{"class":"cmd"},"childNodes":[83,85]},{"type":"tag","name":"span","attrs":{},"childNodes":[84]},{"type":"text","content":"打开文件夹","childNodes":[]},{"type":"tag","name":"span","attrs":{},"childNodes":[86,88,89,91,92]},{"type":"tag","name":"em","attrs":{},"childNodes":[87]},{"type":"text","content":"Ctrl","childNodes":[]},{"type":"text","content":"+","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[90]},{"type":"text","content":"Shift","childNodes":[]},{"type":"text","content":"+","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[93]},{"type":"text","content":"O","childNodes":[]},{"type":"tag","name":"p","attrs":{"class":"cmd"},"childNodes":[95,97]},{"type":"tag","name":"span","attrs":{},"childNodes":[96]},{"type":"text","content":"保存","childNodes":[]},{"type":"tag","name":"span","attrs":{},"childNodes":[98,100,101]},{"type":"tag","name":"em","attrs":{},"childNodes":[99]},{"type":"text","content":"Ctrl","childNodes":[]},{"type":"text","content":"+","childNodes":[]},{"type":"tag","name":"em","attrs":{},"childNodes":[102]},{"type":"text","content":"S","childNodes":[]},{"type":"tag","name":"footer","attrs":{},"childNodes":[]}]
+    __pkg__scope_bundle__.default= [{"type":"tag","name":"root","attrs":{},"childNodes":[1,9,15]},{"type":"tag","name":"header","attrs":{"ui-dragdrop:desktop":""},"childNodes":[2,4]},{"type":"tag","name":"h2","attrs":{},"childNodes":[3]},{"type":"text","content":"scss转css","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"win-btns"},"childNodes":[5,7]},{"type":"tag","name":"button","attrs":{"class":"min","ui-on:click.stop":"$minView"},"childNodes":[6]},{"type":"text","content":"最小化","childNodes":[]},{"type":"tag","name":"button","attrs":{"class":"close","ui-on:click.stop":"$closeView"},"childNodes":[8]},{"type":"text","content":"关闭","childNodes":[]},{"type":"tag","name":"div","attrs":{},"childNodes":[10,14]},{"type":"tag","name":"h2","attrs":{},"childNodes":[11,12]},{"type":"text","content":"源代码","childNodes":[]},{"type":"tag","name":"button","attrs":{"class":"run","ui-on:click":"scssToCss"},"childNodes":[13]},{"type":"text","content":"运行","childNodes":[]},{"type":"tag","name":"div","attrs":{"ref":"source"},"childNodes":[]},{"type":"tag","name":"div","attrs":{},"childNodes":[16,18]},{"type":"tag","name":"h2","attrs":{},"childNodes":[17]},{"type":"text","content":"运行结果","childNodes":[]},{"type":"tag","name":"div","attrs":{"ref":"target"},"childNodes":[]}]
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/code-editor/index.scss
+// Original file:./src/pages/scss/index.scss
 /*****************************************************************/
-window.__pkg__bundleSrc__['243']=function(){
+window.__pkg__bundleSrc__['254']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     var styleElement = document.createElement('style');
 var head = document.head || document.getElementsByTagName('head')[0];
-styleElement.innerHTML = "\n [page-view=\"code-editor\"]{\n\nwidth: calc(100vw - 160px);\n\nheight: calc(100vh - 70px);\n\nleft: 80px;\n\ntop: 20px;\n\nborder-radius: 5px;\n\n}\n\n [page-view=\"code-editor\"] [file-type]{\n\nbackground-image: url('./editor@icon.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='html']{\n\nbackground-image: url('./file-icons/HTML.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='vue']{\n\nbackground-image: url('./file-icons/Vue.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='css']{\n\nbackground-image: url('./file-icons/CSS.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='js']{\n\nbackground-image: url('./file-icons/JavaScript.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='ts']{\n\nbackground-image: url('./file-icons/TypeScript.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='jsx']{\n\nbackground-image: url('./file-icons/React.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='tsx']{\n\nbackground-image: url('./file-icons/React.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='json']{\n\nbackground-image: url('./file-icons/JSON.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='sass']{\n\nbackground-image: url('./file-icons/SASS.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='scss']{\n\nbackground-image: url('./file-icons/SASS.png');\n\n}\n\n [page-view=\"code-editor\"] [file-type='image']{\n\nbackground-image: url('./file-icons/Image.png');\n\n}\n/* 滚动条 */\n [page-view=\"code-editor\"] ::-webkit-scrollbar{\n\nwidth: 0;\n\nheight: 0;\n\n}\n\n [page-view=\"code-editor\"][focus=\"no\"]>header{\n\nbackground-color: #e6e2ec;\n\n}\n\n [page-view=\"code-editor\"]>header{\n\nheight: 30px;\n\nline-height: 30px;\n\nbackground-color: #d1c8df;\n\nbackground-image: url('./code-editor.png');\n\nbackground-size: auto 90%;\n\npadding-left: 40px;\n\nbackground-repeat: no-repeat;\n\nbackground-position: 10px center;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li{\n\ndisplay: inline-block;\n\nvertical-align: top;\n\nposition: relative;\n\npadding: 0 10px;\n\nfont-size: 12px;\n\ncursor: pointer;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li:hover{\n\nbackground-color: rgb(186, 190, 194);\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li:hover>ul{\n\ndisplay: block;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li:hover>ul>li:hover>ul{\n\ndisplay: block;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li ul{\n\nbackground-color: rgb(237, 239, 241);\n\nborder: 1px solid rgb(230, 216, 216);\n\nwidth: 260px;\n\nbox-shadow: 0px 1px 3px #c5c5c7;\n\ndisplay: none;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li ul li{\n\nline-height: 26px;\n\nmargin-top: 5px;\n\npadding: 0 20px;\n\nposition: relative;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li ul li>em{\n\nposition: absolute;\n\nright: 20px;\n\nfont-style: normal;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li ul li>em.more{\n\nwidth: 20px;\n\nheight: 100%;\n\nbackground-image: url(./toRight.png);\n\nbackground-repeat: no-repeat;\n\nbackground-position: center center;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li ul li:last-child{\n\nmargin-bottom: 5px;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li ul li:hover:not(.line){\n\nbackground-color: rgb(205, 218, 186);\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li ul li.line{\n\nheight: 1px;\n\nwidth: 240px;\n\nmargin-left: 10px;\n\nbackground-color: #c5c5c7;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li>ul{\n\nposition: absolute;\n\nleft: -1px;\n\nz-index: 1;\n\n}\n\n [page-view=\"code-editor\"]>header>ul>li>ul>li>ul{\n\nposition: absolute;\n\ntop: 0;\n\nleft: 258px;\n\n}\n\n [page-view=\"code-editor\"]>div.content{\n\nheight: calc(100% - 60px);\n\nwhite-space: nowrap;\n\nfont-size: 12px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div{\n\nheight: 100%;\n\nvertical-align: top;\n\nwhite-space: normal;\n\ndisplay: inline-block;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.nav{\n\nbackground-color: #ededf5;\n\nwidth: 50px;\n\npadding-top: 20px;\n\nposition: relative;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.nav>span{\n\ndisplay: inline-block;\n\nheight: 50px;\n\nwidth: 100%;\n\nbackground-image: url('./editor@switch.png');\n\ncursor: pointer;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.nav>span[tag='folder']{\n\nbackground-position-y: 0px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.nav>span[tag='search']{\n\nbackground-position-y: -63px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.nav>span[tag='plug']{\n\nbackground-position-y: -134px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.nav>span[tag='set']{\n\nbackground-position-y: -196px;\n\nposition: absolute;\n\nleft: 0;\n\nbottom: 0;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.nav>span[active='yes']{\n\nborder-left: 2px solid #9d91af;\n\nbackground-color: #cecbd238;\n\nbackground-image: url('./editor@switch_hover.png');\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.nav>span:hover{\n\nbackground-image: url('./editor@switch_hover.png');\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform{\n\nbackground-color: #f2f2f2;\n\nwidth: 240px;\n\noverflow: auto;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div{\n\ndisplay: none;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div[active='yes']{\n\ndisplay: block;\n\n}\n\n/* // 无文件时\r */\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder .noFolder{\n\npadding: 20px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder .noFolder>p{\n\nline-height: 2em;\n\nmargin-top: 20px;\n\ncolor: #747179;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder .noFolder>p>a{\n\nfont-size: 14px;\n\nfont-family: cursive;\n\ntext-decoration: underline;\n\nmargin: 0 5px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder .noFolder>input[type='button']{\n\nline-height: 26px;\n\nwidth: 100%;\n\nmargin-top: 10px;\n\ncolor: white;\n\nfont-size: 12px;\n\ncursor: pointer;\n\nborder: none;\n\noutline: none;\n\nbackground-color: #816e9e;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder .noFolder>input[type='button']:hover{\n\nbackground-color: #705697;\n\n}\n\n/* // 菜单目录\r */\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder>ul ul{\n\nmargin-left: 1em;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder ul div{\n\nbackground-repeat: no-repeat;\n\npadding-left: 25px;\n\nline-height: 2em;\n\ncolor: #828181;\n\ncursor: pointer;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder ul div[is-directory='no']{\n\nbackground-position-y: 5px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder ul div[is-directory='yes'][open='yes']{\n\nbackground-position-y: -80px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder ul div[is-directory='yes'][open='no']{\n\nbackground-position-y: -40px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.platform>div.folder ul div[is-directory='yes'][open='no']+ul{\n\ndisplay: none;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view{\n\nbackground-color: #f5f5f5;\n\nwidth: calc(100% - 290px);\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav{\n\nline-height: 34px;\n\nheight: 34px;\n\nbackground-color: #f0f0f1;\n\nwidth: calc(100% + 5px);\n\nmargin-left: -5px;\n\noverflow-x: auto;\n\noverflow-y: hidden;\n\nwhite-space: nowrap;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li{\n\ndisplay: inline-block;\n\npadding: 0 30px;\n\nposition: relative;\n\ncursor: pointer;\n\nbackground-color: #e6e6e6;\n\nbackground-position: 5px center;\n\nbackground-repeat: no-repeat;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li[file-type=\"plain\"]{\n\nbackground-position-y: 10px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li:not(:first-child){\n\nborder-left: 1px solid #f5f5f5;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li>em, [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li>span{\n\nfont-style: normal;\n\nposition: absolute;\n\ndisplay: none;\n\nwidth: 30px;\n\nright: 0;\n\ntext-align: center;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li>span{\n\nfont-size: 12px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li:hover>em{\n\ndisplay: inline-block;\n\n}\n\n/* // 当前活动\r */\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li[active='yes']{\n\nbackground-color: #f5f5f5;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li[active='yes']>em{\n\ndisplay: inline-block;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li[active='yes']>span{\n\ndisplay: none;\n\n}\n\n/* // 有改动未保存\r */\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li[modify='yes']>em{\n\ndisplay: none;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li[modify='yes']>span{\n\ndisplay: inline-block;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li[modify='yes']:hover>em{\n\ndisplay: inline-block;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.nav>li[modify='yes']:hover>span{\n\ndisplay: none;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor{\n\nposition: relative;\n\nheight: calc(100% - 34px);\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li{\n\nleft: 0;\n\ntop: 0;\n\noverflow: auto;\n\nposition: absolute;\n\nwidth: 100%;\n\nheight: calc(100vh - 164px);\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome{\n\ndisplay: none;\n\nbackground: #f5f5f5;\n\ntop: -34px;\n\nheight: calc(100vh - 130px);\n\nline-height: calc(100vh - 130px);\n\ntext-align: center;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome:first-child:last-child{\n\ndisplay: inline-block;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome>div{\n\nline-height: 1em;\n\nvertical-align: middle;\n\ndisplay: inline-block;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome>div>p.logo{\n\nheight: 300px;\n\nbackground-image: url('./code-editor@welcome.png');\n\nbackground-repeat: no-repeat;\n\nbackground-position: center center;\n\nbackground-size: auto 90%;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome>div>p.cmd{\n\nwhite-space: nowrap;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome>div>p.cmd>span{\n\ndisplay: inline-block;\n\nwidth: 200px;\n\nfont-size: 14px;\n\nline-height: 2em;\n\ncolor: rgb(128, 123, 123);\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome>div>p.cmd>span:first-child{\n\ntext-align: right;\n\npadding-right: 10px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome>div>p.cmd>span:last-child{\n\ntext-align: left;\n\npadding-left: 10px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.welcome>div>p.cmd>span:last-child>em{\n\nfont-style: normal;\n\nbackground-color: #eae7e7;\n\ncolor: #2d2b2b;\n\npadding: 0 5px;\n\nfont-size: 12px;\n\nmargin: 0 10px;\n\n}\n\n [page-view=\"code-editor\"]>div.content>div.view>ul.editor>li.image{\n\nbackground-position: center;\n\nbackground-repeat: no-repeat;\n\n}\n\n [page-view=\"code-editor\"]>footer{\n\nheight: 30px;\n\nbackground-color: #9c86bd;\n\n}\n";
+styleElement.innerHTML = "\n [page-view=\"scss\"]{\n\nwidth: calc(100vw - 200px);\n\nheight: calc(100vh - 70px);\n\ntop: 20px;\n\nleft: 100px;\n\nfont-size: 0;\n\nwhite-space: nowrap;\n\n}\n\n [page-view=\"scss\"][focus=\"no\"]>header{\n\nbackground-color: #e8eaed;\n\n}\n\n [page-view=\"scss\"]>header{\n\ntext-align: left;\n\nline-height: 30px;\n\nheight: 30px;\n\nbackground-color: #dee1e7;\n\n}\n\n [page-view=\"scss\"]>header>h2{\n\ncolor: #000000;\n\nfont-size: 16px;\n\npadding-left: 45px;\n\nbackground-image: url(\"./scss-font.png\");\n\nbackground-position: 10px center;\n\nbackground-repeat: no-repeat;\n\nbackground-size: auto 80%;\n\nfont-family: cursive;\n\ndisplay: inline-block;\n\n}\n\n [page-view=\"scss\"]>div{\n\ndisplay: inline-block;\n\nfont-size: 16px;\n\nwhite-space: normal;\n\nvertical-align: top;\n\noutline: 1px solid #8c9da5;\n\nmargin: 20px 0 0 20px;\n\n}\n\n [page-view=\"scss\"]>div>h2{\n\nborder-bottom: 1px solid #8c9da5;\n\nheight: 50px;\n\nline-height: 50px;\n\npadding: 0 20px;\n\nposition: relative;\n\nfont-family: cursive;\n\nfont-weight: 200;\n\nfont-size: 16px;\n\n}\n\n [page-view=\"scss\"]>div>h2>button{\n\nposition: absolute;\n\nright: 10px;\n\ntop: 10px;\n\nheight: 30px;\n\nline-height: 30px;\n\npadding: 0 20px;\n\nborder: none;\n\noutline: none;\n\ncolor: white;\n\ncursor: pointer;\n\n}\n\n [page-view=\"scss\"]>div>h2>button.run{\n\nbackground-color: #d05a90;\n\n}\n\n [page-view=\"scss\"]>div>div{\n\nwidth: calc(50vw - 130px);\n\nheight: calc(100vh - 190px);\n\n}\n";
 styleElement.setAttribute('type', 'text/css');head.appendChild(styleElement);
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/code-editor/getListByFileHandle
+// Original file:./bin/loader/scss
 /*****************************************************************/
-window.__pkg__bundleSrc__['244']=function(){
+window.__pkg__bundleSrc__['255']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= function (handle) {
+    
 
-    var folderLst = [], fileLst = [];
-    return new Promise(function (resolve, reject) {
-        var asyncIterable = handle.entries();
+                var module={
+                    exports:{}
+                };
+                var exports=module.exports;
+        
+                var toSelector = function (preSelectorArray, deep) {
 
-        // 或者使用： for await (const entry of handle.entries()) { }
-        (function doNext() {
-            asyncIterable.next().then(function (data) {
-                if (!data.done) {
+    var selectors = preSelectorArray[0], i, j, k;
 
-                    // 文件夹
-                    if (data.value[1].kind == 'directory') {
-                        folderLst.push({
-                            name: data.value[0],
-                            isDirectory: "yes",
-                            handle: data.value[1]
-                        });
-                    }
+    // 一层层深入
+    for (i = 1; i < deep; i++) {
 
-                    // 文件
-                    else {
-                        fileLst.push({
-                            name: data.value[0],
-                            isDirectory: "no",
-                            handle: data.value[1]
-                        });
-                    }
+        var temp = [];
+        // 前置循环
+        for (j = 0; j < selectors.length; j++) {
 
+            // 预选循环
+            for (k = 0; k < preSelectorArray[i].length; k++) {
 
-                    doNext();
-                } else {
-                    var list = folderLst;
-                    for (var index = 0; index < fileLst.length; index++) {
-                        list.push(fileLst[index]);
-                    }
-                    resolve(list);
-                }
+                temp.push(selectors[j] + preSelectorArray[i][k]);
+
+            }
+
+        }
+
+        selectors = temp;
+    }
+
+    // 最后补充 {
+    return "\n" + (selectors.join(',')) + "{\n";
+};
+
+// 把代码变成代码块
+// 比如一个注释就是一块，无论注释的内容有多少
+var analyseBlock = function (source) {
+
+    var i = -1,
+
+        // 当前面对的字符
+        currentChar = null;
+
+    // 获取下一个字符
+    var next = function () {
+        currentChar = i++ < source.length - 1 ? source[i] : null;
+        return currentChar;
+    };
+
+    // 获取往后n个值
+    var nextNValue = function (n) {
+        return source.substring(i, n + i > source.length ? source.length : n + i);
+    };
+
+    var blocks = [];
+    var currentBlock = "";
+
+    next();
+
+    while (true) {
+
+        // 先剔除空白字符
+        // 保证正式开始的时候匹配的是有效的
+        while (new RegExp("[\\x20\\t\\r\\n\\f]").test(currentChar)) {
+            next();
+        }
+
+        // 如果匹配的字符没有了
+        if (currentChar == null) break;
+
+        // 如果是注释
+        // /* 类型一 */
+        if (nextNValue(2) == '/*') {
+
+            next(); next();
+            currentBlock = "/*";
+
+            while (nextNValue(2) != '*/' && currentChar != null) {
+                currentBlock += currentChar;
+                next();
+            }
+
+            // 对于注释 /* */
+            // 如果到结尾都没有闭合，应该提示语法错误
+            if (currentChar == null) {
+                throw new Error('The comment is not closed.');
+            }
+
+            currentBlock += "*/";
+            next(); next();
+
+            blocks.push({
+                value: currentBlock,
+                type: "comment-double"
             });
-        })();
-
-    });
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/keyCode
-/*****************************************************************/
-window.__pkg__bundleSrc__['181']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    // 字典表
-var dictionary = {
-
-    // 数字
-    48: [0, ')'],
-    49: [1, '!'],
-    50: [2, '@'],
-    51: [3, '#'],
-    52: [4, '$'],
-    53: [5, '%'],
-    54: [6, '^'],
-    55: [7, '&'],
-    56: [8, '*'],
-    57: [9, '('],
-    96: [0, 0],
-    97: 1,
-    98: 2,
-    99: 3,
-    100: 4,
-    101: 5,
-    102: 6,
-    103: 7,
-    104: 8,
-    105: 9,
-    106: "*",
-    107: "+",
-    109: "-",
-    110: ".",
-    111: "/",
-
-    // 字母
-    65: ["a", "A"],
-    66: ["b", "B"],
-    67: ["c", "C"],
-    68: ["d", "D"],
-    69: ["e", "E"],
-    70: ["f", "F"],
-    71: ["g", "G"],
-    72: ["h", "H"],
-    73: ["i", "I"],
-    74: ["j", "J"],
-    75: ["k", "K"],
-    76: ["l", "L"],
-    77: ["m", "M"],
-    78: ["n", "N"],
-    79: ["o", "O"],
-    80: ["p", "P"],
-    81: ["q", "Q"],
-    82: ["r", "R"],
-    83: ["s", "S"],
-    84: ["t", "T"],
-    85: ["u", "U"],
-    86: ["v", "V"],
-    87: ["w", "W"],
-    88: ["x", "X"],
-    89: ["y", "Y"],
-    90: ["z", "Z"],
-
-    // 方向
-    37: "left",
-    38: "up",
-    39: "right",
-    40: "down",
-    33: "page up",
-    34: "page down",
-    35: "end",
-    36: "home",
-
-    // 控制键
-    16: "shift",
-    17: "ctrl",
-    18: "alt",
-    91: "command",
-    92: "command",
-    93: "command",
-    224: "command",
-    9: "tab",
-    20: "caps lock",
-    32: "spacebar",
-    8: "backspace",
-    13: "enter",
-    27: "esc",
-    46: "delete",
-    45: "insert",
-    144: "number lock",
-    145: "scroll lock",
-    12: "clear",
-    19: "pause",
-
-    // 功能键
-    112: "f1",
-    113: "f2",
-    114: "f3",
-    115: "f4",
-    116: "f5",
-    117: "f6",
-    118: "f7",
-    119: "f8",
-    120: "f9",
-    121: "f10",
-    122: "f11",
-    123: "f12",
-
-    // 余下键
-    189: ["-", "_"],
-    187: ["=", "+"],
-    219: ["[", "{"],
-    221: ["]", "}"],
-    220: ["\\", "|"],
-    186: [";", ":"],
-    222: ["'", '"'],
-    188: [",", "<"],
-    190: [".", ">"],
-    191: ["/", "?"],
-    192: ["`", "~"]
-
-};
-
-// 非独立键字典
-var help_key = ["shift", "ctrl", "alt"];
-
-// 返回键盘此时按下的键的组合结果
-var keyCode = function (event) {
-    event = event || window.event;
-
-    var keycode = event.keyCode || event.which;
-    var key = dictionary[keycode] || keycode;
-    if (!key) return;
-    if (key.constructor !== Array) key = [key, key];
-
-    var _key = key[0];
-
-    var shift = event.shiftKey ? "shift+" : "",
-        alt = event.altKey ? "alt+" : "",
-        ctrl = event.ctrlKey ? "ctrl+" : "";
-
-    var resultKey = "",
-        preKey = ctrl + shift + alt;
-
-    if (help_key.indexOf(key[0]) >= 0) {
-        key[0] = key[1] = "";
-    }
-
-    // 判断是否按下了caps lock
-    var lockPress = event.code == "Key" + event.key && !shift;
-
-    // 只有字母（且没有按下功能Ctrl、shift或alt）区分大小写
-    resultKey = (preKey + ((preKey == '' && lockPress) ? key[1] : key[0]));
-
-    if (key[0] == "") {
-        resultKey = resultKey.replace(/\+$/, '');
-    }
-
-    return resultKey == '' ? _key : resultKey;
-};
-
-__pkg__scope_bundle__.getKeyString = keyCode;
-
-/**
- * 获取键盘此时按下的键的组合结果
- * @param {Function} callback 回调，键盘有键被按下的时候触发
- * @return {Function} 返回一个函数，执行此函数可以取消键盘监听
- * @examples
- *  keyCode(function (data) {
- *      console.log(data);
- *  });
- */
-__pkg__scope_bundle__.default= function (callback) {
-
-    // 记录MacOS的command是否被按下
-    var macCommand = false;
-
-    var doKeydown = function (event) {
-        var keyStringCode = keyCode(event);
-        if (/command/.test(keyStringCode)) macCommand = true;
-
-        if (macCommand && !/command/.test(keyStringCode) && !/ctrl/.test(keyStringCode)) keyStringCode = "ctrl+" + keyStringCode;
-        callback(keyStringCode.replace(/command/g, 'ctrl').replace('ctrl+ctrl', 'ctrl'), event);
-    };
-
-    var doKeyup = function (event) {
-        var keyStringCode = keyCode(event);
-        if (/command/.test(keyStringCode)) macCommand = false;
-    };
-
-    // 在body上注册
-    document.body.addEventListener('keydown', doKeydown, false);
-    document.body.addEventListener('keyup', doKeyup, false);
-
-    // 返回取消监听函数
-    return function () {
-        document.body.removeEventListener('keydown', doKeydown, false);
-        document.body.removeEventListener('keyup', doKeyup, false);
-    }
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/pages/code-editor/pushNavEditor
-/*****************************************************************/
-window.__pkg__bundleSrc__['245']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('169');
-var editorRender =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('33');
-var remove =__pkg__scope_args__.default;
-
-
-__pkg__scope_bundle__.default= function (navRootEl, editorRootEl, fileName, fileType, fileContent, setCurrentInfo, handle, menuEl) {
-
-    if (menuEl) menuEl.setAttribute('load', 'yes');
-
-    //  导航
-    var navItem = document.createElement('li');
-    navRootEl.appendChild(navItem);
-
-    navItem.innerText = fileName;
-    navItem.setAttribute("file-type", fileType);
-
-    var navItem_close = document.createElement('em');
-    navItem.appendChild(navItem_close);
-
-    navItem_close.innerText = 'X';
-
-    var navItem_unsave = document.createElement('span');
-    navItem.appendChild(navItem_unsave);
-
-    navItem_unsave.innerText = '●';
-
-    // 编辑界面
-    var editorItem = document.createElement('li');
-    editorRootEl.appendChild(editorItem);
-
-    var currentInfo = {
-        nav: navItem,
-        handle: handle
-    };
-
-    // 图片
-    if (fileType == 'image') {
-        editorItem.style.backgroundImage = 'url(' + fileContent + ')';
-        editorItem.setAttribute('class', 'image');
-    }
-
-    // 普通文本
-    else {
-
-        var options = {
-            el: editorItem,
-            content: fileContent
-        };
-
-        if (['html', 'svg', 'xml', 'vue'].indexOf(fileType) > -1) {
-            options.shader = ['html']
-        } else if (['css', 'scss', 'sass'].indexOf(fileType) > -1) {
-            options.shader = ['css']
-        } else if (['js', 'jsx', 'ts', 'tsx', 'json'].indexOf(fileType) > -1) {
-            options.shader = ['javascript']
         }
 
-        var editor = new editorRender(options);
+        // 如果是注释
+        // // 类型二
+        else if (nextNValue(2) == '//') {
+            currentBlock = '';
 
-        // 编辑器管理的文本发生改变后会主动触发
-        editor.updated(function () {
-            navItem.setAttribute('modify', 'yes');
-        });
-
-        currentInfo.editor = editor;
-    }
-
-    // 关闭
-    navItem_close.addEventListener('click', function (event) {
-        event.stopPropagation();
-
-        if (navItem.getAttribute('modify') == 'yes') {
-            if (!window.confirm('有修改内容未保存，是否确认关闭？')) return;
-        }
-
-        // 如果当前是活动窗口
-        if (navItem.getAttribute('active') == 'yes') {
-
-            // 如果存在前兄弟
-            if (navItem.previousElementSibling) {
-                navItem.previousElementSibling.click();
+            while (currentChar != '\n' && currentChar != null) {
+                currentBlock += currentChar;
+                next();
             }
 
-            // 如果存在后兄弟
-            else if (navItem.nextElementSibling) {
-                navItem.nextElementSibling.click();
+            blocks.push({
+                value: currentBlock,
+                type: "comment-single"
+            });
+
+        }
+
+        // 如果是结束
+        //  }
+        else if (currentChar == '}') {
+
+            blocks.push({
+                value: "}",
+                type: "end"
+            });
+
+            next();
+
+        }
+
+        // 余下，只有两种情况：
+        // 1.如是是开始
+        //  xxx {
+        // 2.可能是一个语句
+        //  xxx : xxx ;
+        // 这两种都需要进一步匹配
+        else {
+
+            currentBlock = '';
+
+            // 目前先没有考虑下列情况：
+            // 语句 content:";"
+            while (currentChar != '{' && currentChar != ';' && currentChar != null) {
+                currentBlock += currentChar;
+                next();
             }
 
-            // 否则就需要重置一个参数
-            else {
-                setCurrentInfo(null);
+            if (currentChar == null) {
+                throw new Error('Statement or code block missing closure.');
             }
+
+            blocks.push({
+                value: currentBlock + currentChar,
+                type: {
+                    '{': "begin",
+                    ';': 'statement'
+                }[currentChar]
+            });
+
+            next();
+
         }
 
-        // 关闭自己
-        if (menuEl) menuEl.setAttribute('load', 'no');
-        remove(navItem);
-        remove(editorItem);
-    });
+    }
 
-    // 切换
-    navItem.addEventListener('click', function () {
-        var j;
-
-        // 导航切换
-        var navNodes = navRootEl.children;
-        for (j = 0; j < navNodes.length; j++) {
-            navNodes[j].setAttribute('active', 'no');
-        }
-        navItem.setAttribute('active', 'yes');
-
-        // 内容切换
-        var editorNodes = editorRootEl.children;
-        for (j = 1; j < editorNodes.length; j++) {
-            editorNodes[j].style.display = 'none';
-        }
-        editorItem.style.display = '';
-
-        // 记录
-        setCurrentInfo(currentInfo);
-
-    });
-    navItem.click();
-
-    // 菜单记录对应的导航
-    if (menuEl) menuEl._navItem_ = navItem;
-
+    return blocks;
 };
+
+
+module.exports = function (source) {
+
+    // 分析出代码块
+
+    var blocks = analyseBlock(source);
+
+    // 根据代码块获得最终代码
+
+    var i, j, cssCode = "", preSelectorArray = [], deep = 0;
+    for (i = 0; i < blocks.length; i++) {
+
+        // 注释 double
+        if (blocks[i].type == 'comment-double') {
+
+            cssCode += blocks[i].value;
+
+        }
+
+        // 注释 single
+        else if (blocks[i].type == 'comment-single') {
+
+            cssCode += "\n/* " + blocks[i].value + " */\n";
+
+        }
+
+        // 开始
+        else if (blocks[i].type == 'begin') {
+
+            var preSplit = blocks[i].value.split(',');
+            var preSelect = [];
+            for (j = 0; j < preSplit.length; j++) {
+
+                // 去掉两端的空格
+                preSelect[j] = preSplit[j].replace(/\{$/, '').trim();
+
+                // 判断拼接方式
+                if (/^&/.test(preSelect[j])) {
+                    preSelect[j] = preSelect[j].replace(/^&/, '');
+                } else {
+                    preSelect[j] = " " + preSelect[j];
+                }
+
+            }
+
+            // 登记到前缀数组
+            preSelectorArray[deep] = preSelect;
+            deep += 1;
+        }
+
+        // 结束
+        else if (blocks[i].type == 'end') {
+
+            deep -= 1;
+
+        }
+
+        // 语句
+        else if (blocks[i].type == 'statement') {
+
+            // 如果是第一个
+            j = 1;
+            var preType = blocks[i - j].type;
+            while (['comment-double', 'comment-single'].indexOf(preType) > -1) {
+                j += 1;
+                preType = blocks[i - j].type;
+            }
+            if (['end', 'begin'].indexOf(preType) > -1) {
+                cssCode += toSelector(preSelectorArray, deep);
+            }
+
+            cssCode += "\n" + blocks[i].value + "\n";
+
+            // 如果是最后一个
+            j = 1;
+            var nextType = blocks[i + j].type;
+            while (['comment-double', 'comment-single'].indexOf(nextType) > -1) {
+                j += 1;
+                nextType = blocks[i + j].type;
+            }
+            if (['end', 'begin'].indexOf(nextType) > -1) {
+                cssCode += "\n}\n";
+            }
+
+        }
+
+    }
+
+    return cssCode;
+};
+        
+                __pkg__scope_bundle__.default= module.exports;
+        
+                
 
     return __pkg__scope_bundle__;
 }
@@ -641,30 +353,30 @@ __pkg__scope_bundle__.default= function (navRootEl, editorRootEl, fileName, file
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/editor/index
 /*****************************************************************/
-window.__pkg__bundleSrc__['169']=function(){
+window.__pkg__bundleSrc__['172']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     
-__pkg__scope_args__=window.__pkg__getBundle('170');
+__pkg__scope_args__=window.__pkg__getBundle('173');
 var trigger =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('69');
+__pkg__scope_args__=window.__pkg__getBundle('70');
 var copy =__pkg__scope_args__.default;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('56');
+__pkg__scope_args__=window.__pkg__getBundle('57');
 var isElement =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('31');
+__pkg__scope_args__=window.__pkg__getBundle('32');
 var isString =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('32');
+__pkg__scope_args__=window.__pkg__getBundle('33');
 var isFunction =__pkg__scope_args__.default;
 
 
 // 核心方法和工具方法
 
-__pkg__scope_args__=window.__pkg__getBundle('171');
+__pkg__scope_args__=window.__pkg__getBundle('174');
 var textWidth=__pkg__scope_args__.textWidth;
 var bestLeftNum=__pkg__scope_args__.bestLeftNum;
 var calcCanvasXY=__pkg__scope_args__.calcCanvasXY;
@@ -672,11 +384,11 @@ var selectIsNotBlank=__pkg__scope_args__.selectIsNotBlank;
 var toTemplate=__pkg__scope_args__.toTemplate;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('172');
+__pkg__scope_args__=window.__pkg__getBundle('175');
 var initDom=__pkg__scope_args__.initDom;
 var initView=__pkg__scope_args__.initView;
 
-__pkg__scope_args__=window.__pkg__getBundle('177');
+__pkg__scope_args__=window.__pkg__getBundle('180');
 var updateView=__pkg__scope_args__.updateView;
 var updateSelectView=__pkg__scope_args__.updateSelectView;
 var updateCursorPosition=__pkg__scope_args__.updateCursorPosition;
@@ -684,20 +396,20 @@ var updateCanvasSize=__pkg__scope_args__.updateCanvasSize;
 var cancelSelect=__pkg__scope_args__.cancelSelect;
 var deleteSelect=__pkg__scope_args__.deleteSelect;
 
-__pkg__scope_args__=window.__pkg__getBundle('180');
+__pkg__scope_args__=window.__pkg__getBundle('183');
 var bindEvent =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('182');
+__pkg__scope_args__=window.__pkg__getBundle('185');
 var diff =__pkg__scope_args__.default;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('183');
+__pkg__scope_args__=window.__pkg__getBundle('186');
 var filterText =__pkg__scope_args__.default;
 
 
 // 内置着色器方法
 
-__pkg__scope_args__=window.__pkg__getBundle('184');
+__pkg__scope_args__=window.__pkg__getBundle('187');
 var innerShader =__pkg__scope_args__.default;
 
 
@@ -904,7 +616,7 @@ __pkg__scope_bundle__.default= editor;
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/trigger
 /*****************************************************************/
-window.__pkg__bundleSrc__['170']=function(){
+window.__pkg__bundleSrc__['173']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
       // 触发事件
@@ -934,13 +646,13 @@ window.__pkg__bundleSrc__['170']=function(){
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/copy
 /*****************************************************************/
-window.__pkg__bundleSrc__['69']=function(){
+window.__pkg__bundleSrc__['70']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('32');
+    __pkg__scope_args__=window.__pkg__getBundle('33');
 var isFunction =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('55');
+__pkg__scope_args__=window.__pkg__getBundle('56');
 var appendTo =__pkg__scope_args__.default;
 
 
@@ -973,7 +685,7 @@ __pkg__scope_bundle__.default= function (text, callback, errorback) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/editor/edit-view/tool
 /*****************************************************************/
-window.__pkg__bundleSrc__['171']=function(){
+window.__pkg__bundleSrc__['174']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     
@@ -1084,25 +796,25 @@ __pkg__scope_bundle__.getInputMessage=function(editor) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/editor/edit-view/init
 /*****************************************************************/
-window.__pkg__bundleSrc__['172']=function(){
+window.__pkg__bundleSrc__['175']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('173');
+    __pkg__scope_args__=window.__pkg__getBundle('176');
 var setStyle =__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
 var bind =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('55');
+__pkg__scope_args__=window.__pkg__getBundle('56');
 var appendTo =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('174');
+__pkg__scope_args__=window.__pkg__getBundle('177');
 var stopPropagation =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('175');
+__pkg__scope_args__=window.__pkg__getBundle('178');
 var preventDefault =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('176');
+__pkg__scope_args__=window.__pkg__getBundle('179');
 var attr =__pkg__scope_args__.default;
 
 
@@ -1231,7 +943,7 @@ __pkg__scope_bundle__.initView=function() {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/setStyle
 /*****************************************************************/
-window.__pkg__bundleSrc__['173']=function(){
+window.__pkg__bundleSrc__['176']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 修改样式
@@ -1247,7 +959,7 @@ __pkg__scope_bundle__.default= function (el, styles) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/stopPropagation
 /*****************************************************************/
-window.__pkg__bundleSrc__['174']=function(){
+window.__pkg__bundleSrc__['177']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 阻止冒泡
@@ -1266,7 +978,7 @@ __pkg__scope_bundle__.default= function (event) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/preventDefault
 /*****************************************************************/
-window.__pkg__bundleSrc__['175']=function(){
+window.__pkg__bundleSrc__['178']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 阻止默认事件
@@ -1285,7 +997,7 @@ __pkg__scope_bundle__.default= function (event) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/attr
 /*****************************************************************/
-window.__pkg__bundleSrc__['176']=function(){
+window.__pkg__bundleSrc__['179']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 修改属性
@@ -1301,22 +1013,22 @@ __pkg__scope_bundle__.default= function (el, attrs) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/editor/edit-view/update
 /*****************************************************************/
-window.__pkg__bundleSrc__['177']=function(){
+window.__pkg__bundleSrc__['180']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('173');
+    __pkg__scope_args__=window.__pkg__getBundle('176');
 var setStyle =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('176');
+__pkg__scope_args__=window.__pkg__getBundle('179');
 var attr =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('178');
+__pkg__scope_args__=window.__pkg__getBundle('181');
 var prependTo =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('179');
+__pkg__scope_args__=window.__pkg__getBundle('182');
 var after =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('33');
+__pkg__scope_args__=window.__pkg__getBundle('34');
 var remove =__pkg__scope_args__.default;
 
 
@@ -1532,13 +1244,13 @@ __pkg__scope_bundle__.deleteSelect=function() {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/prependTo
 /*****************************************************************/
-window.__pkg__bundleSrc__['178']=function(){
+window.__pkg__bundleSrc__['181']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('56');
+    __pkg__scope_args__=window.__pkg__getBundle('57');
 var isElement =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('57');
+__pkg__scope_args__=window.__pkg__getBundle('58');
 var toNode =__pkg__scope_args__.default;
 
 
@@ -1555,13 +1267,13 @@ __pkg__scope_bundle__.default= function (el, template) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/after
 /*****************************************************************/
-window.__pkg__bundleSrc__['179']=function(){
+window.__pkg__bundleSrc__['182']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('56');
+    __pkg__scope_args__=window.__pkg__getBundle('57');
 var isElement =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('57');
+__pkg__scope_args__=window.__pkg__getBundle('58');
 var toNode =__pkg__scope_args__.default;
 
 
@@ -1579,31 +1291,31 @@ __pkg__scope_bundle__.default= function (el, template) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/editor/edit-view/bind
 /*****************************************************************/
-window.__pkg__bundleSrc__['180']=function(){
+window.__pkg__bundleSrc__['183']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('181');
+    __pkg__scope_args__=window.__pkg__getBundle('184');
 var getKeyString=__pkg__scope_args__.getKeyString;
 
-__pkg__scope_args__=window.__pkg__getBundle('32');
+__pkg__scope_args__=window.__pkg__getBundle('33');
 var isFunction =__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
 var bind =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('117');
+__pkg__scope_args__=window.__pkg__getBundle('120');
 var mousePosition =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('69');
+__pkg__scope_args__=window.__pkg__getBundle('70');
 var copy =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('174');
+__pkg__scope_args__=window.__pkg__getBundle('177');
 var stopPropagation =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('175');
+__pkg__scope_args__=window.__pkg__getBundle('178');
 var preventDefault =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('171');
+__pkg__scope_args__=window.__pkg__getBundle('174');
 var getInputMessage=__pkg__scope_args__.getInputMessage;
 
 
@@ -2158,9 +1870,214 @@ __pkg__scope_bundle__.default= function () {
 }
 
 /*************************** [bundle] ****************************/
+// Original file:./src/tool/keyCode
+/*****************************************************************/
+window.__pkg__bundleSrc__['184']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    // 字典表
+var dictionary = {
+
+    // 数字
+    48: [0, ')'],
+    49: [1, '!'],
+    50: [2, '@'],
+    51: [3, '#'],
+    52: [4, '$'],
+    53: [5, '%'],
+    54: [6, '^'],
+    55: [7, '&'],
+    56: [8, '*'],
+    57: [9, '('],
+    96: [0, 0],
+    97: 1,
+    98: 2,
+    99: 3,
+    100: 4,
+    101: 5,
+    102: 6,
+    103: 7,
+    104: 8,
+    105: 9,
+    106: "*",
+    107: "+",
+    109: "-",
+    110: ".",
+    111: "/",
+
+    // 字母
+    65: ["a", "A"],
+    66: ["b", "B"],
+    67: ["c", "C"],
+    68: ["d", "D"],
+    69: ["e", "E"],
+    70: ["f", "F"],
+    71: ["g", "G"],
+    72: ["h", "H"],
+    73: ["i", "I"],
+    74: ["j", "J"],
+    75: ["k", "K"],
+    76: ["l", "L"],
+    77: ["m", "M"],
+    78: ["n", "N"],
+    79: ["o", "O"],
+    80: ["p", "P"],
+    81: ["q", "Q"],
+    82: ["r", "R"],
+    83: ["s", "S"],
+    84: ["t", "T"],
+    85: ["u", "U"],
+    86: ["v", "V"],
+    87: ["w", "W"],
+    88: ["x", "X"],
+    89: ["y", "Y"],
+    90: ["z", "Z"],
+
+    // 方向
+    37: "left",
+    38: "up",
+    39: "right",
+    40: "down",
+    33: "page up",
+    34: "page down",
+    35: "end",
+    36: "home",
+
+    // 控制键
+    16: "shift",
+    17: "ctrl",
+    18: "alt",
+    91: "command",
+    92: "command",
+    93: "command",
+    224: "command",
+    9: "tab",
+    20: "caps lock",
+    32: "spacebar",
+    8: "backspace",
+    13: "enter",
+    27: "esc",
+    46: "delete",
+    45: "insert",
+    144: "number lock",
+    145: "scroll lock",
+    12: "clear",
+    19: "pause",
+
+    // 功能键
+    112: "f1",
+    113: "f2",
+    114: "f3",
+    115: "f4",
+    116: "f5",
+    117: "f6",
+    118: "f7",
+    119: "f8",
+    120: "f9",
+    121: "f10",
+    122: "f11",
+    123: "f12",
+
+    // 余下键
+    189: ["-", "_"],
+    187: ["=", "+"],
+    219: ["[", "{"],
+    221: ["]", "}"],
+    220: ["\\", "|"],
+    186: [";", ":"],
+    222: ["'", '"'],
+    188: [",", "<"],
+    190: [".", ">"],
+    191: ["/", "?"],
+    192: ["`", "~"]
+
+};
+
+// 非独立键字典
+var help_key = ["shift", "ctrl", "alt"];
+
+// 返回键盘此时按下的键的组合结果
+var keyCode = function (event) {
+    event = event || window.event;
+
+    var keycode = event.keyCode || event.which;
+    var key = dictionary[keycode] || keycode;
+    if (!key) return;
+    if (key.constructor !== Array) key = [key, key];
+
+    var _key = key[0];
+
+    var shift = event.shiftKey ? "shift+" : "",
+        alt = event.altKey ? "alt+" : "",
+        ctrl = event.ctrlKey ? "ctrl+" : "";
+
+    var resultKey = "",
+        preKey = ctrl + shift + alt;
+
+    if (help_key.indexOf(key[0]) >= 0) {
+        key[0] = key[1] = "";
+    }
+
+    // 判断是否按下了caps lock
+    var lockPress = event.code == "Key" + event.key && !shift;
+
+    // 只有字母（且没有按下功能Ctrl、shift或alt）区分大小写
+    resultKey = (preKey + ((preKey == '' && lockPress) ? key[1] : key[0]));
+
+    if (key[0] == "") {
+        resultKey = resultKey.replace(/\+$/, '');
+    }
+
+    return resultKey == '' ? _key : resultKey;
+};
+
+__pkg__scope_bundle__.getKeyString = keyCode;
+
+/**
+ * 获取键盘此时按下的键的组合结果
+ * @param {Function} callback 回调，键盘有键被按下的时候触发
+ * @return {Function} 返回一个函数，执行此函数可以取消键盘监听
+ * @examples
+ *  keyCode(function (data) {
+ *      console.log(data);
+ *  });
+ */
+__pkg__scope_bundle__.default= function (callback) {
+
+    // 记录MacOS的command是否被按下
+    var macCommand = false;
+
+    var doKeydown = function (event) {
+        var keyStringCode = keyCode(event);
+        if (/command/.test(keyStringCode)) macCommand = true;
+
+        if (macCommand && !/command/.test(keyStringCode) && !/ctrl/.test(keyStringCode)) keyStringCode = "ctrl+" + keyStringCode;
+        callback(keyStringCode.replace(/command/g, 'ctrl').replace('ctrl+ctrl', 'ctrl'), event);
+    };
+
+    var doKeyup = function (event) {
+        var keyStringCode = keyCode(event);
+        if (/command/.test(keyStringCode)) macCommand = false;
+    };
+
+    // 在body上注册
+    document.body.addEventListener('keydown', doKeydown, false);
+    document.body.addEventListener('keyup', doKeyup, false);
+
+    // 返回取消监听函数
+    return function () {
+        document.body.removeEventListener('keydown', doKeydown, false);
+        document.body.removeEventListener('keyup', doKeyup, false);
+    }
+};
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
 // Original file:./src/tool/xhtml/mousePosition
 /*****************************************************************/
-window.__pkg__bundleSrc__['117']=function(){
+window.__pkg__bundleSrc__['120']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 获取鼠标相对特定元素左上角位置
@@ -2189,7 +2106,7 @@ __pkg__scope_bundle__.default= function (el, event) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/editor/edit-view/diff
 /*****************************************************************/
-window.__pkg__bundleSrc__['182']=function(){
+window.__pkg__bundleSrc__['185']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     
@@ -2271,7 +2188,7 @@ __pkg__scope_bundle__.default= function (newFormatData) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/editor/edit-view/filter
 /*****************************************************************/
-window.__pkg__bundleSrc__['183']=function(){
+window.__pkg__bundleSrc__['186']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     
@@ -2294,7 +2211,7 @@ __pkg__scope_bundle__.default= function (oralStr) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/shader/index
 /*****************************************************************/
-window.__pkg__bundleSrc__['184']=function(){
+window.__pkg__bundleSrc__['187']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     /**
@@ -2345,13 +2262,13 @@ var initConfig = function (init, data) {
     return init;
 };
 
-__pkg__scope_args__=window.__pkg__getBundle('185');
+__pkg__scope_args__=window.__pkg__getBundle('188');
 var _inner_HTML_shader =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('186');
+__pkg__scope_args__=window.__pkg__getBundle('189');
 var _inner_CSS_shader =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('187');
+__pkg__scope_args__=window.__pkg__getBundle('190');
 var _inner_ES_shader =__pkg__scope_args__.default;
 
 
@@ -2424,13 +2341,13 @@ __pkg__scope_bundle__.default= function (lang, colors) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/shader/html
 /*****************************************************************/
-window.__pkg__bundleSrc__['185']=function(){
+window.__pkg__bundleSrc__['188']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('186');
+    __pkg__scope_args__=window.__pkg__getBundle('189');
 var _inner_CSS_shader =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('187');
+__pkg__scope_args__=window.__pkg__getBundle('190');
 var _inner_ES_shader =__pkg__scope_args__.default;
 
 
@@ -2704,7 +2621,7 @@ __pkg__scope_bundle__.default= function (textString, colors) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/shader/css
 /*****************************************************************/
-window.__pkg__bundleSrc__['186']=function(){
+window.__pkg__bundleSrc__['189']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_bundle__.default= function (textString, colors) {
@@ -2831,7 +2748,7 @@ window.__pkg__bundleSrc__['186']=function(){
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/shader/javascript
 /*****************************************************************/
-window.__pkg__bundleSrc__['187']=function(){
+window.__pkg__bundleSrc__['190']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // JS关键字
@@ -3013,172 +2930,6 @@ __pkg__scope_bundle__.default= function (textString, colors) {
     return shaderArray;
 }
 
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/pages/code-editor/getTypeName
-/*****************************************************************/
-window.__pkg__bundleSrc__['246']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('247');
-var mimeTypes =__pkg__scope_args__.default;
-
-
-__pkg__scope_bundle__.default= function (name) {
-    var typeName = name.split('.').pop().toLowerCase();
-
-    // 特殊类型
-    if (['html', 'css', 'js', 'jsx', 'ts', 'tsx', 'json', 'scss', 'sass', 'vue'].indexOf(typeName) > -1) {
-        return typeName;
-    }
-
-    // 余下的由类型文件判断
-    else {
-
-        typeName = (mimeTypes[typeName] || "").split('/')[0];
-        if (['image'].indexOf(typeName) > -1) {
-            return typeName;
-        }
-
-    }
-
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./nodejs/mime.types
-/*****************************************************************/
-window.__pkg__bundleSrc__['247']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    
-
-                var module={
-                    exports:{}
-                };
-                var exports=module.exports;
-        
-                module.exports = {
-  "html": "text/html",
-  "htm": "text/html",
-  "shtml": "text/html",
-  "css": "text/css",
-  "xml": "text/xml",
-  "gif": "image/gif",
-  "jpeg": "image/jpeg",
-  "jpg": "image/jpeg",
-  "js": "application/javascript",
-  "atom": "application/atom+xml",
-  "rss": "application/rss+xml",
-
-  "mml": "text/mathml",
-  "txt": "text/plain",
-  "jad": "text/vnd.sun.j2me.app-descriptor",
-  "wml": "text/vnd.wap.wml",
-  "htc": "text/x-component",
-
-  "png": "image/png",
-  "tif": "image/tiff",
-  "tiff": "image/tiff",
-  "wbmp": "image/vnd.wap.wbmp",
-  "ico": "image/x-icon",
-  "jng": "image/x-jng",
-  "bmp": "image/x-ms-bmp",
-  "svg": "image/svg+xml",
-  "svgz": "image/svg+xml",
-  "webp": "image/webp",
-
-  "woff": "application/font-woff",
-  "jar": "application/java-archive",
-  "war": "application/java-archive",
-  "ear": "application/java-archive",
-  "json": "application/json",
-  "hqx": "application/mac-binhex40",
-  "doc": "application/msword",
-  "pdf": "application/pdf",
-  "ps": "application/postscript",
-  "eps": "application/postscript",
-  "ai": "application/postscript",
-  "rtf": "application/rtf",
-  "m3u8": "application/vnd.apple.mpegurl",
-  "xls": "application/vnd.ms-excel",
-  "eot": "application/vnd.ms-fontobject",
-  "ppt": "application/vnd.ms-powerpoint",
-  "wmlc": "application/vnd.wap.wmlc",
-  "kml": "application/vnd.google-earth.kml+xml",
-  "kmz": "application/vnd.google-earth.kmz",
-  "7z": "application/x-7z-compressed",
-  "cco": "application/x-cocoa",
-  "jardiff": "application/x-java-archive-diff",
-  "jnlp": "application/x-java-jnlp-file",
-  "run": "application/x-makeself",
-  "pl": "application/x-perl",
-  "pm": "application/x-perl",
-  "prc": "application/x-pilot",
-  "pdb": "application/x-pilot",
-  "rar": "application/x-rar-compressed",
-  "rpm": "application/x-redhat-package-manager",
-  "sea": "application/x-sea",
-  "swf": "application/x-shockwave-flash",
-  "sit": "application/x-stuffit",
-  "tcl": "application/x-tcl",
-  "tk": "application/x-tcl",
-  "der": "application/x-x509-ca-cert",
-  "pem": "application/x-x509-ca-cert",
-  "crt": "application/x-x509-ca-cert",
-  "xpi": "application/x-xpinstall",
-  "xhtml": "application/xhtml+xml",
-  "xspf": "application/xspf+xml",
-  "zip": "application/zip",
-
-  "bin": "application/octet-stream",
-  "exe": "application/octet-stream",
-  "dll": "application/octet-stream",
-  "deb": "application/octet-stream",
-  "dmg": "application/octet-stream",
-  "iso": "application/octet-stream",
-  "img": "application/octet-stream",
-  "msi": "application/octet-stream",
-  "msp": "application/octet-stream",
-  "msm": "application/octet-stream",
-
-  "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-
-  "mid": "audio/midi",
-  "midi": "audio/midi",
-  "kar": "audio/midi",
-  "mp3": "audio/mpeg",
-  "ogg": "audio/ogg",
-  "m4a": "audio/x-m4a",
-  "ra": "audio/x-realaudio",
-
-  "3gpp": "video/3gpp",
-  "3gp": "video/3gpp",
-  "ts": "video/mp2t",
-  "mp4": "video/mp4",
-  "mpeg": "video/mpeg",
-  "mpg": "video/mpeg",
-  "mov": "video/quicktime",
-  "webm": "video/webm",
-  "flv": "video/x-flv",
-  "m4v": "video/x-m4v",
-  "mng": "video/x-mng",
-  "asx": "video/x-ms-asf",
-  "asf": "video/x-ms-asf",
-  "wmv": "video/x-ms-wmv",
-  "avi": "video/x-msvideo"
-};
-        
-                __pkg__scope_bundle__.default= module.exports;
-        
-                
 
     return __pkg__scope_bundle__;
 }

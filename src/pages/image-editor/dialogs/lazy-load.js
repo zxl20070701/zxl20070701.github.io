@@ -8,6 +8,11 @@ export default {
     // 保存
     save: function () {
         return import('./save/index.js')
+    },
+
+    // 文字
+    text: function () {
+        return import('./text/index.js')
     }
 
 };

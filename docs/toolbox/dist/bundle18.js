@@ -1,128 +1,275 @@
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/index.js
+// Original file:./src/pages/image-editor/index.js
 /*****************************************************************/
-window.__pkg__bundleSrc__['81']=function(){
+window.__pkg__bundleSrc__['83']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('197');
+    __pkg__scope_args__=window.__pkg__getBundle('191');
 var template =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('198');
+__pkg__scope_args__=window.__pkg__getBundle('192');
 
 
-__pkg__scope_args__=window.__pkg__getBundle('199');
+__pkg__scope_args__=window.__pkg__getBundle('193');
 var lazyDialogs =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('202');
+__pkg__scope_args__=window.__pkg__getBundle('197');
 var lazyWins =__pkg__scope_args__.default;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('33');
+__pkg__scope_args__=window.__pkg__getBundle('200');
+var imageToCanvas =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('155');
+var canvasRender =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('184');
+var getKeyCode =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('22');
+var bind =__pkg__scope_args__.default;
+
+__pkg__scope_args__=window.__pkg__getBundle('34');
 var remove =__pkg__scope_args__.default;
 
+__pkg__scope_args__=window.__pkg__getBundle('32');
+var isString =__pkg__scope_args__.default;
+
+
+__pkg__scope_args__=window.__pkg__getBundle('201');
+var clamp=__pkg__scope_args__.clamp;
+
+__pkg__scope_args__=window.__pkg__getBundle('202');
+var mergeRect=__pkg__scope_args__.mergeRect;
+var pointsRect=__pkg__scope_args__.pointsRect;
+
+__pkg__scope_args__=window.__pkg__getBundle('203');
+var pickColor=__pkg__scope_args__.pickColor;
+var eraseSegment=__pkg__scope_args__.eraseSegment;
+
+__pkg__scope_args__=window.__pkg__getBundle('204');
+var drawShape =__pkg__scope_args__.default;
+
 __pkg__scope_args__=window.__pkg__getBundle('205');
-var doResize =__pkg__scope_args__.default;
+var drawTextBlock =__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('206');
-var webglRender =__pkg__scope_args__.default;
+var composite =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('212');
-var Matrix4 =__pkg__scope_args__.default;
+__pkg__scope_args__=window.__pkg__getBundle('207');
+var nearestVisibleIndex=__pkg__scope_args__.nearestVisibleIndex;
+var firstVisibleIndex=__pkg__scope_args__.firstVisibleIndex;
 
-__pkg__scope_args__=window.__pkg__getBundle('217');
-var viewHandler =__pkg__scope_args__.default;
+__pkg__scope_args__=window.__pkg__getBundle('208');
+var contentOffset=__pkg__scope_args__.contentOffset;
+var resample=__pkg__scope_args__.resample;
 
-__pkg__scope_args__=window.__pkg__getBundle('218');
-var downloadJSON=__pkg__scope_args__.downloadJSON;
+__pkg__scope_args__=window.__pkg__getBundle('209');
+var drawToolCursor =__pkg__scope_args__.default;
 
-__pkg__scope_args__=window.__pkg__getBundle('219');
-var assemble =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('220');
-var getColorFactory =__pkg__scope_args__.default;
-
-
-__pkg__scope_args__=window.__pkg__getBundle('221');
-var mainView=__pkg__scope_args__.mainView;
-var axios=__pkg__scope_args__.axios;
-
-__pkg__scope_args__=window.__pkg__getBundle('234');
-var UpToDown=__pkg__scope_args__.UpToDown;
-var DownToUp=__pkg__scope_args__.DownToUp;
+__pkg__scope_args__=window.__pkg__getBundle('210');
+var zoomAnchor=__pkg__scope_args__.zoomAnchor;
+var fitView as fitViewCalc=__pkg__scope_args__.fitView as fitViewCalc;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('222');
-var cylinderFactory =__pkg__scope_args__.default;
+// 绑定事件并返回解绑方法
+function listen(el, type, handler) {
+    bind(el, type, handler);
 
-__pkg__scope_args__=window.__pkg__getBundle('232');
-var sphereFactory =__pkg__scope_args__.default;
+    return function () {
+        if (el.removeEventListener) {
+            el.removeEventListener(type, handler, false);
+        } else if (el.detachEvent) {
+            el.detachEvent('on' + type, handler);
+        }
+    };
+}
 
-__pkg__scope_args__=window.__pkg__getBundle('226');
-var prismFactory =__pkg__scope_args__.default;
+__pkg__scope_bundle__.default= function (obj, props) {
+    var wins = {}, painter, cursorPainter, layerRootEl, stageEl;
+    var layerSeq = 0;
+    var layerNameSeq = 0;
 
+    // 最后一次鼠标位置（画布坐标）
+    var lastPoint = null;
 
-var geometry = {
-    sphere: sphereFactory(),
-    cylinder: cylinderFactory(),
-    prism: prismFactory()
-};
+    // 记录鼠标是否按下
+    var mouseIsDown = false;
 
-// 着色器
-__pkg__scope_args__=window.__pkg__getBundle('235');
-var vertexShader =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('236');
-var fragmentShader =__pkg__scope_args__.default;
-
-
-// 标记当前无弹框
-var noDialog = true;
-
-__pkg__scope_bundle__.default= function (obj) {
-    var wins = {};
-
-    var object3D = []; // 记录着当前的模型几何绘制
-
-    var doDraw, stopDoResize;
-    var doDraw_region, __regionList = {}, __getColor, __regionIndex = -1, __regionNeedUpdate = false;
-
+    // 标记当前窗口是否处于聚焦状态
     var isFocus = false;
 
-    return {
-        name: "model-editor",
-        render: template,
-        beforeFocus: function () {
-            document.getElementsByTagName('title')[0].innerText = "3D模型编辑器" + window.systeName;
-            document.getElementById('icon-logo').setAttribute('href', './model-editor.png');
-        },
-        data: {
-            width: obj.ref(0),
-            height: obj.ref(0),
+    // 标记当前无弹框
+    var noDialog = true;
 
+    // 需要解绑的事件
+    var unbinds = [];
+
+    // 当前笔画 / 背景擦除 / 几何绘制 / 抓手拖动
+    var stroke = null, bgErase = null, geo = null, pan = null;
+
+    // 合并重绘
+    var pendingRect = null, rafId = 0;
+
+    return {
+        name: "image-editor",
+        render: template,
+        data: {
+
+            width: obj.ref(700), // 画布的大小
+            height: obj.ref(500),
+
+            left: obj.ref(0), // 画布的位置
+            top: obj.ref(0),
+
+            scale: obj.ref(1), // 画布缩放倍数
+
+            activeTool: obj.ref('move'), // 当前的工具
             isMenuOpen: obj.reactive({}), // 菜单是否打开
+
+            // 图层
+            layers: [],
+
+            // 颜色
+            forecolor: obj.ref('red'), // 前景色
+            backcolor: obj.ref('black'), // 背景色
+
+            // 移动工具
+            move_size: obj.ref(5), // 单次移动距离
+
+            // 橡皮擦
+            eraser_size: obj.ref(10), // 橡皮擦大小
+
+            // 背景橡皮擦
+            eraser_bg_size: obj.ref(10), // 背景橡皮擦大小
+            eraser_bg_tolerance: obj.ref(24), // 容差（0-255）
+            eraser_bg_sample: obj.ref('once'), // once 一次取样 / continue 连续取样
+
+            // 抓手工具
+            drap_size: obj.ref(50), // 单次移动距离
+
+            // 画笔
+            painter_size: obj.ref(10), // 画笔大小
+
+            // 缩放工具
+            resize_direction: obj.ref("amplify"), // 放大（amplify）还是缩小（reduce）
+            resize_velocity: obj.ref(0.1), // 改变速度
+            zoomText: obj.ref('100%'), // 缩放百分比
+
+            // 文字
+            text_size: obj.ref(16), // 文字大小
+            text_align: obj.ref('left'), // 水平对齐 left / center / right
+            text_valign: obj.ref('center'), // 垂直对齐 top / center / bottom
+
+            // 几何绘制
+            geo_shape: obj.ref('rect'), // rect 矩形 / ellipse 椭圆 / line 直线 / arrow 箭头
+            geo_line_width: obj.ref(2), // 线宽
+            geo_fill: obj.ref('no') // 是否填充
+        },
+        beforeFocus: function () {
+            document.getElementsByTagName('title')[0].innerText = "图片编辑器" + window.systeName;
+            document.getElementById('icon-logo').setAttribute('href', './image-editor.png');
         },
         mounted: function () {
-            this.resetEditor();
             var _this = this;
 
+            stageEl = this._refs.editorView.value;
+
+            //  由别的软件触发打开并有初始值
+            if (props.image) {
+                this.width = props.image.width;
+                this.height = props.image.height;
+            }
+
+            // 初始化大小和画笔
+            this.resizeStage(this.width, this.height);
+
             Promise.all([
-                this.$openWin(lazyWins.geometry, {
-                    addGeometry: function () {
-                        _this.addGeometry.apply(_this, arguments)
-                    }
-                }),
-                this.$openWin(lazyWins.modify)
+                this.$openWin(lazyWins.layer),
+                this.$openWin(lazyWins.tool)
             ]).then(function (data) {
                 for (var i = 0; i < data.length; i++) {
                     _this.initWin(data[i].instance._name, data[i]);
                 }
+
+                // 添加背景图层
+                var newLayerCanvas = document.createElement('canvas');
+                newLayerCanvas.width = _this.width;
+                newLayerCanvas.height = _this.height;
+
+                if (props.image) {
+                    newLayerCanvas.getContext("2d").drawImage(props.image, 0, 0);
+                }
+
+                _this.appendLayer(newLayerCanvas, props.image ? props.name : '背景');
             });
+
+            var canvasEl = this._refs.mycanvas.value;
+
+            // 启动键盘监听
+            unbinds.push(getKeyCode(function (keyCode, event) {
+                if (!isFocus || !noDialog) return;
+
+                var tag = event.target && event.target.tagName;
+                if (tag == 'INPUT' || tag == 'TEXTAREA' || tag == 'SELECT') return;
+
+                // 移动（修改图层偏移）
+                if (_this.activeTool == 'move') {
+                    var leftTop = {
+                        "up": [0, -(+_this.move_size || 0)],
+                        "down": [0, +_this.move_size || 0],
+                        "left": [-(+_this.move_size || 0), 0],
+                        "right": [+_this.move_size || 0, 0]
+                    }[keyCode] || false;
+
+                    if (leftTop) _this.doMove(leftTop[0], leftTop[1]);
+                }
+
+                // 抓手工具（平移视图）
+                else if (_this.activeTool == 'drap') {
+                    var step = +_this.drap_size || 0;
+
+                    if (keyCode == 'up') _this.top -= step;
+                    else if (keyCode == 'down') _this.top += step;
+                    else if (keyCode == 'left') _this.left -= step;
+                    else if (keyCode == 'right') _this.left += step;
+                }
+            }));
+
+            // 鼠标按下
+            unbinds.push(listen(canvasEl, 'mousedown', function (event) {
+                _this.onMouseDown(event);
+            }));
+
+            // 鼠标移动
+            unbinds.push(listen(document.body, 'mousemove', function (event) {
+                _this.onMouseMove(event);
+            }));
+
+            // 鼠标松开
+            unbinds.push(listen(document.body, 'mouseup', function () {
+                _this.onMouseUp();
+            }));
+
+            // 失去焦点时复位
+            unbinds.push(listen(window, 'blur', function () {
+                _this.onBlur();
+            }));
+
+            // 鼠标点击（缩放）
+            unbinds.push(listen(canvasEl, 'click', function (event) {
+                _this.onClick(event);
+            }));
         },
         beforeDestory: function () {
+            var i;
 
-            // 取消对画布大小改变的监听
-            if (stopDoResize) stopDoResize();
+            // 解绑所有事件
+            for (i = 0; i < unbinds.length; i++) {
+                unbinds[i]();
+            }
+            unbinds = [];
 
             // 销毁所有的win窗口
             for (var winName in wins) {
@@ -130,8 +277,12 @@ __pkg__scope_bundle__.default= function (obj) {
             }
             this.isMenuOpen = {};
             wins = {};
-        },
 
+            // 释放资源
+            this.layers = [];
+            painter = null;
+            cursorPainter = null;
+        },
         beforeUnfocus: function () {
             isFocus = false;
 
@@ -142,7 +293,6 @@ __pkg__scope_bundle__.default= function (obj) {
                 }
             }
         },
-
         focused: function () {
             isFocus = true;
 
@@ -153,439 +303,1169 @@ __pkg__scope_bundle__.default= function (obj) {
                 }
             }
         },
-
         methods: {
 
-            // 新窗口初始化处理
-            initWin: function (name, data) {
-                wins[name] = data;
-                this.isMenuOpen[name] = true;
+            /**
+             * ------------------------------
+             * 基础
+             * ------------------------------
+             */
+
+            // 屏幕坐标 -> 画布坐标（处理缩放）
+            pointFromEvent: function (event) {
+                var rect = this._refs.mycanvas.value.getBoundingClientRect();
+
+                return {
+                    x: (event.clientX - rect.left) / this.scale,
+                    y: (event.clientY - rect.top) / this.scale
+                };
             },
 
-            triggleFile: function () {
-                this._refs.file.value.click();
+            // 是否在画布范围内
+            inCanvas: function (p) {
+                return p.x >= 0 && p.y >= 0 && p.x <= this.width && p.y <= this.height;
             },
 
-            addGeometry: function (name, x, y, z) {
-                this.$openDialog(lazyDialogs.geometry, {
-                    kind: name,
-                    name: "",
-                    x: x,
-                    y: y,
-                    z: z
-                }).then(function (data) {
-                    var geometryData = geometry[name].apply(null, data.geometry);
-                    var mesh = [];
-                    for (var i = 0; i < geometryData.length; i++) {
-                        mesh.push({
-                            geometry: {
-                                attributes: {
-                                    position: {
-                                        array: geometryData[i].points,
-                                        count: geometryData[i].length,
-                                        itemSize: 3
-                                    }
-                                },
-                                type: DownToUp[geometryData[i].method]
-                            },
-                            material: {
-                                color: {
-                                    r: 0,
-                                    g: 0,
-                                    b: 0,
-                                    alpha: 1
-                                }
-                            }
-                        });
-                    }
+            // 当前活动图层
+            getActiveLayer: function () {
+                var i;
 
-                    object3D.push({
-                        region: data.name,
-                        matrix: Matrix4(),
-                        mesh: mesh
-                    });
+                for (i = 0; i < this.layers.length; i++) {
+                    if (this.layers[i].rootEl.getAttribute('active') == 'yes') return this.layers[i];
+                }
 
-                    doDraw();
+                // 没有选中就默认最上面的图层
+                if (this.layers.length > 0) {
+                    this.layers[0].rootEl.setAttribute('active', 'yes');
+                    return this.layers[0];
+                }
+
+                return null;
+            },
+
+            // 重建画布（画布尺寸变化或打开新图时）
+            resizeStage: function (width, height) {
+                this.width = width;
+                this.height = height;
+
+                painter = canvasRender(this._refs.mycanvas.value, width, height);
+                cursorPainter = canvasRender(this._refs.mycursor.value, width, height);
+
+                pendingRect = null;
+                if (rafId) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = 0;
+                }
+
+                this.renderAll();
+            },
+
+            // 从底到顶合成
+            renderAll: function () {
+                if (!painter) return;
+
+                composite(painter.painter, this.layers, {
+                    width: this.width,
+                    height: this.height
                 });
             },
 
-            doClick: function (event) {
-                if (doDraw_region) {
-                    if (__regionNeedUpdate) doDraw_region();
-                    var regionIndex = __regionList[__getColor(event.offsetX, event.offsetY)] || -1;
-                    if (regionIndex != __regionIndex) {
-                        __regionIndex = regionIndex;
-                        doDraw(true);
+            // 局部重绘（把矩形区域内的合成内容刷新）
+            renderRegion: function (rect) {
+                if (!painter || !rect) return;
 
-                        if (__regionIndex > 0) {
-                            wins.modify.instance.initData({
-                                name: object3D[regionIndex].region
-                            }, {
-                                save: function (data) {
-                                    object3D[regionIndex].region = data.name;
-                                },
-                                delete: function () {
-                                    object3D.splice(regionIndex, 1);
-                                    __regionIndex = -1;
-                                    doDraw();
-                                }
-                            });
-                        } else {
-                            wins.modify.instance.initData();
-                        }
+                composite(painter.painter, this.layers, {
+                    width: this.width,
+                    height: this.height,
+                    rect: rect
+                });
+            },
 
-                    }
+            // 合并重绘
+            scheduleRender: function (rect) {
+                var self = this;
+
+                pendingRect = mergeRect(pendingRect, rect);
+
+                if (rafId) return;
+
+                rafId = window.requestAnimationFrame(function () {
+                    rafId = 0;
+
+                    var r = pendingRect;
+                    pendingRect = null;
+
+                    if (r) self.renderRegion(r);
+                });
+            },
+
+            // 立即完成重绘
+            flushRender: function () {
+                if (rafId) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = 0;
+                }
+
+                if (pendingRect) {
+                    var r = pendingRect;
+                    pendingRect = null;
+                    this.renderRegion(r);
                 }
             },
 
-            // 导入本地文件
-            inputLocalFile: function (event) {
-                var i, files = event.target.files;
+            // 刷新图层缩略图
+            refreshThumb: function (layer) {
+                if (!layer || !layer.iconEl) return;
+                layer.iconEl.style.backgroundImage = "url(" + layer.canvas.toDataURL() + ")";
+            },
 
-                var unsupportFile = "";
-                for (i = 0; i < files.length; i++) {
+            /**
+             * ------------------------------
+             * 鼠标事件
+             * ------------------------------
+             */
 
-                    // JSON文件
-                    if (/\.json$/.test(files[i].name)) {
-                        (function (file) {
-                            var reader = new FileReader();
-                            reader.onload = function () {
-                                try {
-                                    var resultObj = JSON.parse(reader.result);
-                                    if (resultObj.type == "model-eidtor") {
-                                        var _object3D = [object3D[0]];
-                                        for (var j = 0; j < resultObj.value.length; j++) {
-                                            resultObj.value[j].matrix = Matrix4(resultObj.value[j].matrix);
-                                            _object3D.push(resultObj.value[j]);
-                                        }
-                                        object3D = _object3D;
-                                    } else {
-                                        alert("【" + files[i].name + "】不支持的JSON文件");
-                                    }
-                                    doDraw();
-                                } catch (e) {
-                                    alert("【" + files[i].name + "】文件解析出错了");
-                                    console.error(e);
-                                }
-                            };
+            onMouseDown: function (event) {
+                var _this = this;
+                var p = this.pointFromEvent(event);
 
-                            reader.readAsText(file, "utf-8");
-                        })(files[i]);
-                    } else {
+                mouseIsDown = true;
 
-                        // 标记还没有支持的
-                        unsupportFile += files[i].name + ",";
-                    }
+                // 抓手：平移视图
+                if (this.activeTool == 'drap') {
+                    event.preventDefault();
+
+                    pan = {
+                        x: event.clientX,
+                        y: event.clientY,
+                        left: this.left,
+                        top: this.top
+                    };
+
+                    if (stageEl) stageEl.classList.add('panning');
+                    return;
                 }
 
-                // 如果存在还不支持的，提示一下
-                if (unsupportFile.length > 0) {
-                    alert('部分文件由于时间问题，目前不支持打开其格式：【 ' + (unsupportFile.replace(/\,$/, '')) + '】');
+                // 图形类工具只允许从画布内起笔
+                if (!this.inCanvas(p)) return;
+
+                if (this.activeTool == 'eraser' || this.activeTool == 'painter') {
+                    event.preventDefault();
+                    this.startStroke(p, this.activeTool == 'eraser' ? 'erase' : 'paint');
+                } else if (this.activeTool == 'eraser-bg') {
+                    event.preventDefault();
+                    this.startBgErase(p);
+                } else if (this.activeTool == 'geometry') {
+                    event.preventDefault();
+
+                    geo = {
+                        layer: this.ensureDrawLayer(),
+                        start: p,
+                        current: p,
+                        shift: event.shiftKey,
+                        alt: event.altKey
+                    };
+
+                    if (!geo.layer) geo = null;
+                } else if (this.activeTool == 'text') {
+                    event.preventDefault();
+
+                    // 记录落点后再打开弹窗
+                    this.openText(p);
                 }
             },
 
-            // 导出
-            exportFile: function () {
+            onMouseMove: function (event) {
+                var p = this.pointFromEvent(event);
+
+                lastPoint = p;
+                // 光标：移出画布时交还给系统光标，避免“看不见”
+                var insideCanvas = this.inCanvas(p);
+                if (stageEl) stageEl.classList.toggle('outside-canvas', !insideCanvas);
+
+                // 抓手拖动
+                if (mouseIsDown && pan) {
+                    this.left = pan.left + (event.clientX - pan.x);
+                    this.top = pan.top + (event.clientY - pan.y);
+                    return;
+                }
+
+                // 笔画 / 擦除
+                if (mouseIsDown && stroke) {
+                    this.drawSegment(stroke.layer, stroke.last, p, stroke.radius, stroke.mode);
+                    this.scheduleRender(pointsRect(stroke.last, p, stroke.radius + 3));
+                    stroke.last = p;
+                }
+
+                // 背景橡皮擦
+                else if (mouseIsDown && bgErase) {
+                    if (bgErase.mode == 'continue') this.updateBgSample(bgErase, p);
+
+                    this.eraseBgSegment(bgErase, bgErase.last, p);
+                    bgErase.last = p;
+                }
+
+                // 几何绘制预览
+                else if (mouseIsDown && geo) {
+                    geo.current = p;
+                    geo.shift = event.shiftKey;
+                    geo.alt = event.altKey;
+
+                    this.drawGeometryPreview(p);
+                    return;
+                }
+
+                if (insideCanvas) {
+                    this.drawCursor(p);
+                } else if (cursorPainter) {
+                    cursorPainter.clearRect(0, 0, this.width, this.height);
+                }
+            },
+
+            onMouseUp: function () {
+
+                if (stroke) {
+                    this.flushRender();
+                    this.refreshThumb(stroke.layer);
+                    stroke = null;
+                }
+
+                if (bgErase) {
+                    this.flushRender();
+                    this.refreshThumb(bgErase.layer);
+                    bgErase = null;
+                }
+
+                if (geo) {
+                    this.commitGeometry();
+                    geo = null;
+                }
+
+                if (pan) {
+                    pan = null;
+                    if (stageEl) stageEl.classList.remove('panning');
+                }
+
+                mouseIsDown = false;
+
+                // 松开后重绘光标；移出画布则清空交还系统光标
+                if (lastPoint && this.inCanvas(lastPoint)) {
+                    this.drawCursor(lastPoint);
+                } else if (cursorPainter) {
+                    cursorPainter.clearRect(0, 0, this.width, this.height);
+                }
+            },
+
+            onBlur: function () {
+                mouseIsDown = false;
+
+                if (stroke) {
+                    this.flushRender();
+                    this.refreshThumb(stroke.layer);
+                    stroke = null;
+                }
+
+                if (bgErase) {
+                    this.flushRender();
+                    this.refreshThumb(bgErase.layer);
+                    bgErase = null;
+                }
+
+                if (geo) {
+                    cursorPainter.clearRect(0, 0, this.width, this.height);
+                    geo = null;
+                }
+
+                if (pan) {
+                    pan = null;
+                    if (stageEl) stageEl.classList.remove('panning');
+                }
+            },
+
+            onClick: function (event) {
+                if (this.activeTool != 'resize') return;
+
+                // 面板方向 + alt/右键反向
+                var isReduce = this.resize_direction == 'reduce';
+
+                if (event.altKey || event.button == 2) isReduce = !isReduce;
+
+                this.zoomAt(event, this.pointFromEvent(event), isReduce);
+            },
+
+            /**
+             * ------------------------------
+             * 视图（抓手 / 缩放）
+             * ------------------------------
+             */
+
+            // 移动内容（修改图层偏移，不修改位图）
+            doMove: function (dx, dy) {
+                var layer = this.ensureVisibleLayer();
+
+                if (!layer) return;
+
+                layer.x += dx;
+                layer.y += dy;
+
+                this.renderAll();
+            },
+
+            // 以光标为锚点缩放
+            zoomAt: function (event, p, isReduce) {
+                var velocity = +this.resize_velocity;
+
+                if (!isFinite(velocity) || velocity <= 0) velocity = 0.1;
+
+                var stageRect = stageEl.getBoundingClientRect();
+                var mx = event.clientX - stageRect.left;
+                var my = event.clientY - stageRect.top;
+
+                var result = zoomAnchor({
+                    scale: this.scale,
+                    factor: isReduce ? 1 / (1 + velocity) : 1 + velocity,
+                    x: mx,
+                    y: my,
+                    point: p
+                });
+
+                if (!result) return;
+
+                this.scale = result.scale;
+                this.left = result.left;
+                this.top = result.top;
+                this.zoomText = Math.round(result.scale * 100) + "%";
+            },
+
+            // 恢复缩放
+            resetSize: function () {
+                this.scale = 1;
+                this.left = 0;
+                this.top = 0;
+                this.zoomText = "100%";
+            },
+
+            // 适应窗口
+            fitView: function () {
+                if (!stageEl) return;
+
+                var result = fitViewCalc({
+                    stageWidth: stageEl.clientWidth,
+                    stageHeight: stageEl.clientHeight,
+                    width: this.width,
+                    height: this.height
+                });
+
+                if (!result) return;
+
+                this.scale = result.scale;
+                this.left = result.left;
+                this.top = result.top;
+                this.zoomText = Math.round(result.scale * 100) + "%";
+            },
+
+            /**
+             * ------------------------------
+             * 光标
+             * ------------------------------
+             */
+
+            drawCursor: function (p) {
+                if (!cursorPainter) return;
+
+                cursorPainter.clearRect(0, 0, this.width, this.height);
+
+                var tool = this.activeTool;
+
+                cursorPainter.config({
+                    fillStyle: "black",
+                    strokeStyle: "black",
+                    shadowColor: "white",
+                    shadowBlur: 2
+                });
+
+                drawToolCursor(cursorPainter, p, {
+                    tool: tool,
+                    eraserSize: this.eraser_size,
+                    painterSize: this.painter_size,
+                    eraserBgSize: this.eraser_bg_size,
+                    textSize: this.text_size,
+                    textValign: this.text_valign
+                });
+            },
+
+            /**
+             * ------------------------------
+             * 画笔 / 橡皮擦
+             * ------------------------------
+             */
+
+            startStroke: function (p, mode) {
+                var layer = this.ensureDrawLayer();
+
+                if (!layer) return;
+
+                var radius = Math.max(1, +(mode == 'erase' ? this.eraser_size : this.painter_size) || 10);
+
+                stroke = {
+                    layer: layer,
+                    last: p,
+                    radius: radius,
+                    mode: mode
+                };
+
+                this.drawSegment(layer, p, p, radius, mode);
+                this.scheduleRender(pointsRect(p, p, radius + 3));
+            },
+
+            drawSegment: function (layer, from, to, radius, mode) {
+                var ctx = layer.canvas.getContext('2d');
+
+                ctx.save();
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                ctx.lineWidth = radius * 2;
+
+                if (mode == 'erase') {
+                    ctx.globalCompositeOperation = "destination-out";
+                    ctx.strokeStyle = "#000";
+                } else {
+                    ctx.globalCompositeOperation = "source-over";
+                    ctx.strokeStyle = this.forecolor;
+                }
+
+                ctx.beginPath();
+                ctx.moveTo(from.x - layer.x, from.y - layer.y);
+                ctx.lineTo(to.x - layer.x, to.y - layer.y);
+                ctx.stroke();
+
+                ctx.restore();
+            },
+
+            /**
+             * ------------------------------
+             * 背景橡皮擦（取样 + 容差）
+             * ------------------------------
+             */
+
+            startBgErase: function (p) {
+                var layer = this.ensureDrawLayer();
+
+                if (!layer) return;
+
+                var color = pickColor(
+                    layer.canvas.getContext('2d'),
+                    p.x - layer.x,
+                    p.y - layer.y
+                );
+
+                // 透明像素没有可擦除的颜色
+                if (!color) return;
+
+                bgErase = {
+                    layer: layer,
+                    sample: color,
+                    last: p,
+                    mode: this.eraser_bg_sample,
+                    radius: clamp(+this.eraser_bg_size || 10, 1, 200)
+                };
+
+                this.eraseBgSegment(bgErase, p, p);
+            },
+
+            updateBgSample: function (state, p) {
+                var layer = state.layer;
+                var color = pickColor(
+                    layer.canvas.getContext('2d'),
+                    p.x - layer.x,
+                    p.y - layer.y
+                );
+
+                if (color) state.sample = color;
+            },
+
+            eraseBgSegment: function (state, from, to) {
+                var layer = state.layer;
+
+                var box = eraseSegment(layer.canvas.getContext('2d'), {
+                    from: from,
+                    to: to,
+                    sample: state.sample,
+                    radius: state.radius,
+                    tolerance: this.eraser_bg_tolerance,
+                    origin: { x: layer.x, y: layer.y }
+                });
+
+                if (!box) return;
+
+                this.scheduleRender({
+                    x: box.x + layer.x,
+                    y: box.y + layer.y,
+                    width: box.width,
+                    height: box.height
+                });
+            },
+
+            /**
+             * ------------------------------
+             * 几何绘制
+             * ------------------------------
+             */
+
+            drawGeometryPreview: function (p) {
+                cursorPainter.clearRect(0, 0, this.width, this.height);
+
+                cursorPainter.config({
+                    shadowColor: "white",
+                    shadowBlur: 2
+                });
+
+                this.drawGeometryShape(cursorPainter.painter, geo.start, p, {
+                    shift: geo.shift,
+                    alt: geo.alt,
+                    preview: true
+                });
+            },
+
+            commitGeometry: function () {
+                if (!geo || !geo.layer) return;
+
+                var dx = geo.current.x - geo.start.x;
+                var dy = geo.current.y - geo.start.y;
+
+                cursorPainter.clearRect(0, 0, this.width, this.height);
+
+                if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+
+                var layer = geo.layer;
+                var ctx = layer.canvas.getContext('2d');
+                var start = { x: geo.start.x - layer.x, y: geo.start.y - layer.y };
+                var end = { x: geo.current.x - layer.x, y: geo.current.y - layer.y };
+
+                var box = this.drawGeometryShape(ctx, start, end, {
+                    shift: geo.shift,
+                    alt: geo.alt,
+                    preview: false
+                });
+
+                this.scheduleRender({
+                    x: box.x + layer.x,
+                    y: box.y + layer.y,
+                    width: box.width,
+                    height: box.height
+                });
+
+                this.flushRender();
+                this.refreshThumb(layer);
+            },
+
+            // 绘制几何图形（返回包围盒）
+            drawGeometryShape: function (ctx, start, end, opts) {
+                opts = opts || {};
+
+                return drawShape(ctx, start, end, {
+                    shape: this.geo_shape,
+                    lineWidth: this.geo_line_width,
+                    fill: this.geo_fill,
+                    forecolor: this.forecolor,
+                    backcolor: this.backcolor,
+                    shift: opts.shift,
+                    alt: opts.alt,
+                    preview: opts.preview
+                });
+            },
+
+            /**
+             * ------------------------------
+             * 文字
+             * ------------------------------
+             */
+
+            openText: function (p) {
+                var _this = this;
 
                 noDialog = false;
-                this.$openDialog(lazyDialogs.save, {
-                    name: "model",
+
+                this.$openDialog(lazyDialogs.text, {
+                    size: +this.text_size || 16,
+                    color: this.forecolor
                 }).then(function (data) {
+                    var layer = _this.ensureDrawLayer();
 
-                    var object3DArray = [];
-                    for (var i = 1; i < object3D.length; i++) {
-                        object3DArray.push({
-                            region: object3D[i].region,
-                            mesh: object3D[i].mesh,
-                            matrix: object3D[i].matrix.value()
-                        });
-                    }
+                    if (!layer) return;
 
-                    downloadJSON(data.name, {
-                        type: "model-eidtor",
-                        version: "0.1.0",
-                        value: object3DArray
-                    });
-
+                    _this.drawText(layer, p, data.content, +data.size || 16, data.color, _this.text_align, _this.text_valign);
+                }).catch(function () {
+                    // 取消操作
                 }).finally(function () {
                     noDialog = true;
                 });
             },
 
-            // 新建
-            resetEditor: function (event) {
-                object3D = event ? [object3D[0]] : mainView();
-
-                if (event) wins.modify.instance.initData();
-                if (stopDoResize) stopDoResize();
-
-                // 启动画布监听
-                var _this = this;
-                var el = this._refs.mainViewRoot.value;
-
-                // 绘制刻度尺的方法
-                var drawAxis = this.renderAxisView();
-
-                stopDoResize = doResize(el, function () {
-                    _this.width = el.clientWidth;
-                    _this.height = el.clientHeight;
-
-                    setTimeout(function () {
-                        _this.updateView(drawAxis);
-                    });
-
+            drawText: function (layer, p, content, size, color, align, valign) {
+                var box = drawTextBlock(layer.canvas.getContext('2d'), {
+                    point: { x: p.x - layer.x, y: p.y - layer.y },
+                    content: content,
+                    size: size,
+                    color: color,
+                    align: align,
+                    valign: valign,
+                    fallbackColor: this.forecolor
                 });
 
-                if (event) {
-                    alert("新建成功！");
+                this.scheduleRender({
+                    x: box.x + layer.x,
+                    y: box.y + layer.y,
+                    width: box.width,
+                    height: box.height
+                });
+
+                this.flushRender();
+                this.refreshThumb(layer);
+            },
+
+            /**
+             * ------------------------------
+             * 窗口 / 弹框
+             * ------------------------------
+             */
+
+            triggleBtn: function (event, target) {
+                this._refs[target.getAttribute('tag')].value.click();
+            },
+
+            // 下拉框选择（select 不能用 ui-model，会把选项文本吃掉）
+            changeSelect: function (event, target) {
+                var tag = target.getAttribute('tag');
+
+                if (tag) this[tag] = target.value;
+            },
+
+            // 新窗口初始化处理
+            initWin: function (name, data) {
+                wins[name] = data;
+                this.isMenuOpen[name] = true;
+
+                // 统一的数据反馈
+                var _this = this;
+                data.instance.callback = function (key, value) {
+                    // 图层面板命令
+                    if (key == 'layerCommand') {
+                        _this.layerCommand(value);
+                        return;
+                    }
+
+                    _this[key] = value;
+
+                    // 工具切换后清理当前操作状态
+                    if (key == 'activeTool') _this.onToolChange();
+                }
+
+                if (name == 'layer') {
+                    layerRootEl = data.instance._refs.layerList.value;
                 }
             },
 
-            // 根据模型数据进行绘制
-            updateView: function (drawAxis) {
+            onToolChange: function () {
+                mouseIsDown = false;
 
-                //  当前缩放率
-                var rateScale = 5;
+                if (stroke) {
+                    this.flushRender();
+                    this.refreshThumb(stroke.layer);
+                    stroke = null;
+                }
 
-                // 创建3d对象
-                var webgl = webglRender(this._refs.mainView.value);
-                webgl.updateScale(rateScale);
+                if (bgErase) {
+                    this.flushRender();
+                    this.refreshThumb(bgErase.layer);
+                    bgErase = null;
+                }
 
-                // => 区域
-                var webgl_region = webglRender(this._refs.mainView_region.value);
-                webgl_region.updateScale(rateScale);
+                if (geo) {
+                    cursorPainter.clearRect(0, 0, this.width, this.height);
+                    geo = null;
+                }
 
-                // 启用着色器
-                webgl.shader(vertexShader, fragmentShader);
+                if (pan) {
+                    pan = null;
+                    if (stageEl) stageEl.classList.remove('panning');
+                }
 
-                // => 区域
-                webgl_region.shader(vertexShader, fragmentShader);
-
-                // 初始化缓冲区
-                var buffer = webgl.buffer();
-
-                // => 区域
-                var buffer_region = webgl_region.buffer();
-
-                // 获取画笔并开启深度计算
-                var painter = webgl.painter().openDeep();
-
-                // => 区域
-                var painter_region = webgl_region.painter().openDeep();
-
-                // 控制矩阵
-                var matrix = Matrix4().multiply([
-                    1 / 5, 0, 0, 0,
-                    0, 1 / 5, 0, 0,
-                    0, 0, -1 / 5, 0,
-                    0, 0, 0, 1
-                ]).rotate(-0.4, 1, 0, 0);
-
-                // 为了控制不变形而提前计算的比例参数
-                var proportion = webgl._gl_.canvas.clientWidth / webgl._gl_.canvas.clientHeight;
-                var xProportion = 1, yProportion = 1;
-                if (proportion > 1) yProportion = proportion; else xProportion = 1 / proportion;
-                var zProportion = Math.min(xProportion, yProportion);
-
-                //  定义绘制方法
-                doDraw = function (regionNotUpdate) {
-                    drawAxis(matrix);
-
-                    // 区域是否需要更新
-                    __regionNeedUpdate = !regionNotUpdate;
-
-                    // 相机矩阵
-                    webgl.setUniformMatrix4fv('u_camera', Matrix4(matrix.value()).multiply([
-                        xProportion, 0, 0, 0,
-                        0, yProportion, 0, 0,
-                        0, 0, zProportion, 0,
-                        0, 0, 0, 1
-                    ]).value());
-
-                    for (var i = 0; i < object3D.length; i++) {
-
-                        // 物体矩阵
-                        webgl.setUniformMatrix4fv('u_matrix', object3D[i].matrix.value());
-
-                        // 一个个绘制
-                        for (var j = 0; j < object3D[i].mesh.length; j++) {
-
-                            var itemValue = object3D[i].mesh[j];
-
-                            // 设置颜色
-                            if (__regionIndex == i) {
-                                webgl.setUniform4f('u_color', 1, 1, 1, 1);
-                            } else {
-                                webgl.setUniform4f('u_color', itemValue.material.color.r, itemValue.material.color.g, itemValue.material.color.b, itemValue.material.color.alpha);
-                            }
-
-                            // 缓冲区写入数据并分配
-                            buffer.write(new Float32Array(itemValue.geometry.attributes.position.array)).use('a_position', 3, 3, 0);
-
-                            // 绘制
-                            painter[UpToDown[itemValue.geometry.type]](0, itemValue.geometry.attributes.position.count);
-
-                        }
-                    }
-
-                };
-
-                // => 区域
-                doDraw_region = function () {
-
-                    // 相机矩阵
-                    webgl_region.setUniformMatrix4fv('u_camera', Matrix4(matrix.value()).multiply([
-                        xProportion, 0, 0, 0,
-                        0, yProportion, 0, 0,
-                        0, 0, zProportion, 0,
-                        0, 0, 0, 1
-                    ]).value());
-
-                    var regionAssemble = assemble(0, 1, 0.2, 3);
-                    __regionList = {};
-
-                    for (var i = 1; i < object3D.length; i++) {
-
-                        // 物体矩阵
-                        webgl_region.setUniformMatrix4fv('u_matrix', object3D[i].matrix.value());
-
-                        // 设置颜色
-                        var regionColor = regionAssemble();
-
-                        __regionList["rgba(" + regionColor[0] * 255 + "," + regionColor[1] * 255 + "," + regionColor[2] * 255 + "," + 255 + ")"] = i
-                        webgl_region.setUniform4f('u_color', regionColor[0], regionColor[1], regionColor[2], 1);
-
-                        // 一个个绘制
-                        for (var j = 0; j < object3D[i].mesh.length; j++) {
-
-                            var itemValue = object3D[i].mesh[j];
-
-                            // 缓冲区写入数据并分配
-                            buffer_region.write(new Float32Array(itemValue.geometry.attributes.position.array)).use('a_position', 3, 3, 0);
-
-                            // 绘制
-                            painter_region[UpToDown[itemValue.geometry.type]](0, itemValue.geometry.attributes.position.count);
-                        }
-                    }
-
-                    __getColor = getColorFactory(webgl_region._gl_);
-                };
-
-                // 每次调整的幅度
-                var deg = 0.1;
-                viewHandler(function (data) {
-                    if (!isFocus) return;
-
-                    /*
-                     * 修改相机
-                     */
-
-                    // 键盘控制
-                    if (data.type == 'lookUp') {
-
-                    } else if (data.type == 'lookDown') {
-
-                    } else if (data.type == 'lookLeft') {
-
-                    } else if (data.type == 'lookRight') {
-
-                    }
-
-                    // 鼠标拖动或手指控制
-                    else if (data.type == 'rotate') {
-                        matrix.rotate(deg * data.dist * 0.07, data.normal[0], data.normal[1], data.normal[2]);
-                    }
-
-                    // 滚轮控制
-                    else if (data.type == 'scale') {
-                        var baseTimes = 0.98;
-                        var times = data.kind == 'enlarge' ? 2 - baseTimes : baseTimes;
-                        rateScale *= times;
-                        webgl.updateScale(rateScale);
-                    }
-
-                    doDraw();
-                });
-
-                doDraw();
+                cursorPainter.clearRect(0, 0, this.width, this.height);
             },
 
-            // 绘制刻度尺图标
-            renderAxisView: function () {
-                var webgl = webglRender(this._refs.axios.value);
-                webgl.shader(vertexShader, fragmentShader);
-                var buffer = webgl.buffer();
-                var painter = webgl.painter().openDeep();
+            // 窗口控制
+            toggleWin: function (event, target) {
+                var winName = isString(event) ? event : target.getAttribute('tag');
 
-                webgl.setUniformMatrix4fv('u_matrix', Matrix4().value());
+                // 如果已经加载，切换
+                if (wins[winName]) {
+                    wins[winName].el.style.display = this.isMenuOpen[winName] ? "none" : "";
+                    this.isMenuOpen[winName] = !this.isMenuOpen[winName];
+                }
 
-                webgl.updateScale(3);
-
-                var axisValue = axios();
-
-                // 返回绘制方法由主流程控制
-                return function (matrix) {
-                    setTimeout(function () {
-                        webgl.setUniformMatrix4fv('u_camera', matrix.value());
-                        for (var index = 0; index < axisValue.length; index++) {
-                            var itemValue = axisValue[index];
-
-                            webgl.setUniform4f('u_color', itemValue.color[0], itemValue.color[1], itemValue.color[2], itemValue.color[3]);
-                            buffer.write(new Float32Array(itemValue.points)).use('a_position', 3, 3, 0);
-                            painter[itemValue.method](0, itemValue.length);
-
-                        }
+                // 否则打开
+                else {
+                    var _this = this;
+                    this.$openWin(lazyWins[winName]).then(function (data) {
+                        _this.initWin(winName, data);
                     });
+                }
+            },
+
+            /**
+             * ------------------------------
+             * 图像 / 画布
+             * ------------------------------
+             */
+
+            // 图像 / 画布大小
+            editCanvasSize: function () {
+                var _this = this;
+                noDialog = false;
+
+                this.$openDialog(lazyDialogs.size, {
+                    title: "画布大小",
+                    width: this.width,
+                    height: this.height
+                }).then(function (data) {
+
+                    // 计算内容的对齐方式
+                    var offset = contentOffset(
+                        data.changeType,
+                        _this.width,
+                        _this.height,
+                        data.width,
+                        data.height
+                    );
+
+                    // 只移动各层的位置，内容一个像素都不重画
+                    for (var i = 0; i < _this.layers.length; i++) {
+                        _this.layers[i].x += offset.left;
+                        _this.layers[i].y += offset.top;
+                    }
+
+                    _this.resizeStage(data.width, data.height);
+
+                }).catch(function () {
+                    // 取消操作
+                }).finally(function () {
+                    noDialog = true;
+                });
+            },
+
+            // 图像 / 图像大小
+            editImageSize: function () {
+                var _this = this;
+                noDialog = false;
+
+                this.$openDialog(lazyDialogs.size, {
+                    title: "图像大小",
+                    width: this.width,
+                    height: this.height
+                }).then(function (data) {
+                    var oldWidth = _this.width;
+                    var oldHeight = _this.height;
+                    var scaleX = data.width / oldWidth;
+                    var scaleY = data.height / oldHeight;
+                    var i, layer, oldCanvas, newCanvas;
+
+                    // 逐个图层缩放（同步，保证顺序）
+                    for (i = 0; i < _this.layers.length; i++) {
+                        layer = _this.layers[i];
+                        oldCanvas = layer.canvas;
+
+                        newCanvas = resample(oldCanvas, data.width, data.height);
+
+                        layer.canvas = newCanvas;
+                        layer.painter = canvasRender(newCanvas);
+
+                        // 偏移一起缩放
+                        layer.x = layer.x * scaleX;
+                        layer.y = layer.y * scaleY;
+
+                        _this.refreshThumb(layer);
+                    }
+
+                    _this.resizeStage(data.width, data.height);
+
+                }).catch(function () {
+                    // 取消操作
+                }).finally(function () {
+                    noDialog = true;
+                });
+            },
+
+            // 追加新图层
+            // 图层在数组中的位置
+            layerIndex: function (layer) {
+                for (var i = 0; i < this.layers.length; i++) {
+                    if (this.layers[i] === layer) return i;
+                }
+                return -1;
+            },
+
+            // 选中图层
+            activateLayer: function (layer) {
+                for (var i = 0; i < this.layers.length; i++) {
+                    this.layers[i].rootEl.setAttribute('active', 'no');
+                }
+                layer.rootEl.setAttribute('active', 'yes');
+            },
+
+            // 离指定位置最近的可见图层
+            nearestVisible: function (index, skipHiddenSelf) {
+                var i = nearestVisibleIndex(this.layers, index, skipHiddenSelf);
+
+                return i < 0 ? null : this.layers[i];
+            },
+
+            // 第一个可见图层
+            firstVisible: function () {
+                var i = firstVisibleIndex(this.layers);
+
+                return i < 0 ? null : this.layers[i];
+            },
+
+            // 取可见图层（隐藏层自动切到最近可见层，没有就返回 null）
+            ensureVisibleLayer: function () {
+                var layer = this.getActiveLayer();
+                var index, target;
+
+                if (!layer) return null;
+                if (!layer.hidden) return layer;
+
+                index = this.layerIndex(layer);
+                target = this.nearestVisible(index, true) || this.firstVisible();
+
+                if (target) {
+                    this.activateLayer(target);
+                    return target;
+                }
+
+                return null;
+            },
+
+            // 取绘制图层（全部隐藏时自动新建一层）
+            ensureDrawLayer: function () {
+                var layer = this.ensureVisibleLayer();
+
+                if (!layer) layer = this.addLayer();
+
+                return layer;
+            },
+
+            // 显示 / 隐藏
+            toggleLayer: function (layer) {
+                layer.hidden = !layer.hidden;
+                layer.rootEl.setAttribute('hidden', layer.hidden ? 'yes' : 'no');
+
+                // 隐藏当前层后切到最近可见层
+                if (layer.hidden && layer.rootEl.getAttribute('active') == 'yes') {
+                    var target = this.nearestVisible(this.layerIndex(layer), true);
+
+                    if (target) this.activateLayer(target);
+                }
+
+                this.renderAll();
+            },
+
+            // 新增图层（当前层上方）
+            addLayer: function () {
+                var active = this.getActiveLayer();
+                var index = active ? this.layerIndex(active) : 0;
+                var canvas = document.createElement('canvas');
+
+                canvas.width = this.width;
+                canvas.height = this.height;
+
+                this.appendLayer(canvas, '图层 ' + (++layerNameSeq), index);
+
+                // 滚动到可见
+                var el = this.layers[index] && this.layers[index].rootEl;
+                if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+
+                return this.layers[index];
+            },
+
+            // 调整顺序：dir = -1 上移 / +1 下移
+            moveLayer: function (index, dir) {
+                var to = index + dir;
+
+                if (index < 0 || index >= this.layers.length) return;
+                if (to < 0 || to >= this.layers.length) return;
+
+                var tmp = this.layers[index];
+                this.layers[index] = this.layers[to];
+                this.layers[to] = tmp;
+
+                // 按数组顺序重排节点（复用节点，事件不丢）
+                for (var i = 0; i < this.layers.length; i++) {
+                    layerRootEl.appendChild(this.layers[i].rootEl);
+                }
+
+                this.renderAll();
+            },
+
+            // 删除图层
+            removeLayer: function (index) {
+                if (this.layers.length <= 1) return;
+
+                var layer = this.layers[index];
+
+                if (!layer) return;
+
+                var wasActive = layer.rootEl.getAttribute('active') == 'yes';
+
+                this.layers.splice(index, 1);
+                remove(layer.rootEl);
+
+                // 删除当前层后：优先选下方，其次上方
+                if (wasActive) {
+                    var next = this.layers[index] || this.layers[index - 1];
+
+                    if (next) this.activateLayer(next);
+                }
+
+                this.renderAll();
+            },
+
+            // 图层面板发来的命令
+            layerCommand: function (data) {
+                if (!data) return;
+
+                if (data.action == 'add') return this.addLayer();
+
+                var index = -1;
+
+                for (var i = 0; i < this.layers.length; i++) {
+                    if (this.layers[i].id == data.id) index = i;
+                }
+
+                if (index < 0) return;
+
+                if (data.action == 'move-up') this.moveLayer(index, -1);
+                else if (data.action == 'move-down') this.moveLayer(index, 1);
+                else if (data.action == 'remove') this.removeLayer(index);
+            },
+
+            appendLayer: function (newLayerCanvas, name, insertIndex) {
+                var _this = this;
+
+                if (typeof insertIndex != 'number') insertIndex = 0;
+
+                var layer = {
+                    id: 'layer-' + (++layerSeq),
+                    canvas: newLayerCanvas,
+                    x: 0,
+                    y: 0,
+                    hidden: false
                 };
+
+                layer.painter = canvasRender(layer.canvas);
+                this.layers.splice(insertIndex, 0, layer);
+
+                // 追加图层节点：眼睛 / 缩略图 / 名称
+                var layerEl = document.createElement('li');
+                var eyeEl = document.createElement('span');
+                var iconEl = document.createElement('i');
+                var textEl = document.createElement('span');
+
+                layerEl.setAttribute('data-id', layer.id);
+                layerEl.setAttribute('hidden', 'no');
+
+                eyeEl.className = 'eye';
+                eyeEl.title = '显示/隐藏';
+
+                iconEl.className = 'thumb';
+                textEl.className = 'name';
+
+                layerEl.appendChild(eyeEl);
+                layerEl.appendChild(iconEl);
+                layerEl.appendChild(textEl);
+
+                layerRootEl.insertBefore(layerEl, layerRootEl.children[insertIndex] || null);
+
+                textEl.innerText = name;
+
+                layer.rootEl = layerEl;
+                layer.iconEl = iconEl;
+                layer.eyeEl = eyeEl;
+                layer.textEl = textEl;
+
+                // 点击行：选中（隐藏层不可选中）
+                layerEl.addEventListener('click', function () {
+                    if (layer.hidden) return;
+
+                    _this.activateLayer(layer);
+                });
+
+                // 点击眼睛：只切换显示/隐藏，不改变选中
+                eyeEl.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    _this.toggleLayer(layer);
+                });
+
+                layerEl.click();
+
+                this.renderAll();
+                this.refreshThumb(layer);
+            },
+
+            // 导入或打开图片
+            openImage: function (event, target) {
+                var _this = this;
+                var files = target.files;
+
+                if (!files || !files.length) return;
+
+                var handle = function (file) {
+                    var reader = new FileReader();
+
+                    reader.onload = function () {
+                        var image = new Image();
+
+                        image.onload = function () {
+                            var newLayerCanvas;
+
+                            // 置入：在原有内容上居中新增，不改变画布大小
+                            if (target.getAttribute('flag') == 'append') {
+                                var left = (_this.width - image.width) * 0.5;
+                                var top = (_this.height - image.height) * 0.5;
+                                newLayerCanvas = imageToCanvas(image, left, top, _this.width, _this.height);
+                            }
+
+                            // 打开：重置整个文档
+                            else {
+                                newLayerCanvas = imageToCanvas(image);
+
+                                layerRootEl.innerHTML = "";
+                                _this.layers = [];
+
+                                _this.scale = 1;
+                                _this.left = 0;
+                                _this.top = 0;
+                                _this.zoomText = "100%";
+
+                                _this.resizeStage(image.width, image.height);
+                            }
+
+                            _this.appendLayer(newLayerCanvas, file.name);
+                        };
+
+                        image.src = reader.result;
+                    };
+
+                    reader.readAsDataURL(file);
+                };
+
+                for (var i = 0; i < files.length; i++) {
+                    handle(files[i]);
+                }
+
+                // 允许重复选择同一文件
+                target.value = "";
+            },
+
+            // 保存图片
+            saveImage: function () {
+                var _this = this;
+                var name = this.layers.length > 0 ? this.layers[0].textEl.innerText : "未命名";
+
+                noDialog = false;
+
+                this.$openDialog(lazyDialogs.save, {
+                    painter: painter,
+                    name: name,
+                    width: this.width,
+                    height: this.height
+                }).then(function (data) {
+                    var btn = document.createElement('a');
+                    var format = data.format[0];
+                    var url;
+
+                    // jpeg 不支持透明，先铺白底
+                    if (format == 'image/jpeg') {
+                        var source = painter.painter.canvas;
+                        var temp = document.createElement('canvas');
+
+                        temp.width = source.width;
+                        temp.height = source.height;
+
+                        var ctx = temp.getContext('2d');
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, temp.width, temp.height);
+                        ctx.drawImage(source, 0, 0);
+
+                        url = temp.toDataURL("image/jpeg");
+                    } else {
+                        url = painter.toDataURL(format);
+                    }
+
+                    btn.href = url;
+                    btn.download = data.name + "." + data.format[1];
+                    btn.click();
+
+                }).catch(function () {
+                    // 取消操作
+                }).finally(function () {
+                    noDialog = true;
+                });
             }
         }
     };
 };
 
+
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/index.html
+// Original file:./src/pages/image-editor/index.html
 /*****************************************************************/
-window.__pkg__bundleSrc__['197']=function(){
+window.__pkg__bundleSrc__['191']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= [{"type":"tag","name":"root","attrs":{},"childNodes":[1,19,22,24]},{"type":"tag","name":"div","attrs":{"class":"menu","ui-dragdrop:desktop":""},"childNodes":[2,4,6,12,14]},{"type":"tag","name":"h2","attrs":{},"childNodes":[3]},{"type":"text","content":"3D模型编辑器","childNodes":[]},{"type":"tag","name":"span","attrs":{"ui-on:click":"resetEditor"},"childNodes":[5]},{"type":"text","content":"新建","childNodes":[]},{"type":"tag","name":"span","attrs":{"class":"more"},"childNodes":[7,8]},{"type":"text","content":"导入","childNodes":[]},{"type":"tag","name":"div","attrs":{},"childNodes":[9]},{"type":"tag","name":"span","attrs":{},"childNodes":[10]},{"type":"tag","name":"label","attrs":{"ui-on:click":"triggleFile"},"childNodes":[11]},{"type":"text","content":"本地选择","childNodes":[]},{"type":"tag","name":"span","attrs":{"ui-on:click":"exportFile"},"childNodes":[13]},{"type":"text","content":"导出","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"win-btns"},"childNodes":[15,17]},{"type":"tag","name":"button","attrs":{"class":"min","ui-on:click.stop":"$minView"},"childNodes":[16]},{"type":"text","content":"最小化","childNodes":[]},{"type":"tag","name":"button","attrs":{"class":"close","ui-on:click.stop":"$closeView"},"childNodes":[18]},{"type":"text","content":"关闭","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"content","ref":"mainViewRoot","ui-on:mousedown":"doClick"},"childNodes":[20,21]},{"type":"tag","name":"canvas","attrs":{"ui-bind:width":"width","ui-bind:height":"height","ref":"mainView_region","class":"region"},"childNodes":[]},{"type":"tag","name":"canvas","attrs":{"ui-bind:width":"width","ui-bind:height":"height","ref":"mainView"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"axis"},"childNodes":[23]},{"type":"tag","name":"canvas","attrs":{"width":"100","height":"100","ref":"axios"},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"no-view"},"childNodes":[25]},{"type":"tag","name":"input","attrs":{"type":"file","ref":"file","multiple":"","ui-on:change":"inputLocalFile","accept":".json"},"childNodes":[]}]
+    __pkg__scope_bundle__.default= [{"type":"tag","name":"root","attrs":{},"childNodes":[1,4,46,148]},{"type":"tag","name":"div","attrs":{"class":"no-view"},"childNodes":[2,3]},{"type":"tag","name":"input","attrs":{"type":"file","ref":"imgFile1","flag":"import","ui-on:change":"openImage","accept":"image/*"},"childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"file","ref":"imgFile2","flag":"append","ui-on:change":"openImage","accept":"image/*","multiple":""},"childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"menu","ui-dragdrop:desktop":""},"childNodes":[5,7,41]},{"type":"tag","name":"h2","attrs":{},"childNodes":[6]},{"type":"text","content":"图片编辑器","childNodes":[]},{"type":"tag","name":"ul","attrs":{},"childNodes":[8,21,31]},{"type":"tag","name":"li","attrs":{},"childNodes":[9,11]},{"type":"tag","name":"label","attrs":{},"childNodes":[10]},{"type":"text","content":"文件","childNodes":[]},{"type":"tag","name":"ul","attrs":{},"childNodes":[12,15,18]},{"type":"tag","name":"li","attrs":{},"childNodes":[13]},{"type":"tag","name":"label","attrs":{"tag":"imgFile1","ui-on:click":"triggleBtn"},"childNodes":[14]},{"type":"text","content":"打开","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[16]},{"type":"tag","name":"label","attrs":{"ui-on:click":"saveImage"},"childNodes":[17]},{"type":"text","content":"保存","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[19]},{"type":"tag","name":"label","attrs":{"tag":"imgFile2","ui-on:click":"triggleBtn"},"childNodes":[20]},{"type":"text","content":"置入","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[22,24]},{"type":"tag","name":"label","attrs":{},"childNodes":[23]},{"type":"text","content":"图像","childNodes":[]},{"type":"tag","name":"ul","attrs":{},"childNodes":[25,28]},{"type":"tag","name":"li","attrs":{},"childNodes":[26]},{"type":"tag","name":"label","attrs":{"ui-on:click":"editCanvasSize"},"childNodes":[27]},{"type":"text","content":"画布大小","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[29]},{"type":"tag","name":"label","attrs":{"ui-on:click":"editImageSize"},"childNodes":[30]},{"type":"text","content":"图像大小","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[32,34]},{"type":"tag","name":"label","attrs":{},"childNodes":[33]},{"type":"text","content":"窗口","childNodes":[]},{"type":"tag","name":"ul","attrs":{},"childNodes":[35,38]},{"type":"tag","name":"li","attrs":{},"childNodes":[36]},{"type":"tag","name":"label","attrs":{"ui-on:click":"toggleWin","tag":"layer","ui-bind:active":"isMenuOpen.layer?'yes':'no'"},"childNodes":[37]},{"type":"text","content":"图层","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[39]},{"type":"tag","name":"label","attrs":{"ui-on:click":"toggleWin","tag":"tool","ui-bind:active":"isMenuOpen.tool?'yes':'no'"},"childNodes":[40]},{"type":"text","content":"工具箱","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"win-btns"},"childNodes":[42,44]},{"type":"tag","name":"button","attrs":{"class":"min","ui-on:click.stop":"$minView"},"childNodes":[43]},{"type":"text","content":"最小化","childNodes":[]},{"type":"tag","name":"button","attrs":{"class":"close","ui-on:click.stop":"$closeView"},"childNodes":[45]},{"type":"text","content":"关闭","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"tool-config"},"childNodes":[47,51,55,71,75,79,98,123]},{"type":"tag","name":"ul","attrs":{"ui-bind:active":"activeTool=='move'?'yes':'no'"},"childNodes":[48]},{"type":"tag","name":"li","attrs":{},"childNodes":[49,50]},{"type":"text","content":"移动距离：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"move_size"},"childNodes":[]},{"type":"tag","name":"ul","attrs":{"ui-bind:active":"activeTool=='eraser'?'yes':'no'"},"childNodes":[52]},{"type":"tag","name":"li","attrs":{},"childNodes":[53,54]},{"type":"text","content":"半径：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"eraser_size"},"childNodes":[]},{"type":"tag","name":"ul","attrs":{"ui-bind:active":"activeTool=='eraser-bg'?'yes':'no'"},"childNodes":[56,59,64]},{"type":"tag","name":"li","attrs":{},"childNodes":[57,58]},{"type":"text","content":"半径：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"eraser_bg_size"},"childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[60,61,62]},{"type":"text","content":"容差：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"eraser_bg_tolerance"},"childNodes":[]},{"type":"tag","name":"span","attrs":{"class":"tip"},"childNodes":[63]},{"type":"text","content":"(0-255)","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[65,66]},{"type":"text","content":"取样：","childNodes":[]},{"type":"tag","name":"select","attrs":{"tag":"eraser_bg_sample","ui-on:change":"changeSelect"},"childNodes":[67,69]},{"type":"tag","name":"option","attrs":{"value":"once","selected":""},"childNodes":[68]},{"type":"text","content":"按下时取样","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"continue"},"childNodes":[70]},{"type":"text","content":"连续取样","childNodes":[]},{"type":"tag","name":"ul","attrs":{"ui-bind:active":"activeTool=='drap'?'yes':'no'"},"childNodes":[72]},{"type":"tag","name":"li","attrs":{},"childNodes":[73,74]},{"type":"text","content":"移动距离：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"drap_size"},"childNodes":[]},{"type":"tag","name":"ul","attrs":{"ui-bind:active":"activeTool=='painter'?'yes':'no'"},"childNodes":[76]},{"type":"tag","name":"li","attrs":{},"childNodes":[77,78]},{"type":"text","content":"半径：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"painter_size"},"childNodes":[]},{"type":"tag","name":"ul","attrs":{"ui-bind:active":"activeTool=='resize'?'yes':'no'"},"childNodes":[80,86,89,92,95]},{"type":"tag","name":"li","attrs":{},"childNodes":[81,82,83,84,85]},{"type":"text","content":"方向：","childNodes":[]},{"type":"tag","name":"input","attrs":{"ui-model":"resize_direction","type":"radio","name":"resize_direction","value":"amplify"},"childNodes":[]},{"type":"text","content":"放大","childNodes":[]},{"type":"tag","name":"input","attrs":{"ui-model":"resize_direction","type":"radio","name":"resize_direction","value":"reduce"},"childNodes":[]},{"type":"text","content":"缩小","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[87,88]},{"type":"text","content":"速度：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"resize_velocity"},"childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[90,91]},{"type":"text","content":"当前：","childNodes":[]},{"type":"tag","name":"span","attrs":{"ui-bind":"zoomText","class":"zoom-text"},"childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[93]},{"type":"tag","name":"button","attrs":{"ui-on:click":"resetSize"},"childNodes":[94]},{"type":"text","content":"恢复尺寸","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[96]},{"type":"tag","name":"button","attrs":{"ui-on:click":"fitView"},"childNodes":[97]},{"type":"text","content":"适应窗口","childNodes":[]},{"type":"tag","name":"ul","attrs":{"ui-bind:active":"activeTool=='text'?'yes':'no'"},"childNodes":[99,102,111,120]},{"type":"tag","name":"li","attrs":{},"childNodes":[100,101]},{"type":"text","content":"文字大小：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"text_size"},"childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[103,104]},{"type":"text","content":"水平对齐：","childNodes":[]},{"type":"tag","name":"select","attrs":{"tag":"text_align","ui-on:change":"changeSelect"},"childNodes":[105,107,109]},{"type":"tag","name":"option","attrs":{"value":"left","selected":""},"childNodes":[106]},{"type":"text","content":"左","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"center"},"childNodes":[108]},{"type":"text","content":"居中","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"right"},"childNodes":[110]},{"type":"text","content":"右","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[112,113]},{"type":"text","content":"垂直对齐：","childNodes":[]},{"type":"tag","name":"select","attrs":{"tag":"text_valign","ui-on:change":"changeSelect"},"childNodes":[114,116,118]},{"type":"tag","name":"option","attrs":{"value":"top"},"childNodes":[115]},{"type":"text","content":"上","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"center","selected":""},"childNodes":[117]},{"type":"text","content":"居中","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"bottom"},"childNodes":[119]},{"type":"text","content":"下","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[121]},{"type":"tag","name":"span","attrs":{"class":"tip"},"childNodes":[122]},{"type":"text","content":"点击位置即对齐基准点，默认左对齐、垂直居中","childNodes":[]},{"type":"tag","name":"ul","attrs":{"ui-bind:active":"activeTool=='geometry'?'yes':'no'"},"childNodes":[124,135,138,145]},{"type":"tag","name":"li","attrs":{},"childNodes":[125,126]},{"type":"text","content":"形状：","childNodes":[]},{"type":"tag","name":"select","attrs":{"tag":"geo_shape","ui-on:change":"changeSelect"},"childNodes":[127,129,131,133]},{"type":"tag","name":"option","attrs":{"value":"rect","selected":""},"childNodes":[128]},{"type":"text","content":"矩形","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"ellipse"},"childNodes":[130]},{"type":"text","content":"椭圆","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"line"},"childNodes":[132]},{"type":"text","content":"直线","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"arrow"},"childNodes":[134]},{"type":"text","content":"箭头","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[136,137]},{"type":"text","content":"线宽：","childNodes":[]},{"type":"tag","name":"input","attrs":{"type":"text","ui-model":"geo_line_width"},"childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[139,140]},{"type":"text","content":"填充：","childNodes":[]},{"type":"tag","name":"select","attrs":{"tag":"geo_fill","ui-on:change":"changeSelect"},"childNodes":[141,143]},{"type":"tag","name":"option","attrs":{"value":"no","selected":""},"childNodes":[142]},{"type":"text","content":"否","childNodes":[]},{"type":"tag","name":"option","attrs":{"value":"yes"},"childNodes":[144]},{"type":"text","content":"是","childNodes":[]},{"type":"tag","name":"li","attrs":{},"childNodes":[146]},{"type":"tag","name":"span","attrs":{"class":"tip"},"childNodes":[147]},{"type":"text","content":"描边取前景色，填充取背景色；Shift 等比，Alt 从中心","childNodes":[]},{"type":"tag","name":"div","attrs":{"class":"image","ref":"editorView","ui-bind:data-tool":"activeTool","ui-bind:data-zoom":"resize_direction"},"childNodes":[149,150]},{"type":"tag","name":"canvas","attrs":{"ref":"mycanvas","ui-bind:style":"'transform:scale('+scale+');left:'+left+'px;top:'+top+'px;width:'+width+'px;height:'+height+'px;'"},"childNodes":[]},{"type":"tag","name":"canvas","attrs":{"ref":"mycursor","ui-bind:style":"'pointer-events:none;transform:scale('+scale+');left:'+left+'px;top:'+top+'px;width:'+width+'px;height:'+height+'px;'"},"childNodes":[]}]
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/index.scss
+// Original file:./src/pages/image-editor/index.scss
 /*****************************************************************/
-window.__pkg__bundleSrc__['198']=function(){
+window.__pkg__bundleSrc__['192']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     var styleElement = document.createElement('style');
 var head = document.head || document.getElementsByTagName('head')[0];
-styleElement.innerHTML = "\n [page-view=\"model-editor\"]{\n\nwidth: calc(100vw - 160px);\n\nheight: calc(100vh - 55px);\n\nleft: 80px;\n\ntop: 10px;\n\n}\n\n [page-view=\"model-editor\"] .no-view{\n\ndisplay: none;\n\n}\n\n [page-view=\"model-editor\"][focus=\"no\"]>div.menu{\n\nbackground-color: #afbabe;\n\n}\n\n [page-view=\"model-editor\"]>div.menu{\n\nbackground-color: #cad6db;\n\nborder-bottom: 1px solid #cccccc;\n\nheight: 30px;\n\nheight: 30px;\n\nline-height: 30px;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>h2{\n\nbackground-image: url('./model-editor.png');\n\npadding-left: 30px;\n\npadding-right: 10px;\n\ndisplay: inline-block;\n\nvertical-align: top;\n\nbackground-size: auto 70%;\n\nbackground-repeat: no-repeat;\n\nbackground-position: 5px center;\n\nfont-size: 12px;\n\ncolor: rgb(0, 0, 0);\n\nfont-weight: 800;\n\nborder-right: 1px solid #cccccc;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span{\n\nmargin-left: 20px;\n\ndisplay: inline-block;\n\nvertical-align: top;\n\nfont-size: 12px;\n\ncursor: pointer;\n\nwhite-space: nowrap;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span:hover{\n\ntext-decoration: underline;\n\nfont-weight: 800;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more{\n\nposition: relative;\n\npadding-right: 10px;\n\nz-index: 10;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more:hover>div{\n\ndisplay: block;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more::after{\n\nposition: absolute;\n\ntop: 13px;\n\nright: -3px;\n\nwidth: 0;\n\nheight: 0;\n\nborder-left: 4px solid transparent;\n\nborder-right: 4px solid transparent;\n\nborder-top: 5px solid #4f5959;\n\ncontent: \" \";\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div{\n\nposition: absolute;\n\nbackground-color: white;\n\nbox-shadow: 0 0 7px 0px #cccccc;\n\npadding: 5px 0;\n\nline-height: 1.8em;\n\ndisplay: none;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div>span{\n\ndisplay: block;\n\npadding: 0 10px;\n\nfont-weight: 400;\n\ncursor: pointer;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div>span>label{\n\ncursor: pointer;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div>span:hover{\n\ntext-decoration: underline;\n\n}\n\n [page-view=\"model-editor\"]>div.menu>span.more>div>span:not(:last-child){\n\nborder-bottom: 1px solid #cccccc;\n\n}\n\n [page-view=\"model-editor\"]>div.content{\n\nwidth: 100%;\n\nheight: calc(100% - 30px);\n\noverflow: hidden;\n\ntext-align: center;\n\nbackground-color: #9fa2a3;\n\nposition: relative;\n\n}\n\n [page-view=\"model-editor\"]>div.content>.region{\n\nposition: absolute;\n\nz-index: -1;\n\nleft: 0;\n\ntop: 0;\n\n}\n\n [page-view=\"model-editor\"]>div.axis{\n\nposition: absolute;\n\nright: 30px;\n\nbottom: 30px;\n\npointer-events: none;\n\n}\n";
+styleElement.innerHTML = "\n [page-view=\"image-editor\"]{\n\nwidth: calc(100vw - 160px);\n\nheight: calc(100vh - 70px);\n\nleft: 80px;\n\ntop: 20px;\n\n}\n\n [page-view=\"image-editor\"] .no-view{\n\ndisplay: none;\n\n}\n\n [page-view=\"image-editor\"][focus=\"no\"]>div.menu{\n\nbackground-color: #afbabe;\n\n}\n\n [page-view=\"image-editor\"]>div.menu{\n\nbackground-color: #cad6db;\n\nborder-bottom: 1px solid gray;\n\nposition: relative;\n\ntop: 0;\n\nleft: 0;\n\nwidth: 100%;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>h2, [page-view=\"image-editor\"]>div.menu ul{\n\nvertical-align: top;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>h2{\n\nfont-size: 12px;\n\ndisplay: inline-block;\n\nheight: 30px;\n\nline-height: 30px;\n\nbackground-image: url('./image-editor.png');\n\nbackground-size: auto 70%;\n\nbackground-repeat: no-repeat;\n\nbackground-position: 5px center;\n\npadding-left: 30px;\n\npadding-right: 10px;\n\nborder-right: 1px solid #cccccc;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul{\n\ndisplay: inline-block;\n\nline-height: 30px;\n\nfont-size: 12px;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul label{\n\ncursor: pointer;\n\npadding: 0 5px;\n\ndisplay: block;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul label>span{\n\nfloat: right;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul ul label{\n\npadding-left: 20px;\n\nbackground-repeat: no-repeat;\n\nbackground-position: left center;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul ul label[active='yes']{\n\nbackground-image: url('./right.png');\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul li:hover{\n\nbackground-color: #cfd3d5;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul li:hover>ul{\n\ndisplay: block;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul li.split-line{\n\nbackground-color: #ebedee;\n\nheight: 1px;\n\nmargin: 2px 0;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul ul{\n\ndisplay: none;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul>li{\n\ndisplay: inline-block;\n\nmargin-left: 10px;\n\nposition: relative;\n\n}\n\n [page-view=\"image-editor\"]>div.menu>ul>li>ul{\n\nposition: absolute;\n\nborder: 1px solid gray;\n\nborder-radius: 5px;\n\nwidth: 100px;\n\ntop: 25px;\n\nleft: -5px;\n\nbackground-color: white;\n\npadding: 5px 0;\n\nz-index: 1;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config{\n\nborder-bottom: 1px solid #ccc;\n\nheight: 50px;\n\nline-height: 50px;\n\nposition: relative;\n\ntop: 0;\n\nwidth: 100%;\n\nfont-size: 12px;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul{\n\ndisplay: none;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul[active='yes']{\n\ndisplay: block;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul>li{\n\npadding-left: 20px;\n\ndisplay: inline-block;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul>li>input[type=\"text\"]{\n\nwidth: 50px;\n\nborder-radius: 5px;\n\npadding:3px 5px;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul>li>input[type='radio']{\n\nvertical-align: sub;\n\nmargin-left: 10px;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul>li>select{\n\nborder-radius: 5px;\n\npadding: 2px 4px;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul>li>button{\n\noutline: none;\n\nborder: none;\n\nbackground-color: black;\n\ncolor: white;\n\nfont-size: 12px;\n\nborder-radius: 5px;\n\ncursor: pointer;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul>li .tip{\n\ncolor: #888888;\n\nfont-size: 11px;\n\n}\n\n [page-view=\"image-editor\"]>div.tool-config>ul>li .zoom-text{\n\ndisplay: inline-block;\n\nmin-width: 42px;\n\ncolor: #333333;\n\n}\n\n [page-view=\"image-editor\"]>div.image{\n\nwidth: 100%;\n\nheight: calc(100% - 80px);\n\noverflow: hidden;\n\nposition: relative;\n\ntop: 0;\n\ncursor: default;\n\n}\n\n/* // 各工具的光标（自绘光标，隐藏系统光标） */\n\n [page-view=\"image-editor\"]>div.image[data-tool='move'], [page-view=\"image-editor\"]>div.image[data-tool='painter'], [page-view=\"image-editor\"]>div.image[data-tool='eraser'], [page-view=\"image-editor\"]>div.image[data-tool='eraser-bg'], [page-view=\"image-editor\"]>div.image[data-tool='text'], [page-view=\"image-editor\"]>div.image[data-tool='geometry']{\n\ncursor: none;\n\n}\n\n [page-view=\"image-editor\"]>div.image[data-tool='drap']{\n\ncursor: grab;\n\n}\n\n [page-view=\"image-editor\"]>div.image[data-tool='resize']{\n\ncursor: zoom-in;\n\n}\n\n [page-view=\"image-editor\"]>div.image[data-tool='resize'][data-zoom='reduce']{\n\ncursor: zoom-out;\n\n}\n\n/* // 光标移出画布范围时交还系统光标 */\n\n [page-view=\"image-editor\"]>div.image.outside-canvas{\n\ncursor: default;\n\n}\n\n [page-view=\"image-editor\"]>div.image.outside-canvas[data-tool='drap']{\n\ncursor: grab;\n\n}\n\n [page-view=\"image-editor\"]>div.image.outside-canvas[data-tool='resize']{\n\ncursor: zoom-in;\n\n}\n\n [page-view=\"image-editor\"]>div.image.outside-canvas[data-tool='resize'][data-zoom='reduce']{\n\ncursor: zoom-out;\n\n}\n\n/* // 平移过程中优先保持抓手 */\n\n [page-view=\"image-editor\"]>div.image.panning{\n\ncursor: grabbing;\n\n}\n\n [page-view=\"image-editor\"]>div.image>canvas{\n\nposition: absolute;\n\noutline: 1px solid #ccc;\n\ncursor: inherit;\n\ntransform-origin: 0 0;\n\n}\n\n [page-view=\"image-editor\"]>div.image>canvas:first-child{\n\nbackground-image: url('./mosaic.png');\n\n}\n";
 styleElement.setAttribute('type', 'text/css');head.appendChild(styleElement);
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/dialogs/lazy-load
+// Original file:./src/pages/image-editor/dialogs/lazy-load
 /*****************************************************************/
-window.__pkg__bundleSrc__['199']=function(){
+window.__pkg__bundleSrc__['193']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_bundle__.default= {
+
+    // 画布或图像大小
+    size: function () {
+        return window.__pkg__getLazyBundle('./dist/bundle55.js','194')
+    },
 
     // 保存
     save: function () {
-        return window.__pkg__getLazyBundle('./dist/bundle58.js','200')
+        return window.__pkg__getLazyBundle('./dist/bundle56.js','195')
     },
 
-    // 立方体
-    geometry: function () {
-        return window.__pkg__getLazyBundle('./dist/bundle59.js','201')
+    // 文字
+    text: function () {
+        return window.__pkg__getLazyBundle('./dist/bundle57.js','196')
     }
 
 };
@@ -594,21 +1474,21 @@ window.__pkg__bundleSrc__['199']=function(){
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/wins/lazy-load
+// Original file:./src/pages/image-editor/wins/lazy-load
 /*****************************************************************/
-window.__pkg__bundleSrc__['202']=function(){
+window.__pkg__bundleSrc__['197']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_bundle__.default= {
 
-    // 立方体
-    geometry: function () {
-        return window.__pkg__getLazyBundle('./dist/bundle60.js','203')
+    // 工具箱
+    tool: function () {
+        return window.__pkg__getLazyBundle('./dist/bundle58.js','198')
     },
 
-    // 修改器
-    modify: function () {
-        return window.__pkg__getLazyBundle('./dist/bundle61.js','204')
+    // 图层
+    layer: function () {
+        return window.__pkg__getLazyBundle('./dist/bundle59.js','199')
     }
 
 };
@@ -617,758 +1497,327 @@ window.__pkg__bundleSrc__['202']=function(){
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/ResizeObserver
+// Original file:./src/tool/imageToCanvas
 /*****************************************************************/
-window.__pkg__bundleSrc__['205']=function(){
+window.__pkg__bundleSrc__['200']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    var _support_ = true;
+    __pkg__scope_bundle__.default= function (image, left, top, width, height) {
+    left = left || 0;
+    top = top || 0;
+    width = width || image.width;
+    height = height || image.height;
 
-__pkg__scope_bundle__.default= function (el, doback) {
+    var canvas = document.createElement('canvas');
 
-    var observer = null;
-    var _hadWilldo_ = false;
-    var _hadNouse_ = false;
+    canvas.setAttribute('width', width + "");
+    canvas.setAttribute('height', height + "");
 
-    var doit = function () {
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
 
-        // 如果前置任务都完成了
-        if (!_hadWilldo_) {
-            _hadWilldo_ = true;
+    var painter = canvas.getContext('2d');
+    painter.drawImage(image, 0, 0, image.width, image.height, left, top, image.width, image.height);
 
-            // 既然前置任务已经没有了，那么就可以更新了？
-            // 不是的，可能非常短的时间里，后续有改变
-            // 因此延迟一点点来看看后续有没有改变
-            // 如果改变了，就再延迟看看
-            var interval = window.setInterval(function () {
+    return canvas;
+};
 
-                // 判断当前是否可以立刻更新
-                if (!_hadNouse_) {
-                    window.clearInterval(interval);
+    return __pkg__scope_bundle__;
+}
 
-                    _hadWilldo_ = false;
-                    doback();
+/*************************** [bundle] ****************************/
+// Original file:./src/tool/canvas/index
+/*****************************************************************/
+window.__pkg__bundleSrc__['155']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('156');
+var initText=__pkg__scope_args__.initText;
+var initArc=__pkg__scope_args__.initArc;
+var initCircle=__pkg__scope_args__.initCircle;
+var initRect=__pkg__scope_args__.initRect;
 
-                }
+__pkg__scope_args__=window.__pkg__getBundle('158');
+var linearGradient=__pkg__scope_args__.linearGradient;
+var radialGradient=__pkg__scope_args__.radialGradient;
 
-                _hadNouse_ = false;
-            }, 100);
+__pkg__scope_args__=window.__pkg__getBundle('156');
+var initPainterConfig=__pkg__scope_args__.initPainterConfig;
 
-        } else {
-            _hadNouse_ = true;
-        }
+
+// 画笔对象
+
+__pkg__scope_bundle__.default= function (canvas, width, height, opts, isScale) {
+
+    // 设置宽
+    if (width) {
+        canvas.style.width = width + "px";
+        canvas.setAttribute('width', (isScale ? 2 : 1) * width);
     }
 
-    try {
-
-
-        observer = new ResizeObserver(doit);
-        observer.observe(el);
-
-    } catch (e) {
-
-        // 如果浏览器不支持此接口
-
-        if (_support_) {
-            console.error('ResizeObserver undefined!');
-
-            // 不支持的话，提示一次就可以了
-            _support_ = false;
-        }
-
-        // 使用resize进行退化支持
-        doit();
-        window.addEventListener('resize', doit, false);
-
+    // 设置高
+    if (height) {
+        canvas.style.height = height + "px";
+        canvas.setAttribute('height', (isScale ? 2 : 1) * height);
     }
 
-    return function () {
-        if (observer) {
+    var painter = canvas.getContext("2d", opts || {});
+    if (isScale) painter.scale(2, 2);
 
-            // 解除对画布大小改变的监听
-            observer.disconnect();
+    // 默认配置canvas2D对象已经存在的属性
+    painter.textBaseline = 'middle';
+    painter.textAlign = 'left';
 
-        } else {
-            window.removeEventListener('resize', doit);
-        }
+    // 用于记录配置
+    // 因为部分配置的设置比较特殊，只先记录意图
+    var config = {
+
+        // 文字大小
+        "fontSize": 16,
+
+        // 字体
+        "fontFamily": "sans-serif",
+
+        // 字重
+        "fontWeight": 400,
+
+        // 字类型
+        "fontStyle": "normal",
+
+        // 圆弧开始端闭合方式（"butt"直线闭合、"round"圆帽闭合）
+        "arcStartCap": 'butt',
+
+        // 圆弧结束端闭合方式，和上一个类似
+        "arcWndCap": 'butt',
     };
 
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/webgl/index
-/*****************************************************************/
-window.__pkg__bundleSrc__['206']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('207');
-var useShader=__pkg__scope_args__.useShader;
-
-__pkg__scope_args__=window.__pkg__getBundle('208');
-var newBuffer=__pkg__scope_args__.newBuffer;
-var writeBuffer=__pkg__scope_args__.writeBuffer;
-var useBuffer=__pkg__scope_args__.useBuffer;
-
-__pkg__scope_args__=window.__pkg__getBundle('209');
-var initTexture=__pkg__scope_args__.initTexture;
-var linkImage=__pkg__scope_args__.linkImage;
-var linkCube=__pkg__scope_args__.linkCube;
-
-__pkg__scope_args__=window.__pkg__getBundle('210');
-var value =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('211');
-var painter =__pkg__scope_args__.default;
-
-
-// 获取webgl上下文
-var getCanvasWebgl = function (node, opts) {
-    var names = ["webgl", "experimental-webgl", "webkit-3d", "moz-webgl"],
-        context = null, i;
-    for (i = 0; i < names.length; i++) {
-        try {
-            context = node.getContext(names[i], opts);
-        } catch (e) { }
-        if (context) break;
-    }
-    if (!context) throw new Error('Non canvas or browser does not support webgl.');
-    return context;
-}
-
-// 绘图核心对象
-__pkg__scope_bundle__.default= function (node, opts) {
-    var gl = getCanvasWebgl(node, opts),
-        glObj = {
-
-            "_gl_": gl,
-
-            // 画笔
-            "painter": function () {
-                return painter(gl);
-            },
-
-            // 启用着色器
-            "shader": function (vshaderSource, fshaderSource) {
-                gl.program = useShader(gl, vshaderSource, fshaderSource);
-                return glObj;
-            },
-
-            // 缓冲区
-            "buffer": function (isElement) {
-                // 创建缓冲区
-                newBuffer(gl, isElement);
-                var bufferData,
-                    bufferObj = {
-                        // 写入数据
-                        "write": function (data, usage) {
-                            usage = usage || gl.STATIC_DRAW;
-                            writeBuffer(gl, data, usage, isElement);
-                            bufferData = data;
-                            return bufferObj;
-                        },
-                        // 分配使用
-                        "use": function (location, size, stride, offset, type, normalized) {
-                            var fsize = bufferData.BYTES_PER_ELEMENT;
-                            if (typeof location == 'string') location = gl.getAttribLocation(gl.program, location);
-                            stride = stride || 0;
-                            offset = offset || 0;
-                            type = type || gl.FLOAT;
-                            useBuffer(gl, location, size, type, stride * fsize, offset * fsize, normalized);
-                            return bufferObj;
-                        }
-                    };
-                return bufferObj;
-            },
-
-            // 纹理
-            "texture": function (_type_, unit) {
-                var type = {
-                    "2d": gl.TEXTURE_2D,/*二维纹理*/
-                    "cube": gl.TEXTURE_CUBE_MAP/*立方体纹理*/
-                }[_type_];
-
-                // 创建纹理
-                var texture = initTexture(gl, type, unit, _type_);
-
-                // 配置纹理
-                gl.texParameteri(type, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-                gl.texParameteri(type, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-                gl.texParameteri(type, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-                gl.texParameteri(type, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-                var textureObj = {
-                    // 链接图片资源
-                    "useImage": function (image, level, format, textureType) {
-                        linkImage(gl, type, level, format, textureType, image);
-                        return textureObj;
-                    },
-                    // 链接多张图片
-                    "useCube": function (images, width, height, level, format, textureType) {
-                        linkCube(gl, type, level, format, textureType, images, width, height, texture);
-                        return textureObj;
-                    }
-                };
-                return textureObj;
-            },
-
-            // 视图窗口缩放设置
-            "updateScale": function (value) {
-
-                var viewWidth = gl.canvas.width * value;
-                var viewHeight = gl.canvas.height * value;
-
-                var elWidth = gl.canvas.width;
-                var elHeight = gl.canvas.height;
-
-                gl.viewport((elWidth - viewWidth) * 0.5, (elHeight - viewHeight) * 0.5, viewWidth, viewHeight);
-
-                return glObj;
-            }
-
-        };
-
-    // attribue和uniform数据设置
-    var valueMethods = value(gl);
-    for (var key in valueMethods) {
-        glObj[key] = valueMethods[key];
-    }
-
-    /**
-     * gl.viewport告诉WebGL如何将裁剪空间（-1 到 +1）中的点转换到像素空间
-     * 当你第一次创建WebGL上下文的时候WebGL会设置视域大小和画布大小匹配
-     * 但是在那之后就需要你自己设置（当你改变画布大小就需要告诉WebGL新的视域设置）
-     * 为了避免麻烦，我们每次都主动调用一下
-     */
-    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-
-    // https://developer.mozilla.org/zh-CN/docs/Web/API/WebGLRenderingContext/depthFunc
-    gl.depthFunc(gl.LEQUAL);
-
-    return glObj;
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/webgl/shader
-/*****************************************************************/
-window.__pkg__bundleSrc__['207']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    /**
- * 着色器一些公共的方法
- * --------------------------------------------
- * 主要是和生成特定着色器无关的方法
- * 着色器分为两类：顶点着色器 + 片段着色器
- * 前者用于定义一个点的特性，比如位置，大小，颜色等
- * 后者用于针对每个片段（可以理解为像素）进行处理
- *
- * 着色器采用的语言是：GLSL ES语言
- */
-
-// 把着色器字符串加载成着色器对象
-var _loadShader = function (gl, type, source) {
-    // 创建着色器对象
-    var shader = gl.createShader(type);
-    if (shader == null) throw new Error('Unable to create shader!');
-    // 绑定资源
-    gl.shaderSource(shader, source);
-    // 编译着色器
-    gl.compileShader(shader);
-    // 检测着色器编译是否成功
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-        throw new Error('Failed to compile shader:' + gl.getShaderInfoLog(shader));
-    return shader;
-};
-
-// 初始化着色器
-var _useShader = function (gl, vshaderSource, fshaderSource) {
-    // 分别加载顶点着色器对象和片段着色器对象
-    var vertexShader = _loadShader(gl, gl.VERTEX_SHADER, vshaderSource),
-        fragmentShader = _loadShader(gl, gl.FRAGMENT_SHADER, fshaderSource);
-    // 创建一个着色器程序
-    var glProgram = gl.createProgram();
-    // 把前面创建的两个着色器对象添加到着色器程序中
-    gl.attachShader(glProgram, vertexShader);
-    gl.attachShader(glProgram, fragmentShader);
-    // 把着色器程序链接成一个完整的程序
-    gl.linkProgram(glProgram);
-    // 检测着色器程序链接是否成功
-    if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS))
-        throw new Error('Failed to link program: ' + gl.getProgramInfoLog(glProgram));
-    // 使用这个完整的程序
-    gl.useProgram(glProgram);
-    return glProgram;
-};
-
-__pkg__scope_bundle__.loadShader = _loadShader;
-__pkg__scope_bundle__.useShader = _useShader;
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/webgl/buffer
-/*****************************************************************/
-window.__pkg__bundleSrc__['208']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    /**
- * 缓冲区核心方法
- * --------------------------------------------
- * 缓冲区分为两种：
- *  1.缓冲区中保存了包含顶点的数据
- *  2.缓冲区保存了包含顶点的索引值
- *
- */
-
-// 获取一个新的缓冲区
-// isElement默认false，创建第一种缓冲区，为true创建第二种
-__pkg__scope_bundle__.newBuffer = function (gl, isElement) {
-    var buffer = gl.createBuffer(),
-        TYPE = isElement ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER;
-    // 把缓冲区对象绑定到目标
-    gl.bindBuffer(TYPE, buffer);
-    return buffer;
-};
-
-// 数据写入缓冲区
-// data是一个类型化数组，表示写入的数据
-// usage表示程序如何使用存储在缓冲区的数据
-__pkg__scope_bundle__.writeBuffer = function (gl, data, usage, isElement) {
-    var TYPE = isElement ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER;
-    gl.bufferData(TYPE, data, usage);
-};
-
-// 使用缓冲区数据
-// location指定待分配的attribute变量的存储位置
-// size每个分量个数
-// type数据类型，应该是以下的某个：
-//      gl.UNSIGNED_BYTE    Uint8Array
-//      gl.SHORT            Int16Array
-//      gl.UNSIGNED_SHORT   Uint16Array
-//      gl.INT              Int32Array
-//      gl.UNSIGNED_INT     Uint32Array
-//      gl.FLOAT            Float32Array
-// stride相邻两个数据项的字节数
-// offset数据的起点字节位置
-// normalized是否把非浮点型的数据归一化到[0,1]或[-1,1]区间
-__pkg__scope_bundle__.useBuffer = function (gl, location, size, type, stride, offset, normalized) {
-    // 把缓冲区对象分配给目标变量
-    gl.vertexAttribPointer(location, size, type, normalized || false, stride || 0, offset || 0);
-    // 连接目标对象和缓冲区对象
-    gl.enableVertexAttribArray(location);
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/webgl/texture
-/*****************************************************************/
-window.__pkg__bundleSrc__['209']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    /**
- * 纹理方法
- * --------------------------------------------
- * 在绘制的多边形上贴图
- * 丰富效果
- */
-
-// 初始化一个纹理对象
-// type有gl.TEXTURE_2D代表二维纹理，gl.TEXTURE_CUBE_MAP 立方体纹理等
-__pkg__scope_bundle__.initTexture = function (gl, type, unit, _type_) {
-    // 创建纹理对象
-    var texture = gl.createTexture();
-
-    unit = unit || 0;
-    // 开启纹理单元，unit表示开启的编号
-    gl.activeTexture(gl['TEXTURE' + unit]);
-
-    // 绑定纹理对象到目标上
-    gl.bindTexture(type, texture);
-    return texture;
-};
-
-// 链接资源图片
-// level默认传入0即可，和金字塔纹理有关
-// format表示图像的内部格式：
-//      gl.RGB(红绿蓝)
-//      gl.RGBA(红绿蓝透明度)
-//      gl.ALPHA(0.0,0.0,0.0,透明度)
-//      gl.LUMINANCE(L、L、L、1L:流明)
-//      gl.LUMINANCE_ALPHA(L、L、L,透明度)
-// textureType表示纹理数据的格式：
-//      gl.UNSIGNED_BYTE: 表示无符号整形，每一个颜色分量占据1字节
-//      gl.UNSIGNED_SHORT_5_6_5: 表示RGB，每一个分量分别占据占据5, 6, 5比特
-//      gl.UNSIGNED_SHORT_4_4_4_4: 表示RGBA，每一个分量分别占据占据4, 4, 4, 4比特
-//      gl.UNSIGNED_SHORT_5_5_5_1: 表示RGBA，每一个分量分别占据占据5比特，A分量占据1比特
-__pkg__scope_bundle__.linkImage = function (gl, type, level, format, textureType, image) {
-    format = {
-        "rgb": gl.RGB,
-        "rgba": gl.RGBA,
-        "alpha": gl.ALPHA
-    }[format] || gl.RGBA;
-
-    gl.texImage2D(type, level || 0, format, format, {
-
-        // 目前一律采用默认值，先不对外提供修改权限
-
-    }[textureType] || gl.UNSIGNED_BYTE, image);
-};
-
-__pkg__scope_bundle__.linkCube = function (gl, type, level, format, textureType, images, width, height, texture) {
-    format = {
-        "rgb": gl.RGB,
-        "rgba": gl.RGBA,
-        "alpha": gl.ALPHA
-    }[format] || gl.RGBA;
-
-    level = level || 0;
-
-    textureType = {
-
-        // 目前一律采用默认值，先不对外提供修改权限
-
-    }[textureType] || gl.UNSIGNED_BYTE;
-
-    var types = [
-        gl.TEXTURE_CUBE_MAP_POSITIVE_X,//右
-        gl.TEXTURE_CUBE_MAP_NEGATIVE_X,//左
-        gl.TEXTURE_CUBE_MAP_POSITIVE_Y,//上
-        gl.TEXTURE_CUBE_MAP_NEGATIVE_Y,//下
-        gl.TEXTURE_CUBE_MAP_POSITIVE_Z,//后
-        gl.TEXTURE_CUBE_MAP_NEGATIVE_Z//前
-    ], i, target;
-
-    for (i = 0; i < types.length; i++) {
-        target = types[i];
-        gl.texImage2D(target, level, format, width, height, 0, format, textureType, null);
-        gl.bindTexture(type, texture);
-        gl.texImage2D(target, level, format, format, textureType, images[i]);
-    }
-
-    gl.generateMipmap(type);
-
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/webgl/value
-/*****************************************************************/
-window.__pkg__bundleSrc__['210']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= function (gl) {
-    return {
+    // 配置生效方法
+    var useConfig = function (key, value) {
 
         /**
-         * attribue
-         * ----------------------------------------
+         * -----------------------------
+         * 特殊的设置开始
+         * -----------------------------
          */
 
-        // 浮点数
-        setAttribute1f: function (name, v0) {
-            // 获取存储位置
-            var location = gl.getAttribLocation(gl.program, name);
-            // 传递数据给变量
-            gl.vertexAttrib1f(location, v0);
-        },
-        setAttribute2f: function (name, v0, v1) {
-            var location = gl.getAttribLocation(gl.program, name);
-            gl.vertexAttrib2f(location, v0, v1);
-        },
-        setAttribute3f: function (name, v0, v1, v2) {
-            var location = gl.getAttribLocation(gl.program, name);
-            gl.vertexAttrib3f(location, v0, v1, v2);
-        },
-        setAttribute4f: function (name, v0, v1, v2, v3) {
-            var location = gl.getAttribLocation(gl.program, name);
-            gl.vertexAttrib4f(location, v0, v1, v2, v3);
+        if (key == 'lineDash') {
+            if (painter.setLineDash) painter.setLineDash(value);
+        }
+
+        /**
+         * -----------------------------
+         * 常规的配置开始
+         * -----------------------------
+         */
+
+        // 如果已经存在默认配置中，说明只需要缓存起来即可
+        else if (key in config) {
+            config[key] = value;
+        }
+
+        // 其它情况直接生效即可
+        else if (key in initPainterConfig) {
+            painter[key] = value;
+        }
+
+        // 如果属性未被定义
+        else {
+            throw new Error('Illegal configuration item of painter : ' + key + " !");
+        }
+    };
+
+    // 画笔
+    var enhancePainter = {
+        __only__painter__: true,
+
+        // 原生画笔
+        painter: painter,
+
+        // 属性设置或获取
+        "config": function () {
+            if (arguments.length === 1) {
+                if (typeof arguments[0] !== 'object') {
+
+                    // 暂存的
+                    if (arguments[0] in config) return config[arguments[0]];
+
+                    // lineDash
+                    if ('lineDash' == arguments[0]) return painter.getLineDash();
+
+                    // 普通的
+                    return painter[arguments[0]];
+                }
+                for (var key in arguments[0]) {
+                    useConfig(key, arguments[0][key]);
+                }
+            } else if (arguments.length === 2) {
+                useConfig(arguments[0], arguments[1]);
+            }
+            return enhancePainter;
         },
 
-        // 整数
-        setAttribute1i: function (name, v0) {
-            // 获取存储位置
-            var location = gl.getAttribLocation(gl.program, name);
-            // 传递数据给变量
-            gl.vertexAttrib1i(location, v0);
+        // 文字
+        "fillText": function (text, x, y, deg) {
+            painter.save();
+            initText(painter, config, x, y, deg || 0).fillText(text, 0, 0);
+            painter.restore();
+            return enhancePainter;
         },
-        setAttribute2i: function (name, v0, v1) {
-            var location = gl.getAttribLocation(gl.program, name);
-            gl.vertexAttrib2i(location, v0, v1);
+        "strokeText": function (text, x, y, deg) {
+            painter.save();
+            initText(painter, config, x, y, deg || 0).strokeText(text, 0, 0);
+            painter.restore();
+            return enhancePainter;
         },
-        setAttribute3i: function (name, v0, v1, v2) {
-            var location = gl.getAttribLocation(gl.program, name);
-            gl.vertexAttrib3i(location, v0, v1, v2);
+        "fullText": function (text, x, y, deg) {
+            painter.save();
+            initText(painter, config, x, y, deg || 0);
+            painter.fillText(text, 0, 0);
+            painter.strokeText(text, 0, 0);
+            painter.restore();
+            return enhancePainter;
         },
-        setAttribute4i: function (name, v0, v1, v2, v3) {
-            var location = gl.getAttribLocation(gl.program, name);
-            gl.vertexAttrib4i(location, v0, v1, v2, v3);
+
+        // 路径
+        "beginPath": function () { painter.beginPath(); return enhancePainter; },
+        "closePath": function () { painter.closePath(); return enhancePainter; },
+        "moveTo": function (x, y) {
+
+            // 解决1px模糊问题，别的地方类似原因
+            painter.moveTo(Math.round(x) + 0.5, Math.round(y) + 0.5);
+            return enhancePainter;
+        },
+        "lineTo": function (x, y) { painter.lineTo(Math.round(x) + 0.5, Math.round(y) + 0.5); return enhancePainter; },
+        "arc": function (x, y, r, beginDeg, deg) {
+            painter.arc(x, y, r, beginDeg, beginDeg + deg, deg < 0);
+            return enhancePainter;
+        },
+        "fill": function () { painter.fill(); return enhancePainter; },
+        "stroke": function () { painter.stroke(); return enhancePainter; },
+        "full": function () { painter.fill(); painter.stroke(); return enhancePainter; },
+
+        "save": function () { painter.save(); return enhancePainter; },
+        "restore": function () { painter.restore(); return enhancePainter; },
+
+        // 路径 - 贝塞尔曲线
+        "quadraticCurveTo": function (cpx, cpy, x, y) {
+            painter.quadraticCurveTo(cpx, cpy, x, y); return enhancePainter;
+        },
+        "bezierCurveTo": function (cp1x, cp1y, cp2x, cp2y, x, y) {
+            painter.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y); return enhancePainter;
+        },
+
+        // 擦除画面
+        "clearRect": function (x, y, w, h) { painter.clearRect(x, y, w, h); return enhancePainter; },
+        "clearCircle": function (cx, cy, r) {
+            painter.beginPath();
+            painter.globalCompositeOperation = "destination-out";
+            painter.arc(cx, cy, r, 0, Math.PI * 2); // 绘制圆形
+            painter.fill(); // 填充圆形，这将会清除这个圆形区域
+            painter.globalCompositeOperation = "source-over";
+            painter.closePath();
+            return enhancePainter;
+        },
+
+        // 弧
+        "fillArc": function (cx, cy, r1, r2, beginDeg, deg) {
+            initArc(painter, config, cx, cy, r1, r2, beginDeg, deg).fill(); return enhancePainter;
+        },
+        "strokeArc": function (cx, cy, r1, r2, beginDeg, deg) {
+            initArc(painter, config, cx, cy, r1, r2, beginDeg, deg).stroke(); return enhancePainter;
+        },
+        "fullArc": function (cx, cy, r1, r2, beginDeg, deg) {
+            initArc(painter, config, cx, cy, r1, r2, beginDeg, deg);
+            painter.fill();
+            painter.stroke();
+            return enhancePainter;
+        },
+
+        // 圆形
+        "fillCircle": function (cx, cy, r) {
+            initCircle(painter, cx, cy, r).fill(); return enhancePainter;
+        },
+        "strokeCircle": function (cx, cy, r) {
+            initCircle(painter, cx, cy, r).stroke(); return enhancePainter;
+        },
+        "fullCircle": function (cx, cy, r) {
+            initCircle(painter, cx, cy, r);
+            painter.fill();
+            painter.stroke();
+            return enhancePainter;
+        },
+
+        // 矩形
+        "fillRect": function (x, y, width, height) {
+            initRect(painter, x, y, width, height).fill(); return enhancePainter;
+        },
+        "strokeRect": function (x, y, width, height) {
+            initRect(painter, x, y, width, height).stroke(); return enhancePainter;
+        },
+        "fullRect": function (x, y, width, height) {
+            initRect(painter, x, y, width, height);
+            painter.fill();
+            painter.stroke();
+            return enhancePainter;
+        },
+
+        // base64
+        "toDataURL": function (type) {
+            type = type || 'image/png';
+            return canvas.toDataURL(type);
+        },
+
+        // 获取指定位置颜色
+        "getColor": function (x, y) {
+            var currentRGBA = painter.getImageData(x - 0.5, y - 0.5, 1, 1).data;
+            return "rgba(" + currentRGBA[0] + "," + currentRGBA[1] + "," + currentRGBA[2] + "," + currentRGBA[3] + ")";
+        },
+
+        // image
+        "drawImage": function (img, sx, sy, sw, sh, x, y, w, h) {
+            sx = sx || 0;
+            sy = sy || 0;
+            x = x || 0;
+            y = y || 0;
+            w = w ? w : canvas.getAttribute('width');
+            h = h ? h : canvas.getAttribute('height');
+
+            if (img.nodeName == 'CANVAS') {
+                sw = sw ? sw : canvas.getAttribute('width');
+                sh = sh ? sh : canvas.getAttribute('height');
+            } else {
+                // 默认类型是图片
+                sw = sw || img.width;
+                sh = sh || img.height;
+            }
+
+            painter.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+            return enhancePainter;
         },
 
         /**
-        * uniform
-        * ----------------------------------------
+        * 渐变
+        * -------------
         */
 
-        // 浮点数
-        setUniform1f: function (name, v0) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniform1f(location, v0);
-        },
-        setUniform2f: function (name, v0, v1) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniform2f(location, v0, v1);
-        },
-        setUniform3f: function (name, v0, v1, v2) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniform3f(location, v0, v1, v2);
-        },
-        setUniform4f: function (name, v0, v1, v2, v3) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniform4f(location, v0, v1, v2, v3);
+        //  线性渐变
+        "createLinearGradient": function (x0, y0, x1, y1) {
+            return linearGradient(painter, x0, y0, x1, y1);
         },
 
-        // 整数
-        setUniform1i: function (name, v0) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniform1i(location, v0);
-        },
-        setUniform2i: function (name, v0, v1) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniform2i(location, v0, v1);
-        },
-        setUniform3i: function (name, v0, v1, v2) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniform3i(location, v0, v1, v2);
-        },
-        setUniform4i: function (name, v0, v1, v2, v3) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniform4i(location, v0, v1, v2, v3);
-        },
-
-        // 矩阵
-        setUniformMatrix2fv: function (name, value) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniformMatrix2fv(location, false, value);
-        },
-        setUniformMatrix3fv: function (name, value) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniformMatrix3fv(location, false, value);
-        },
-        setUniformMatrix4fv: function (name, value) {
-            var location = gl.getUniformLocation(gl.program, name);
-            gl.uniformMatrix4fv(location, false, value);
-        },
-    };
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/webgl/painter
-/*****************************************************************/
-window.__pkg__bundleSrc__['211']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= function (gl) {
-
-    var typeMap = {
-        "byte": gl.UNSIGNED_BYTE,
-        "short": gl.UNSIGNED_SHORT
-    };
-
-    return {
-
-        // 开启深度计算
-        openDeep:function() {
-            gl.enable(gl.DEPTH_TEST);
-            return this;
-        },
-
-        // 绘制点
-        points:function(first, count, type) {
-            if (type) {
-                gl.drawElements(gl.POINTS, count, typeMap[type], first);
+        // 环形渐变
+        "createRadialGradient": function (cx, cy, r1, r2) {
+            if (arguments.length < 4) {
+                return radialGradient(painter, cx, cy, 0, r1);
             } else {
-                gl.drawArrays(gl.POINTS, first, count);
+                return radialGradient(painter, cx, cy, r1, r2);
             }
-            return this;
-        },
 
-        // 绘制直线
-        lines:function(first, count, type) {
-            if (type) {
-                gl.drawElements(gl.LINES, count, typeMap[type], first);
-            } else {
-                gl.drawArrays(gl.LINES, first, count);
-            }
-            return this;
-        },
-
-        // 绘制连续直线
-        stripLines:function(first, count, type) {
-            if (type) {
-                gl.drawElements(gl.LINE_STRIP, count, typeMap[type], first);
-            } else {
-                gl.drawArrays(gl.LINE_STRIP, first, count);
-            }
-            return this;
-        },
-
-        // 绘制闭合直线
-        loopLines:function(first, count, type) {
-            if (type) {
-                gl.drawElements(gl.LINE_LOOP, count, typeMap[type], first);
-            } else {
-                gl.drawArrays(gl.LINE_LOOP, first, count);
-            }
-            return this;
-        },
-
-        // 绘制三角形
-        triangles:function(first, count, type) {
-            if (type) {
-                gl.drawElements(gl.TRIANGLES, count, typeMap[type], first);
-            } else {
-                gl.drawArrays(gl.TRIANGLES, first, count);
-            }
-            return this;
-        },
-
-        // 绘制共有边三角形
-        stripTriangles:function(first, count, type) {
-            if (type) {
-                gl.drawElements(gl.TRIANGLE_STRIP, count, typeMap[type], first);
-            } else {
-                gl.drawArrays(gl.TRIANGLE_STRIP, first, count);
-            }
-            return this;
-        },
-
-        // 绘制旋转围绕三角形
-        fanTriangles:function(first, count, type) {
-            if (type) {
-                gl.drawElements(gl.TRIANGLE_FAN, count, typeMap[type], first);
-            } else {
-                gl.drawArrays(gl.TRIANGLE_FAN, first, count);
-            }
-            return this;
-        }
-    };
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/Matrix4/index
-/*****************************************************************/
-window.__pkg__bundleSrc__['212']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    // 两个4x4矩阵相乘
-// 或矩阵和齐次坐标相乘
-var _multiply = function (matrix4, param) {
-    var newParam = [];
-    for (var i = 0; i < 4; i++)
-        for (var j = 0; j < param.length / 4; j++)
-            newParam[j * 4 + i] =
-                matrix4[i] * param[j * 4] +
-                matrix4[i + 4] * param[j * 4 + 1] +
-                matrix4[i + 8] * param[j * 4 + 2] +
-                matrix4[i + 12] * param[j * 4 + 3];
-    return newParam;
-};
-
-__pkg__scope_args__=window.__pkg__getBundle('213');
-var _move =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('214');
-var _rotate =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('215');
-var _scale =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('216');
-var _transform =__pkg__scope_args__.default;
-
-
-// 列主序存储的4x4矩阵
-
-__pkg__scope_bundle__.default= function (initMatrix4) {
-
-    var matrix4 = initMatrix4 || [
-        1, 0, 0, 0,
-        0, 1, 0, 0,
-        0, 0, 1, 0,
-        0, 0, 0, 1
-    ];
-
-    var matrix4Obj = {
-
-        // 移动
-        "move": function (dis, a, b, c) {
-            matrix4 = _multiply(_move(dis, a, b, c), matrix4);
-            return matrix4Obj;
-        },
-
-        // 旋转
-        "rotate": function (deg, a1, b1, c1, a2, b2, c2) {
-            var matrix4s = _transform(a1, b1, c1, a2, b2, c2);
-            matrix4 = _multiply(_multiply(_multiply(matrix4s[1], _rotate(deg)), matrix4s[0]), matrix4);
-            return matrix4Obj;
-        },
-
-        // 缩放
-        "scale": function (xTimes, yTimes, zTimes, cx, cy, cz) {
-            matrix4 = _multiply(_scale(xTimes, yTimes, zTimes, cx, cy, cz), matrix4);
-            return matrix4Obj;
-        },
-
-        // 乘法
-        // 可以传入一个矩阵(matrix4,flag)
-        "multiply": function (newMatrix4, flag) {
-            matrix4 = flag ? _multiply(matrix4, newMatrix4) : _multiply(newMatrix4, matrix4);
-            return matrix4Obj;
-        },
-
-        // 对一个坐标应用变换
-        // 齐次坐标(x,y,z,w)
-        "use": function (x, y, z, w) {
-            // w为0表示点位于无穷远处，忽略
-            z = z || 0; w = w || 1;
-            var temp = _multiply(matrix4, [x, y, z, w]);
-            temp[0] = +temp[0].toFixed(7);
-            temp[1] = +temp[1].toFixed(7);
-            temp[2] = +temp[2].toFixed(7);
-            temp[3] = +temp[3].toFixed(7);
-            return temp;
-        },
-
-        // 矩阵的值
-        "value": function () {
-            return matrix4;
         }
 
     };
 
-    return matrix4Obj;
+    return enhancePainter;
 
 };
 
@@ -1377,139 +1826,121 @@ __pkg__scope_bundle__.default= function (initMatrix4) {
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/Matrix4/move
+// Original file:./src/tool/canvas/config
 /*****************************************************************/
-window.__pkg__bundleSrc__['213']=function(){
+window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    /**
- * 在(a,b,c)方向位移d
- */
-__pkg__scope_bundle__.default= function (d, a, b, c) {
-    c = c || 0;
-    var sqrt = Math.sqrt(a * a + b * b + c * c);
-    return [
-        1, 0, 0, 0,
-        0, 1, 0, 0,
-        0, 0, 1, 0,
-        a * d / sqrt, b * d / sqrt, c * d / sqrt, 1
-    ];
+    __pkg__scope_args__=window.__pkg__getBundle('157');
+var arc =__pkg__scope_args__.default;
+
+
+__pkg__scope_bundle__.initPainterConfig = {
+
+    // 填充色或图案
+    "fillStyle": 'black',
+
+    // 轮廓色或图案
+    "strokeStyle": 'black',
+
+    // 线的端点类型，（"butt"平直边缘、"round"半圆和"square"矩形）
+    "lineCap": "butt",
+
+    // 线的拐角连接方式，（"miter"连接处边缘延长相接、"bevel"对角线斜角和"round"圆）
+    "lineJoin": "miter",
+
+    // 线条宽度(单位px，下同)
+    "lineWidth": 1,
+
+    // 设置线条虚线，应该是一个数组[number,...]
+    "lineDash": [],
+
+    // 文字水平对齐方式（"left"左对齐、"center"居中和"right"右对齐）
+    "textAlign": 'left',
+
+    // 文字垂直对齐方式（"middle"垂直居中、"top"上对齐和"bottom"下对齐）
+    "textBaseline": 'middle',
+
+    // 阴影的模糊系数，默认0，也就是无阴影
+    "shadowBlur": 0,
+
+    // 阴影的颜色
+    "shadowColor": "black"
+
 };
 
+// 文字统一设置方法
+__pkg__scope_bundle__.initText = function (painter, config, x, y, deg) {
 
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/Matrix4/rotate
-/*****************************************************************/
-window.__pkg__bundleSrc__['214']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    /**
- * 围绕0Z轴旋转
- * 其它的旋转可以借助transform实现
- * 旋转角度单位采用弧度制
- */
-__pkg__scope_bundle__.default= function (deg) {
-    var sin = Math.sin(deg),
-        cos = Math.cos(deg);
-    return [
-        cos, sin, 0, 0,
-        -sin, cos, 0, 0,
-        0, 0, 1, 0,
-        0, 0, 0, 1
-    ];
+    painter.beginPath();
+    painter.translate(x, y);
+    painter.rotate(deg);
+    painter.font = config.fontStyle + " " + config.fontWeight + " " + config.fontSize + "px " + config.fontFamily;
+    return painter;
 };
 
+// 画弧统一设置方法
+__pkg__scope_bundle__.initArc = function (painter, config, cx, cy, r1, r2, beginDeg, deg) {
 
-    return __pkg__scope_bundle__;
-}
+    if (r1 > r2) {
+        var temp = r1;
+        r1 = r2;
+        r2 = temp;
+    }
 
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/Matrix4/scale
-/*****************************************************************/
-window.__pkg__bundleSrc__['215']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    /**
- * 围绕圆心x、y和z分别缩放xTimes, yTimes和zTimes倍
- */
-__pkg__scope_bundle__.default= function (xTimes, yTimes, zTimes, cx, cy, cz) {
-    cx = cx || 0; cy = cy || 0; cz = cz || 0;
-    return [
-        xTimes, 0, 0, 0,
-        0, yTimes, 0, 0,
-        0, 0, zTimes, 0,
-        cx - cx * xTimes, cy - cy * yTimes, cz - cz * zTimes, 1
-    ];
-};
+    beginDeg = beginDeg % (Math.PI * 2);
 
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/Matrix4/transform
-/*****************************************************************/
-window.__pkg__bundleSrc__['216']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    /**
- * 针对任意射线(a1,b1,c1)->(a2,b2,c2)
- * 计算出两个变换矩阵
- * 分别为：任意射线变成OZ轴变换矩阵 + OZ轴变回原来的射线的变换矩阵
- */
-__pkg__scope_bundle__.default= function (a1, b1, c1, a2, b2, c2) {
-
-    if (typeof a1 === 'number' && typeof b1 === 'number') {
-
-        // 如果设置两个点
-        // 表示二维上围绕某个点旋转
-        if (typeof c1 !== 'number') {
-            c1 = 0; a2 = a1; b2 = b1; c2 = 1;
-        }
-        // 只设置三个点(设置不足六个点都认为只设置了三个点)
-        // 表示围绕从原点出发的射线旋转
-        else if (typeof a2 !== 'number' || typeof b2 !== 'number' || typeof c2 !== 'number') {
-            a2 = a1; b2 = b1; c2 = c1; a1 = 0; b1 = 0; c1 = 0;
-        }
-
-        if (a1 == a2 && b1 == b2 && c1 == c2) throw new Error('It\'s not a legitimate ray!');
-
-        var sqrt1 = Math.sqrt((a2 - a1) * (a2 - a1) + (b2 - b1) * (b2 - b1)),
-            cos1 = sqrt1 != 0 ? (b2 - b1) / sqrt1 : 1,
-            sin1 = sqrt1 != 0 ? (a2 - a1) / sqrt1 : 0,
-
-            b = (a2 - a1) * sin1 + (b2 - b1) * cos1,
-            c = c2 - c1,
-
-            sqrt2 = Math.sqrt(b * b + c * c),
-            cos2 = sqrt2 != 0 ? c / sqrt2 : 1,
-            sin2 = sqrt2 != 0 ? b / sqrt2 : 0;
-
-        return [
-
-            // 任意射线变成OZ轴变换矩阵
-            [
-                cos1, cos2 * sin1, sin1 * sin2, 0,
-                -sin1, cos1 * cos2, cos1 * sin2, 0,
-                0, -sin2, cos2, 0,
-                b1 * sin1 - a1 * cos1, c1 * sin2 - a1 * sin1 * cos2 - b1 * cos1 * cos2, -a1 * sin1 * sin2 - b1 * cos1 * sin2 - c1 * cos2, 1
-            ],
-
-            // OZ轴变回原来的射线的变换矩阵
-            [
-                cos1, -sin1, 0, 0,
-                cos2 * sin1, cos2 * cos1, -sin2, 0,
-                sin1 * sin2, cos1 * sin2, cos2, 0,
-                a1, b1, c1, 1
-            ]
-
-        ];
+    // 当|deg|>=2π的时候都认为是一个圆环
+    // 为什么不取2π比较，是怕部分浏览器浮点不精确
+    if (deg >= Math.PI * 1.999999 || deg <= -Math.PI * 1.999999) {
+        deg = Math.PI * 2;
     } else {
-        throw new Error('a1 and b1 is required!');
+        deg = deg % (Math.PI * 2);
     }
+
+    arc(beginDeg, deg, cx, cy, r1, r2, function (
+        beginA, endA,
+        begInnerX, begInnerY,
+        begOuterX, begOuterY,
+        endInnerX, endInnerY,
+        endOuterX, endOuterY,
+        r
+    ) {
+        if (r < 0) r = -r;
+        painter.beginPath();
+        painter.moveTo(begInnerX, begInnerY);
+        painter.arc(
+            // (圆心x，圆心y，半径，开始角度，结束角度，true逆时针/false顺时针)
+            cx, cy, r1, beginA, endA, false);
+        // 结尾
+        if (config.arcEndCap != 'round')
+            painter.lineTo(endOuterX, endOuterY);
+        else
+            painter.arc((endInnerX + endOuterX) * 0.5, (endInnerY + endOuterY) * 0.5, r, endA - Math.PI, endA, true);
+        painter.arc(cx, cy, r2, endA, beginA, true);
+        // 开头
+        if (config.arcStartCap != 'round')
+            painter.lineTo(begInnerX, begInnerY);
+        else
+            painter.arc((begInnerX + begOuterX) * 0.5, (begInnerY + begOuterY) * 0.5, r, beginA, beginA - Math.PI, true);
+    });
+    if (config.arcStartCap == 'butt') painter.closePath();
+    return painter;
+};
+
+// 画圆统一设置方法
+__pkg__scope_bundle__.initCircle = function (painter, cx, cy, r) {
+    painter.beginPath();
+    painter.moveTo(cx + r, cy);
+    painter.arc(cx, cy, r, 0, Math.PI * 2);
+    return painter;
+};
+
+// 画矩形统一设置方法
+__pkg__scope_bundle__.initRect = function (painter, x, y, width, height) {
+    painter.beginPath();
+    painter.rect(x, y, width, height);
+    return painter;
 };
 
 
@@ -1517,111 +1948,59 @@ __pkg__scope_bundle__.default= function (a1, b1, c1, a2, b2, c2) {
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/viewHandler
+// Original file:./src/tool/canvas/arc
 /*****************************************************************/
-window.__pkg__bundleSrc__['217']=function(){
+window.__pkg__bundleSrc__['157']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    // 屏幕3D控制信息捕获
+    
+// 点（x,y）围绕中心（cx,cy）旋转deg度
 
-__pkg__scope_args__=window.__pkg__getBundle('117');
-var mousePosition =__pkg__scope_args__.default;
+var rotate = function (cx, cy, deg, x, y) {
+    var cos = Math.cos(deg), sin = Math.sin(deg);
+    return [
+        +((x - cx) * cos - (y - cy) * sin + cx).toFixed(7),
+        +((x - cx) * sin + (y - cy) * cos + cy).toFixed(7)
+    ];
+};
 
-__pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+// r1和r2，内半径和外半径
+// beginA起点弧度，rotateA旋转弧度式
 
-__pkg__scope_args__=window.__pkg__getBundle('181');
-var getKeyCode =__pkg__scope_args__.default;
+__pkg__scope_bundle__.default= function (beginA, rotateA, cx, cy, r1, r2, doback) {
 
-
-__pkg__scope_bundle__.default= function (callback) {
-
-    var el = document.getElementsByTagName('body')[0];
-
-    // 键盘控制
-    getKeyCode(function (keyCode) {
-        callback({
-            type: {
-                up: "lookUp", // 向上
-                down: "lookDown", // 向下
-                left: "lookLeft", // 向左
-                right: "lookRight", // 向右
-            }[keyCode]
-        });
-    });
-
-    // 鼠标控制
-    var mouseP = null;
-    var doMove = function (event) {
-        if (mouseP == null) return;
-
-        var tempMouseP = mousePosition(el, event);
-
-        // 先求解出轨迹向量
-        var normal = [tempMouseP.x - mouseP.x, mouseP.y - tempMouseP.y];
-
-        // 方向向量旋转90deg得到选择向量
-        var rotateNormal = [
-            normal[1],
-            normal[0] * -1,
-            0
-        ]
-
-        // 非法射线忽略
-        if (rotateNormal[0] == 0 && rotateNormal[1] == 0) return;
-
-        callback({
-            type: "rotate",
-            normal: rotateNormal,
-            dist: Math.abs(tempMouseP.x - mouseP.x) + Math.abs(tempMouseP.y - mouseP.y)
-        });
-
-        mouseP = tempMouseP;
-    };
-
-    bind(el, 'mousedown', function (event) {
-        mouseP = mousePosition(el, event);
-    });
-    bind(el, 'mouseup', function (event) {
-        mouseP = null;
-    });
-    bind(el, 'mousemove', function (event) {
-        doMove(event);
-    });
-
-    // 手指控制
-    bind(el, 'touchend', function (event) {
-        mouseP = null;
-    });
-    bind(el, 'touchstart', function (event) {
-        mouseP = mousePosition(el, event.touches[0]);
-    });
-    bind(el, 'touchmove', function (event) {
-        doMove(event.touches[0]);
-    });
-
-    var doScale = function (value) {
-        if (value == 0) return;
-
-        callback({
-            type: "scale",
-            kind: value < 0 ? "reduce" : "enlarge",
-            rate: Math.abs(value),
-        });
-    };
-
-    // 滚轮控制
-    bind(el, 'mousewheel', function (event) {
-        doScale(event.wheelDelta);
-    });
-
-    if (window.addEventListener) {
-
-        // 针对火狐浏览器
-        window.addEventListener('DOMMouseScroll', function (event) {
-            doScale(-1 * event.detail);
-        }, false);
+    // 保证逆时针也是可以的
+    if (rotateA < 0) {
+        beginA += rotateA;
+        rotateA *= -1;
     }
+
+    var temp = [], p;
+
+    // 内部
+    p = rotate(0, 0, beginA, r1, 0);
+    temp[0] = p[0];
+    temp[1] = p[1];
+    p = rotate(0, 0, rotateA, p[0], p[1]);
+    temp[2] = p[0];
+    temp[3] = p[1];
+
+    // 外部
+    p = rotate(0, 0, beginA, r2, 0);
+    temp[4] = p[0];
+    temp[5] = p[1];
+    p = rotate(0, 0, rotateA, p[0], p[1]);
+    temp[6] = p[0];
+    temp[7] = p[1];
+
+    doback(
+        beginA, beginA + rotateA,
+        temp[0] + cx, temp[1] + cy,
+        temp[4] + cx, temp[5] + cy,
+        temp[2] + cx, temp[3] + cy,
+        temp[6] + cx, temp[7] + cy,
+        (r2 - r1) * 0.5
+    );
 
 };
 
@@ -1630,30 +2009,41 @@ __pkg__scope_bundle__.default= function (callback) {
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/xhtml/mousePosition
+// Original file:./src/tool/canvas/Gradient
 /*****************************************************************/
-window.__pkg__bundleSrc__['117']=function(){
+window.__pkg__bundleSrc__['158']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    // 获取鼠标相对特定元素左上角位置
-__pkg__scope_bundle__.default= function (el, event) {
-
-    event = event || window.event;
-
-    // 返回元素的大小及其相对于视口的位置
-    var bounding = el.getBoundingClientRect();
-
-    if (!event || !event.clientX)
-        throw new Error('Event is necessary!');
-    var temp = {
-
-        // 鼠标相对元素位置 = 鼠标相对窗口坐标 - 元素相对窗口坐标
-        "x": event.clientX - bounding.left + el.scrollLeft,
-        "y": event.clientY - bounding.top + el.scrollTop
+    // 线性渐变
+__pkg__scope_bundle__.linearGradient = function (painter, x0, y0, x1, y1) {
+    var gradient = painter.createLinearGradient(x0, y0, x1, y1);
+    var enhanceGradient = {
+        "value": function () {
+            return gradient;
+        },
+        "addColorStop": function (stop, color) {
+            gradient.addColorStop(stop, color);
+            return enhanceGradient;
+        }
     };
-
-    return temp;
+    return enhanceGradient;
 };
+
+// 环形渐变
+__pkg__scope_bundle__.radialGradient = function (painter, cx, cy, r1, r2) {
+    var gradient = painter.createRadialGradient(cx, cy, r1, cx, cy, r2);
+    var enhanceGradient = {
+        "value": function () {
+            return gradient;
+        },
+        "addColorStop": function (stop, color) {
+            gradient.addColorStop(stop, color);
+            return enhanceGradient;
+        }
+    };
+    return enhanceGradient;
+};
+
 
     return __pkg__scope_bundle__;
 }
@@ -1661,7 +2051,7 @@ __pkg__scope_bundle__.default= function (el, event) {
 /*************************** [bundle] ****************************/
 // Original file:./src/tool/keyCode
 /*****************************************************************/
-window.__pkg__bundleSrc__['181']=function(){
+window.__pkg__bundleSrc__['184']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     // 字典表
@@ -1864,842 +2254,630 @@ __pkg__scope_bundle__.default= function (callback) {
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/download
+// Original file:./src/pages/image-editor/units/num
 /*****************************************************************/
-window.__pkg__bundleSrc__['218']=function(){
+window.__pkg__bundleSrc__['201']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.downloadJSON = function (name, json) {
-    var blob = new Blob([JSON.stringify(json)], { type: "application/json" });
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement('a');
-    link.href = url;
-    link.download = name + ".json";
-    link.click();
-    URL.revokeObjectURL(url);
-};
+    // 数值工具
+__pkg__scope_bundle__.clamp=function(value, min, max) {
+    return value < min ? min : (value > max ? max : value);
+}
+
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/assemble
+// Original file:./src/pages/image-editor/units/rect
 /*****************************************************************/
-window.__pkg__bundleSrc__['219']=function(){
+window.__pkg__bundleSrc__['202']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= function (begin, end, step, count) {
-    var val = [];
-    for (var index = 0; index < count; index++) val[index] = begin;
+    // 合并两个矩形区域
+__pkg__scope_bundle__.mergeRect=function(a, b) {
+    if (!a) return b;
+    if (!b) return a;
 
-    // 非常类似进制数，每次调用都+1
-    return function () {
-        for (var i = 0; i < count; i++) {
+    var x = Math.min(a.x, b.x);
+    var y = Math.min(a.y, b.y);
+    var r = Math.max(a.x + a.width, b.x + b.width);
+    var d = Math.max(a.y + a.height, b.y + b.height);
 
-            // 如果当前位可以进1
-            if (val[i] + step < end) {
-                val[i] = +(val[i] + step).toFixed(7);
-                break;
-            }
-
-            // 如果当前位不可以，那当前位归0，尝试下一位
-            else if (i < count - 1) {
-                val[i] = begin;
-            }
-        }
-
-        return val;
-    }
-};
-
-    return __pkg__scope_bundle__;
+    return { x: x, y: y, width: r - x, height: d - y };
 }
 
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/webgl/getColorFactory
-/*****************************************************************/
-window.__pkg__bundleSrc__['220']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= function (painter) {
-    var width = painter.drawingBufferWidth, height = painter.drawingBufferHeight;
-
-    var pixels = new Uint8Array(
-        4 * width * height
-    );
-    painter.readPixels(
-        0,
-        0,
-        width,
-        height,
-        painter.RGBA,
-        painter.UNSIGNED_BYTE,
-        pixels
-    );
-
-    return function (x, y) {
-        y = height - y;
-
-        var pixelR = pixels[4 * (y * width + x)];
-        var pixelG = pixels[4 * (y * width + x) + 1];
-        var pixelB = pixels[4 * (y * width + x) + 2];
-        var pixelA = pixels[4 * (y * width + x) + 3];
-
-        return "rgba(" + pixelR + "," + pixelG + "," + pixelB + "," + pixelA + ")";
+// 两点包围盒（外扩 pad）
+__pkg__scope_bundle__.pointsRect=function(p1, p2, pad) {
+    var x = Math.min(p1.x, p2.x) - pad;
+    var y = Math.min(p1.y, p2.y) - pad;
+    return {
+        x: x,
+        y: y,
+        width: Math.abs(p1.x - p2.x) + pad * 2,
+        height: Math.abs(p1.y - p2.y) + pad * 2
     };
-};
+}
+
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/initModelValue
+// Original file:./src/pages/image-editor/units/bgEraser
 /*****************************************************************/
-window.__pkg__bundleSrc__['221']=function(){
+window.__pkg__bundleSrc__['203']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('212');
-var Matrix4 =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('222');
-var cylinderFactory =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('232');
-var sphereFactory =__pkg__scope_args__.default;
+    __pkg__scope_args__=window.__pkg__getBundle('201');
+var clamp=__pkg__scope_args__.clamp;
 
 
-__pkg__scope_args__=window.__pkg__getBundle('234');
-var DownToUp=__pkg__scope_args__.DownToUp;
+// 取单像素颜色；透明像素视为不可取样
+__pkg__scope_bundle__.pickColor=function(ctx, x, y) {
+    x = Math.floor(x);
+    y = Math.floor(y);
 
+    if (x < 0 || y < 0 || x >= ctx.canvas.width || y >= ctx.canvas.height) return null;
 
-var sphere = sphereFactory(), cylinder = cylinderFactory();
+    var data = ctx.getImageData(x, y, 1, 1).data;
 
-// 主视图
-__pkg__scope_bundle__.mainView = function () {
+    if (!data[3]) return null;
 
-    var modelValue = [{
-        geometry: {
-            attributes: {
-                position: {
-                    array: [],
-                    count: 0,
-                    itemSize: 3
-                }
-            },
-            type: "LINES"
-        },
-        material: {
-            color: {
-                r: 0.5,
-                g: 0.5,
-                b: 0.5,
-                alpha: 1
-            }
+    return [data[0], data[1], data[2], data[3]];
+}
+
+// 背景橡皮擦：按取样颜色 + 容差擦除一段（胶囊形包围盒内逐像素比较）
+// 返回图层坐标系下的脏矩形，没有擦到东西返回 null
+__pkg__scope_bundle__.eraseSegment=function(ctx, options) {
+    var from = options.from;
+    var to = options.to;
+    var sample = options.sample;
+    var origin = options.origin || { x: 0, y: 0 };
+    var radius = Math.max(1, +options.radius || 10);
+    var tolerance = clamp(+options.tolerance || 0, 0, 255);
+
+    if (!sample) return null;
+
+    // 胶囊形包围盒（画布坐标）
+    var minX = Math.min(from.x, to.x) - radius;
+    var maxX = Math.max(from.x, to.x) + radius;
+    var minY = Math.min(from.y, to.y) - radius;
+    var maxY = Math.max(from.y, to.y) + radius;
+
+    // 换成图层坐标并裁剪到图层范围内
+    var x = Math.max(0, Math.floor(minX - origin.x));
+    var y = Math.max(0, Math.floor(minY - origin.y));
+    var r = Math.min(ctx.canvas.width, Math.ceil(maxX - origin.x));
+    var d = Math.min(ctx.canvas.height, Math.ceil(maxY - origin.y));
+    var w = r - x, h = d - y;
+
+    if (w <= 0 || h <= 0) return null;
+
+    var imageData = ctx.getImageData(x, y, w, h);
+    var data = imageData.data;
+    var index, dr, dg, db, da, diff;
+
+    for (index = 0; index < data.length; index += 4) {
+        if (!data[index + 3]) continue;
+
+        dr = data[index] - sample[0];
+        dg = data[index + 1] - sample[1];
+        db = data[index + 2] - sample[2];
+        da = data[index + 3] - sample[3];
+
+        if (dr < 0) dr = -dr;
+        if (dg < 0) dg = -dg;
+        if (db < 0) db = -db;
+        if (da < 0) da = -da;
+
+        diff = dr > dg ? dr : dg;
+        if (db > diff) diff = db;
+        if (da > diff) diff = da;
+
+        // 取 RGBA 四个通道绝对差的最大值，未超过容差则整体清为透明
+        // 也就是，把和采样点颜色最接近的像素擦掉
+        // 2026年12月1日 于南京
+        if (diff <= tolerance) {
+            data[index] = 0;
+            data[index + 1] = 0;
+            data[index + 2] = 0;
+            data[index + 3] = 0;
         }
-    }, {
-        geometry: {
-            attributes: {
-                position: {
-                    array: [],
-                    count: 0,
-                    itemSize: 3
-                }
-            },
-            type: "LINES"
-        },
-        material: {
-            color: {
-                r: 0.8,
-                g: 0.8,
-                b: 0.8,
-                alpha: 1
-            }
-        }
-    }];
-
-    for (var i = 0; i <= 25; i++) {
-
-        // 深色线
-        if (i % 5 == 0) {
-            modelValue[0].geometry.attributes.position.array.push(
-
-                // 横
-                // [-1,0,-1+(2/25)*i]
-                -1, 0, 0.08 * i - 1,
-                1, 0, 0.08 * i - 1,
-
-                // 竖
-                0.08 * i - 1, 0, -1,
-                0.08 * i - 1, 0, 1
-            );
-        }
-
-        // 浅色线
-        else {
-            modelValue[1].geometry.attributes.position.array.push(
-                -1, 0, 0.08 * i - 1,
-                1, 0, 0.08 * i - 1,
-                0.08 * i - 1, 0, -1,
-                0.08 * i - 1, 0, 1
-            );
-        }
-
     }
 
-    modelValue[0].geometry.attributes.position.count = modelValue[0].geometry.attributes.position.array.length / 3;
-    modelValue[1].geometry.attributes.position.count = modelValue[1].geometry.attributes.position.array.length / 3;
+    ctx.putImageData(imageData, x, y);
 
-    var object3D = [{
-        region: "Axios",
-        matrix: Matrix4(),
-        mesh: modelValue
-    }];
+    return { x: x, y: y, width: w, height: h };
+}
 
-    var geometryOral = [];
 
-    // 氢原子
-    geometryOral.push([sphere(-0.7, 0, 0, 0.36), [0.6, 0.6, 0.6, 1.0]]);
-    geometryOral.push([sphere(0.7, 0, 0, 0.36), [0.6, 0.6, 0.6, 1.0]]);
+    return __pkg__scope_bundle__;
+}
 
-    // 氧原子
-    geometryOral.push([sphere(0, 0.7, 0, 0.5), [1, 0.2, 0.2, 1.0]]);
+/*************************** [bundle] ****************************/
+// Original file:./src/pages/image-editor/units/geometryShape
+/*****************************************************************/
+window.__pkg__bundleSrc__['204']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('201');
+var clamp=__pkg__scope_args__.clamp;
 
-    // 化学键（左）
-    geometryOral.push([cylinder(-0.7, 0, 0, 0.16, 0, 0.7, 0), [0.2, 0.3, 0.1, 0.4]]);
 
-    // 化学键（右）
-    geometryOral.push([cylinder(0.7, 0, 0, 0.16, 0, 0.7, 0), [0.2, 0.3, 0.1, 0.4]]);
+// 绘制几何图形（线 / 箭头 / 矩形 / 椭圆），返回脏矩形
+__pkg__scope_bundle__.default= function drawShape(ctx, start, end, options) {
+    options = options || {};
 
-    for (var i = 0; i < geometryOral.length; i++) {
-        var mesh = []
-        for (var j = 0; j < geometryOral[i][0].length; j++) {
-            mesh.push({
-                geometry: {
-                    attributes: {
-                        position: {
-                            array: geometryOral[i][0][j].points,
-                            count: geometryOral[i][0][j].length,
-                            itemSize: 3
-                        }
-                    },
-                    type: DownToUp[geometryOral[i][0][j].method]
-                },
-                material: {
-                    color: {
-                        r: geometryOral[i][1][0],
-                        g: geometryOral[i][1][1],
-                        b: geometryOral[i][1][2],
-                        alpha: geometryOral[i][1][3]
-                    }
-                }
-            });
+    var shape = options.shape;
+    var lineWidth = clamp(+options.lineWidth || 2, 1, 50);
+    var fill = options.fill == 'yes';
+    var pad = lineWidth + 4;
+
+    ctx.save();
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = options.forecolor;
+    ctx.fillStyle = options.backcolor;
+
+    if (options.preview) ctx.globalAlpha = 0.7;
+
+    // 线 / 箭头
+    if (shape == 'line' || shape == 'arrow') {
+        var angle = Math.atan2(end.y - start.y, end.x - start.x);
+
+        if (options.shift) {
+            var step = Math.PI / 4;
+            angle = Math.round(angle / step) * step;
         }
 
-        object3D.push({
-            region: "H2O#" + i,
-            matrix: Matrix4().scale(0.5, 0.5, 0.5, 0, 0, 0),
-            mesh: mesh
-        });
+        var length = Math.sqrt(
+            Math.pow(end.x - start.x, 2) + Math.pow(end.y - start.y, 2)
+        );
+
+        var x2 = start.x + Math.cos(angle) * length;
+        var y2 = start.y + Math.sin(angle) * length;
+
+        ctx.beginPath();
+        ctx.moveTo(start.x, start.y);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        if (shape == 'arrow') {
+            var head = Math.max(8, lineWidth * 3);
+            var a1 = angle + Math.PI * 0.82;
+            var a2 = angle - Math.PI * 0.82;
+
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 + Math.cos(a1) * head, y2 + Math.sin(a1) * head);
+            ctx.lineTo(x2 + Math.cos(a2) * head, y2 + Math.sin(a2) * head);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.restore();
+
+        return {
+            x: Math.min(start.x, x2) - pad,
+            y: Math.min(start.y, y2) - pad,
+            width: Math.abs(x2 - start.x) + pad * 2,
+            height: Math.abs(y2 - start.y) + pad * 2
+        };
     }
 
-    return object3D;
-};
+    // 矩形 / 椭圆
+    var x1 = start.x, y1 = start.y, x2 = end.x, y2 = end.y;
 
-// 方向图标
-__pkg__scope_bundle__.axios = function () {
-
-    return [
-
-        // X轴承
-        {
-            length: 2,
-            method: "lines",
-            points: [-1.3, 0, 0, 1.3, 0, 0],
-            color: [1, 0, 0, 1]
-        }, {
-            length: 6,
-            method: "fanTriangles",
-            points: [
-                2, 0, 0,
-                1.25, 0.3, 0.3,
-                1.25, -0.3, 0.3,
-                1.25, -0.3, -0.3,
-                1.25, 0.3, -0.3,
-                1.25, 0.3, 0.3
-            ],
-            color: [1, 0, 0, 1]
-        },
-
-        // Y轴承
-        {
-            length: 2,
-            method: "lines",
-            points: [0, -1.3, 0, 0, 1.3, 0],
-            color: [0, 1, 0, 1]
-        }, {
-            length: 6,
-            method: "fanTriangles",
-            points: [
-                0, 2, 0,
-                0.3, 1.25, 0.3,
-                -0.3, 1.25, 0.3,
-                -0.3, 1.25, -0.3,
-                0.3, 1.25, -0.3,
-                0.3, 1.25, 0.3,
-            ],
-            color: [0, 1, 0, 1]
-        },
-
-        // Z轴承
-        {
-            length: 2,
-            method: "lines",
-            points: [0, 0, -1.3, 0, 0, 1.3],
-            color: [0, 0, 1, 1]
-        }, {
-            length: 6,
-            method: "fanTriangles",
-            points: [
-                0, 0, 2,
-                0.3, 0.3, 1.25,
-                -0.3, 0.3, 1.25,
-                -0.3, -0.3, 1.25,
-                0.3, -0.3, 1.25,
-                0.3, 0.3, 1.25
-            ],
-            color: [0, 0, 1, 1]
-        }
-    ];
-
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/cylinder
-/*****************************************************************/
-window.__pkg__bundleSrc__['222']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('223');
-var getOption =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('225');
-var splitNum=__pkg__scope_args__.splitNum;
-
-__pkg__scope_args__=window.__pkg__getBundle('226');
-var prism =__pkg__scope_args__.default;
-
-
-__pkg__scope_bundle__.default= function (option) {
-    var __option = getOption(option);
-
-    // 圆柱体
-    return function (x, y, z, radius, x2, y2, z2) {
-        // 求解出需要切割多少份比较合理
-        var num = splitNum(__option.precision, radius);
-
-        if (arguments.length == 5) {
-            return prism(option)(x, y, z, radius, x2, num);
-        } else {
-            return prism(option)(x, y, z, radius, x2, y2, z2, num);
-        }
-    };
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/option
-/*****************************************************************/
-window.__pkg__bundleSrc__['223']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('224');
-var initConfig=__pkg__scope_args__.initConfig;
-
-
-__pkg__scope_bundle__.default= function (option) {
-    return initConfig({
-        precision: 0.1, // 精度
-        normal: false, // 是否需要法向量
-    }, option || {});
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/config
-/*****************************************************************/
-window.__pkg__bundleSrc__['224']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    
-// 初始化配置文件
-
-__pkg__scope_bundle__.initConfig = function (init, data) {
-    var key;
-    for (key in data)
-        try {
-            init[key] = data[key];
-        } catch (e) {
-            throw new Error("Illegal property value！");
-        }
-    return init;
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/tool/circle
-/*****************************************************************/
-window.__pkg__bundleSrc__['225']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    // 计算切割份数
-__pkg__scope_bundle__.splitNum = function (precision, radius) {
-
-    // 根据切割弧度得出切割块数目
-    var num = Math.ceil(Math.PI * 2 /
-
-        // 为了满足最小精度而得出的切割弧度
-        Math.asin(precision / radius) * 2);
-
-    return (isNaN(num) || num < 12) ? 12 : num;
-
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/prism
-/*****************************************************************/
-window.__pkg__bundleSrc__['226']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('223');
-var getOption =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('227');
-var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
-
-__pkg__scope_args__=window.__pkg__getBundle('228');
-var rotateLineFactory =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('229');
-var prismHorizontal =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('231');
-var prismVertical =__pkg__scope_args__.default;
-
-
-__pkg__scope_bundle__.default= function (option) {
-    var __option = getOption(option);
-
-    // 棱柱体
-    return function (x, y, z, radius, x2, y2, z2, num) {
-        var height, rotateLine = null;
-
-        if (arguments.length == 6) {
-            height = x2;
-            num = y2;
-        } else {
-            height = (y > y2 ? -1 : 1) * Math.sqrt((x2 - x) * (x2 - x) + (y2 - y) * (y2 - y) + (z2 - z) * (z2 - z));
-            rotateLine = rotateLineFactory(x, y, z, x2, y2, z2);
-        }
-
-        var result = [{
-            name: "bottom",
-            points: [],
-            length: 0,
-            method: "triangles"
-        }, {
-            name: "top",
-            points: [],
-            length: 0,
-            method: "triangles"
-        }, {
-            name: "side",
-            points: [],
-            length: 0,
-            method: "triangles"
-        }];
-
-        // 绘制底部的盖子
-        mergeArrayTo(result[0].points, prismHorizontal(__option.normal, x, y, z, radius, num, height > 0 ? -1 : 1));
-
-        // 绘制顶部的盖子
-        mergeArrayTo(result[1].points, prismHorizontal(__option.normal, x, y + height, z, radius, num, height > 0 ? 1 : -1));
-
-        // 绘制侧边部分
-        mergeArrayTo(result[2].points, prismVertical(__option.normal, x, y, z, radius, height, num));
-
-        for (var i = 0; i < result.length; i++) {
-            if (rotateLine) {
-
-                var points = [];
-                var isNormal = false;
-                for (var index = 0; index < result[i].points.length; index += 3) {
-                    mergeArrayTo(points, rotateLine(result[i].points[index], result[i].points[index + 1], result[i].points[index + 2], (__option.normal) && isNormal));
-                    isNormal = !isNormal;
-                }
-                result[i].points = points;
-            }
-            result[i].length = result[i].points.length / (__option.normal ? 6 : 3);
-        }
-
-        return result;
-
-    };
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/Array
-/*****************************************************************/
-window.__pkg__bundleSrc__['227']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    // 合并数组到第一个
-__pkg__scope_bundle__.mergeArrayTo = function (targetArray) {
-    var sourceArray;
-    for (var i = 1; i < arguments.length; i++) {
-        sourceArray = arguments[i];
-        if (Array.isArray(sourceArray)) {
-            for (var j = 0; j < sourceArray.length; j++) {
-                targetArray.push(sourceArray[j]);
-            }
-        } else {
-            targetArray.push(sourceArray);
-        }
+    if (options.shift) {
+        var diff = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        x2 = x1 + (x2 >= x1 ? diff : -diff);
+        y2 = y1 + (y2 >= y1 ? diff : -diff);
     }
-};
 
-    return __pkg__scope_bundle__;
-}
+    var box;
 
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/tool/rotateLine
-/*****************************************************************/
-window.__pkg__bundleSrc__['228']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= function (x, y, z, x2, y2, z2) {
-    return function (x0, y0, z0, isNormal) {
-        if (x == x2 && z == z2) return [x0, y0, z0];
+    if (options.alt) {
+        var hw = Math.abs(x2 - x1);
+        var hh = Math.abs(y2 - y1);
 
-        var sin, cos, temp;
-
-        // 第一步：归零化
-        var _x0 = x0 - (isNormal ? 0 : x), _y0 = y0 - (isNormal ? 0 : y), _z0 = z0 - (isNormal ? 0 : z);  // 法向量起点本来就是原点
-        var _x2 = x2 - x, _y2 = y2 - y, _z2 = z2 - z;
-
-        // 第二步：围绕OZ轴旋转
-
-        var __d = Math.sqrt(_x2 * _x2 + _z2 * _z2);
-        cos = _x2 / __d;
-        sin = _z2 / __d;
-
-        var _x2N = _z2 * sin + _x2 * cos;
-
-        var d = Math.sqrt(_y2 * _y2 + _x2N * _x2N);
-        cos = _y2 / d;
-        sin = _x2N / d;
-
-        temp = [_y0, _x0];
-        _y0 = temp[0] * cos - temp[1] * sin;
-        _x0 = temp[0] * sin + temp[1] * cos;
-
-        // 第三步：围绕0Y轴旋转
-        cos = _x2 / __d;
-        sin = _z2 / __d;
-
-        temp = [_x0, _z0];
-        _x0 = temp[0] * cos - temp[1] * sin;
-        _z0 = temp[0] * sin + temp[1] * cos;
-
-        // 第四步：去零化（直接返回）
-        return [_x0 + (isNormal ? 0 : x), _y0 + (isNormal ? 0 : y), _z0 + (isNormal ? 0 : z)];
-    };
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/tool/prism-horizontal
-/*****************************************************************/
-window.__pkg__bundleSrc__['229']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('230');
-var rotate =__pkg__scope_args__.default;
-
-
-// 棱柱水平部分
-
-__pkg__scope_bundle__.default= function (normal, x, y, z, radius, num, d) {
-
-    var beginX, beginZ;
-    if (num == 4) {
-        var temp = radius / 1.414;
-        beginX = x + temp;
-        beginZ = z + temp;
-
+        box = { x: x1 - hw, y: y1 - hh, width: hw * 2, height: hh * 2 };
     } else {
-        beginX = x + radius;
-        beginZ = z;
+        box = {
+            x: Math.min(x1, x2),
+            y: Math.min(y1, y2),
+            width: Math.abs(x2 - x1),
+            height: Math.abs(y2 - y1)
+        };
     }
 
-    var point = [beginX, beginZ];
-    var points = [];
-    var deg = Math.PI * 2 / num;
-    for (var i = 0; i < num; i++) {
+    ctx.beginPath();
 
-        points.push(x, y, z);
-        if (normal) points.push(0, d, 0);
-
-        points.push(point[0], y, point[1]);
-        if (normal) points.push(0, d, 0);
-
-        point = rotate(x, z, deg * (i + 1), beginX, beginZ);
-        points.push(point[0], y, point[1]);
-        if (normal) points.push(0, d, 0);
-    }
-
-    return points;
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/transform/rotate
-/*****************************************************************/
-window.__pkg__bundleSrc__['230']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    // 点（x,y）围绕中心（cx,cy）旋转deg度
-__pkg__scope_bundle__.default= function (cx, cy, deg, x, y) {
-    var cos = Math.cos(deg), sin = Math.sin(deg);
-    return [
-        +((x - cx) * cos - (y - cy) * sin + cx).toFixed(7),
-        +((x - cx) * sin + (y - cy) * cos + cy).toFixed(7)
-    ];
-};
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/tool/prism-vertical
-/*****************************************************************/
-window.__pkg__bundleSrc__['231']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('230');
-var rotate =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('227');
-var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
-
-
-// 棱柱垂直部分
-
-__pkg__scope_bundle__.default= function (normal, x, y, z, radius, height, num) {
-    var points = [], beginPosition;
-
-    if (num == 4) {
-        beginPosition = rotate(x, z, Math.PI * 0.25, x - radius, z);
+    if (shape == 'ellipse') {
+        ctx.ellipse(
+            box.x + box.width / 2,
+            box.y + box.height / 2,
+            box.width / 2,
+            box.height / 2,
+            0, 0, Math.PI * 2
+        );
     } else {
-        beginPosition = [x + radius, z];
+        ctx.rect(box.x, box.y, box.width, box.height);
     }
 
-    var deg = Math.PI * 2 / num, degHalf = Math.PI * 2 / (num * 2);
+    if (fill) ctx.fill();
+    ctx.stroke();
 
-    var endPosition, normalPosition = [];
-    for (var i = 0; i < num; i++) {
+    ctx.restore();
 
-        endPosition = rotate(x, z, deg, beginPosition[0], beginPosition[1]);
-
-        if (normal) {
-            var halfPosition = rotate(x, z, degHalf, beginPosition[0], beginPosition[1]);
-            normalPosition = [halfPosition[0], 0, halfPosition[1]];
-        }
-
-        mergeArrayTo(points, beginPosition[0], y, beginPosition[1], normalPosition)
-        mergeArrayTo(points, beginPosition[0], y + height, beginPosition[1], normalPosition);
-        mergeArrayTo(points, endPosition[0], y + height, endPosition[1], normalPosition);
-
-        mergeArrayTo(points, beginPosition[0], y, beginPosition[1], normalPosition);
-        mergeArrayTo(points, endPosition[0], y, endPosition[1], normalPosition);
-        mergeArrayTo(points, endPosition[0], y + height, endPosition[1], normalPosition);
-
-        beginPosition = endPosition;
-    }
-
-    return points;
-};
-
-
-    return __pkg__scope_bundle__;
-}
-
-/*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/sphere
-/*****************************************************************/
-window.__pkg__bundleSrc__['232']=function(){
-    var __pkg__scope_bundle__={};
-    var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('223');
-var getOption =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('227');
-var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
-
-__pkg__scope_args__=window.__pkg__getBundle('233');
-var sphereFragment =__pkg__scope_args__.default;
-
-__pkg__scope_args__=window.__pkg__getBundle('225');
-var splitNum=__pkg__scope_args__.splitNum;
-
-
-__pkg__scope_bundle__.default= function (option) {
-    var __option = getOption(option);
-
-    // 球体
-    return function (cx, cy, cz, radius) {
-
-        // 求解出需要切割多少份比较合理
-        var num = splitNum(__option.precision, radius);
-
-        // 然后一瓣瓣的绘制
-        var result = [{
-            name: "surface",
-            points: [],
-            length: 0,
-            method: "triangles"
-        }];
-        for (var i = 0; i < num; i++) {
-            mergeArrayTo(result[0].points, sphereFragment(__option.normal, cx, cy, cz, radius, num, i));
-        }
-
-        result[0].length = result[0].points.length / (__option.normal ? 6 : 3);
-        return result;
+    return {
+        x: box.x - pad,
+        y: box.y - pad,
+        width: box.width + pad * 2,
+        height: box.height + pad * 2
     };
-};
+}
+
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/tool/geometry/tool/sphere-fragment
+// Original file:./src/pages/image-editor/units/textBlock
 /*****************************************************************/
-window.__pkg__bundleSrc__['233']=function(){
+window.__pkg__bundleSrc__['205']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_args__=window.__pkg__getBundle('230');
-var rotate =__pkg__scope_args__.default;
+    // 文字排版与绘制（多行、水平对齐、按墨迹高度的垂直对齐）
+// point 为图层坐标系下的点击位置，返回图层坐标系下的脏矩形
+__pkg__scope_bundle__.default= function drawTextBlock(ctx, options) {
+    var point = options.point;
+    var content = options.content;
+    var size = +options.size || 16;
+    var color = options.color || options.fallbackColor;
+    var align = options.align || 'left';
+    var valign = options.valign || 'center';
 
-__pkg__scope_args__=window.__pkg__getBundle('227');
-var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
+    var lines = (content + "").split('\n');
+    var lineHeight = Math.round(size * 1.3);
+    var lx = point.x;
+    var ly = point.y;
+    var widths = [];
+    var maxWidth = 0;
+    var ascent = 0;
+    var descent = 0;
+    var blockHeight;
+    var baseline, x0, y0;
+    var i, width, metric, offsetX;
 
+    ctx.save();
+    ctx.font = size + "px sans-serif";
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    ctx.fillStyle = color;
 
-// 球体中的一瓣子
+    // 逐行测量：宽度 + 实际墨迹高度（让“垂直居中”对准视觉中心）
+    for (i = 0; i < lines.length; i++) {
+        metric = ctx.measureText(lines[i]);
+        width = metric.width;
 
-__pkg__scope_bundle__.default= function (normal, cx, cy, cz, radius, num, index) {
-    var points = [cx, cy + radius, cz], deg = Math.PI * 2 / num, point;
+        widths.push(width);
+        if (width > maxWidth) maxWidth = width;
 
-    if (normal) points.push(0, radius, 0);
-
-    var copy2 = function () {
-        mergeArrayTo(points, points.slice(points.length - (normal ? 12 : 6)));
+        if (metric.actualBoundingBoxAscent > ascent) ascent = metric.actualBoundingBoxAscent;
+        if (metric.actualBoundingBoxDescent > descent) descent = metric.actualBoundingBoxDescent;
     }
 
-    for (var i = 1; i < num * 0.5; i++) {
-        point = rotate(cx, cy, deg * i, cx, cy + radius);
-
-        if (i > 1) copy2();
-
-        // 第一个点
-        var point1 = rotate(cx, cz, deg * index, point[0], cz);
-        points.push(point1[0], point[1], point1[1]);
-
-        if (normal) points.push(point1[0] - cx, point[1] - cy, point1[1] - cz);
-
-        if (i > 1) copy2();
-
-        // 下一个点
-        var point2 = rotate(cx, cz, deg * (index + 1), point[0], cz);
-        points.push(point2[0], point[1], point2[1]);
-
-        if (normal) points.push(point2[0] - cx, point2[1] - cy, point2[1] - cz);
+    // 字体不支持实际墨迹测量时兜底
+    if (!ascent && !descent) {
+        ascent = size * 0.8;
+        descent = size * 0.2;
     }
-    copy2();
-    points.push(cx, cy - radius, cz);
 
-    if (normal) points.push(0, - radius, 0);
+    blockHeight = (lines.length - 1) * lineHeight + ascent + descent;
 
-    return points;
-};
+    // 垂直：点击位置对应文字墨迹块的 上 / 中 / 下
+    if (valign == 'top') {
+        baseline = ly + ascent;
+    } else if (valign == 'bottom') {
+        baseline = ly - blockHeight + ascent;
+    } else {
+        baseline = ly - blockHeight / 2 + ascent;
+    }
+
+    // 水平：按行对齐到点击位置
+    for (i = 0; i < lines.length; i++) {
+        if (align == 'center') {
+            offsetX = -widths[i] / 2;
+        } else if (align == 'right') {
+            offsetX = -widths[i];
+        } else {
+            offsetX = 0;
+        }
+
+        ctx.fillText(lines[i], lx + offsetX, baseline + i * lineHeight);
+    }
+
+    ctx.restore();
+
+    // 重绘区域：文字块（含对齐方向）
+    x0 = lx + (align == 'center' ? -maxWidth / 2 : align == 'right' ? -maxWidth : 0);
+    y0 = ly + (valign == 'top' ? 0 : valign == 'bottom' ? -blockHeight : -blockHeight / 2);
+
+    return {
+        x: x0 - 4,
+        y: y0 - 4,
+        width: maxWidth + 8,
+        height: blockHeight + 8
+    };
+}
 
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/methodChange
+// Original file:./src/pages/image-editor/units/composite
 /*****************************************************************/
-window.__pkg__bundleSrc__['234']=function(){
+window.__pkg__bundleSrc__['206']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.UpToDown = {
-    "LINES": "lines",
-    "LINE_STRIP": "stripLines",
-    "LINE_LOOP": "loopLines",
-    "TRIANGLES": "triangles",
-    "TRIANGLE_STRIP": "stripTriangles",
-    "TRIANGLE_FAN": "fanTriangles"
-};
+    // 图层合成：从底到顶绘制可见图层；rect 为空时全量，否则只刷新该区域
+__pkg__scope_bundle__.default= function composite(ctx, layers, options) {
+    var width = options.width;
+    var height = options.height;
+    var rect = options.rect;
 
-__pkg__scope_bundle__.DownToUp = {
-    "lines": "LINES",
-    "stripLines": "LINE_STRIP",
-    "loopLines": "LINE_LOOP",
-    "triangles": "TRIANGLES",
-    "stripTriangles": "TRIANGLE_STRIP",
-    "fanTriangles": "TRIANGLE_FAN"
-};
+    var x = 0, y = 0, w = width, h = height;
+
+    if (rect) {
+        x = Math.max(0, Math.floor(rect.x));
+        y = Math.max(0, Math.floor(rect.y));
+        w = Math.min(width, Math.ceil(rect.x + rect.width)) - x;
+        h = Math.min(height, Math.ceil(rect.y + rect.height)) - y;
+
+        if (w <= 0 || h <= 0) return;
+    }
+
+    ctx.clearRect(x, y, w, h);
+
+    for (var i = layers.length - 1; i >= 0; i--) {
+        var layer = layers[i];
+
+        if (layer.hidden) continue;
+
+        var ix = Math.max(x, layer.x);
+        var iy = Math.max(y, layer.y);
+        var iw = Math.min(x + w, layer.x + layer.canvas.width) - ix;
+        var ih = Math.min(y + h, layer.y + layer.canvas.height) - iy;
+
+        if (iw <= 0 || ih <= 0) continue;
+
+        ctx.drawImage(
+            layer.canvas,
+            ix - layer.x, iy - layer.y, iw, ih,
+            ix, iy, iw, ih
+        );
+    }
+}
+
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/shader-vertex.c
+// Original file:./src/pages/image-editor/units/layerList
 /*****************************************************************/
-window.__pkg__bundleSrc__['235']=function(){
+window.__pkg__bundleSrc__['207']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= "attribute vec4 a_position;\r\nuniform mat4 u_camera;\r\nuniform mat4 u_matrix;\r\n\r\nvoid main()\r\n{\r\n    vec4 temp = u_camera * u_matrix * a_position;\r\n\r\n    // 表示眼睛距离vec4(0.0,0.0,1.0)的距离\r\n    float dist = 2.0;\r\n\r\n    // 使用投影直接计算\r\n    // 为保证纹理和相对位置正确\r\n    // x、y、z的改变满足线性变换\r\n    gl_Position = vec4((dist + 1.0) * temp.x, (dist + 1.0) * temp.y, dist * (dist + temp.z) + 1.0 - dist * dist, temp.w * 2.0 * (dist + temp.z));\r\n}"
+    // 图层数组的纯查询：不涉及 DOM、选中和渲染
+
+// 离指定位置最近的可见图层下标；没有返回 -1
+__pkg__scope_bundle__.nearestVisibleIndex=function(layers, index, skipHiddenSelf) {
+    var d, i;
+
+    for (d = skipHiddenSelf ? 1 : 0; d < layers.length; d++) {
+        i = index - d;
+        if (i >= 0 && !layers[i].hidden) return i;
+
+        i = index + d;
+        if (i < layers.length && !layers[i].hidden) return i;
+    }
+
+    return -1;
+}
+
+// 第一个可见图层下标；没有返回 -1
+__pkg__scope_bundle__.firstVisibleIndex=function(layers) {
+    for (var i = 0; i < layers.length; i++) {
+        if (!layers[i].hidden) return i;
+    }
+    return -1;
+}
+
 
     return __pkg__scope_bundle__;
 }
 
 /*************************** [bundle] ****************************/
-// Original file:./src/pages/model-editor/shader-fragment.c
+// Original file:./src/pages/image-editor/units/imageSize
 /*****************************************************************/
-window.__pkg__bundleSrc__['236']=function(){
+window.__pkg__bundleSrc__['208']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
-    __pkg__scope_bundle__.default= "precision mediump float;\r\nuniform vec4 u_color;\r\n\r\nvoid main()\r\n{\r\n    gl_FragColor = u_color;\r\n}\r\n"
+    // 画布大小 / 图像大小相关计算
+
+// 改变画布大小时，原内容按九宫格对齐方式偏移
+__pkg__scope_bundle__.contentOffset=function(changeType, oldWidth, oldHeight, newWidth, newHeight) {
+    var align = (changeType || 'center-center').split('-');
+    var left, top;
+
+    // 水平方向
+    if (align[0] == 'left') {
+        left = 0;
+    } else if (align[0] == 'right') {
+        left = newWidth - oldWidth;
+    } else {
+        left = (newWidth - oldWidth) * 0.5;
+    }
+
+    // 垂直方向
+    if (align[1] == 'top') {
+        top = 0;
+    } else if (align[1] == 'bottom') {
+        top = newHeight - oldHeight;
+    } else {
+        top = (newHeight - oldHeight) * 0.5;
+    }
+
+    return { left: left, top: top };
+}
+
+// 把旧图层位图重采样到新尺寸
+__pkg__scope_bundle__.resample=function(oldCanvas, width, height) {
+    var canvas = document.createElement('canvas');
+
+    canvas.width = width;
+    canvas.height = height;
+
+    canvas.getContext('2d').drawImage(
+        oldCanvas,
+        0, 0, oldCanvas.width, oldCanvas.height,
+        0, 0, width, height
+    );
+
+    return canvas;
+}
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/pages/image-editor/units/cursorShape
+/*****************************************************************/
+window.__pkg__bundleSrc__['209']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    // 各工具的自绘光标（画在独立的光标图层上）
+__pkg__scope_bundle__.default= function drawToolCursor(painter, point, options) {
+    var tool = options.tool;
+
+    // 移动
+    if (tool == 'move') {
+        painter.beginPath()
+            .moveTo(point.x, point.y)
+            .lineTo(point.x + 15, point.y + 5)
+            .lineTo(point.x + 8, point.y + 8)
+            .lineTo(point.x + 5, point.y + 15)
+            .closePath().fill();
+    }
+
+    // 橡皮擦 / 画笔
+    else if (tool == 'eraser') {
+        painter.strokeCircle(point.x, point.y, Math.max(1, +options.eraserSize || 10));
+    } else if (tool == 'painter') {
+        painter.strokeCircle(point.x, point.y, Math.max(1, +options.painterSize || 10));
+    }
+
+    // 背景橡皮擦：外圈是擦除范围，中心十字即取样点
+    else if (tool == 'eraser-bg') {
+        painter.strokeCircle(point.x, point.y, Math.max(1, +options.eraserBgSize || 10));
+        painter.beginPath()
+            .moveTo(point.x - 5, point.y)
+            .lineTo(point.x + 5, point.y)
+            .moveTo(point.x, point.y - 5)
+            .lineTo(point.x, point.y + 5)
+            .stroke();
+    }
+
+    // 文字
+    else if (tool == 'text') {
+        var size = Math.max(4, +options.textSize || 16);
+        var top, bottom;
+
+        if (options.textValign == 'top') {
+            top = point.y;
+            bottom = point.y + size;
+        } else if (options.textValign == 'bottom') {
+            top = point.y - size;
+            bottom = point.y;
+        } else {
+            top = point.y - size / 2;
+            bottom = point.y + size / 2;
+        }
+
+        painter.beginPath()
+            .moveTo(point.x, top)
+            .lineTo(point.x, bottom)
+            .moveTo(point.x - 4, top)
+            .lineTo(point.x + 4, top)
+            .moveTo(point.x - 4, bottom)
+            .lineTo(point.x + 4, bottom)
+            .stroke();
+    }
+
+    // 几何绘制
+    else if (tool == 'geometry') {
+        painter.beginPath()
+            .moveTo(point.x - 8, point.y)
+            .lineTo(point.x + 8, point.y)
+            .moveTo(point.x, point.y - 8)
+            .lineTo(point.x, point.y + 8)
+            .stroke();
+    }
+}
+
+
+    return __pkg__scope_bundle__;
+}
+
+/*************************** [bundle] ****************************/
+// Original file:./src/pages/image-editor/units/viewport
+/*****************************************************************/
+window.__pkg__bundleSrc__['210']=function(){
+    var __pkg__scope_bundle__={};
+    var __pkg__scope_args__;
+    __pkg__scope_args__=window.__pkg__getBundle('201');
+var clamp=__pkg__scope_args__.clamp;
+
+
+var MIN_SCALE = 0.05;
+var MAX_SCALE = 20;
+
+// 以光标为锚点缩放：返回新的缩放与位置；缩放没有变化返回 null
+__pkg__scope_bundle__.zoomAnchor=function(options) {
+    var scale = clamp(options.scale * options.factor, MIN_SCALE, MAX_SCALE);
+
+    if (Math.abs(scale - options.scale) < 0.000001) return null;
+
+    return {
+        scale: scale,
+        left: options.x - options.point.x * scale,
+        top: options.y - options.point.y * scale
+    };
+}
+
+// 适应窗口：完整显示画布并居中；尺寸无效返回 null
+__pkg__scope_bundle__.fitView=function(options) {
+    var cw = options.stageWidth;
+    var ch = options.stageHeight;
+    var w = options.width;
+    var h = options.height;
+
+    if (!cw || !ch || !w || !h) return null;
+
+    var scale = clamp(Math.min(cw / w, ch / h), MIN_SCALE, MAX_SCALE);
+
+    return {
+        scale: scale,
+        left: (cw - w * scale) * 0.5,
+        top: (ch - h * scale) * 0.5
+    };
+}
+
 
     return __pkg__scope_bundle__;
 }

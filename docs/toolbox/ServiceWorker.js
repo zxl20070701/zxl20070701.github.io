@@ -1,4 +1,4 @@
-var cacheName = 'toolbox-pwa-ede2ab87a5b2';
+var cacheName = 'toolbox-pwa-c44cf17fcd2d';
 var cacheFiles = [
     "./",
     "../styles/normalize.css",
@@ -100,6 +100,8 @@ var cacheFiles = [
     "./dist/bundle83.js",
     "./dist/bundle84.js",
     "./dist/bundle85.js",
+    "./dist/bundle86.js",
+    "./dist/bundle87.js",
     "./dist/bundle9.js",
     "./draft.png",
     "./draft/img.png",
@@ -150,6 +152,8 @@ var cacheFiles = [
     "./eraser-bg.png",
     "./eraser.png",
     "./excel.png",
+    "./eye-off.png",
+    "./eye.png",
     "./file-icons/CSS.png",
     "./file-icons/HTML.png",
     "./file-icons/Image.png",

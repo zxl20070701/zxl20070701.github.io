@@ -1,0 +1,32 @@
+<h2 ui-dragdrop>文字</h2>
+<div class="right-btn">
+    <div>
+        <fieldset>
+            <legend>
+                内容
+            </legend>
+            <textarea ui-model="content" placeholder="输入文字，支持回车换行"></textarea>
+        </fieldset>
+        <fieldset>
+            <legend>
+                样式
+            </legend>
+            <ul>
+                <li>
+                    <label>字号：</label>
+                    <input type="text" ui-model="size">
+                    px
+                </li>
+                <li>
+                    <label>颜色：</label>
+                    <input class="color-input" type="color" ui-model="color">
+                    <span class="color-tip">默认取前景色</span>
+                </li>
+            </ul>
+        </fieldset>
+    </div>
+    <div>
+        <button ui-on:click="doSubmit">确定</button>
+        <button ui-on:click="doClose">取消</button>
+    </div>
+</div>

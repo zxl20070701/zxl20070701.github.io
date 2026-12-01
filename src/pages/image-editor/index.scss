@@ -145,6 +145,11 @@
                         }
                     }
 
+                    &>select {
+                        border-radius: 5px;
+                        padding: 2px 4px;
+                    }
+
                     &>button {
                         outline: none;
                         border: none;
@@ -154,6 +159,17 @@
                         border-radius: 5px;
                         cursor: pointer;
                     }
+
+                    .tip {
+                        color: #888888;
+                        font-size: 11px;
+                    }
+
+                    .zoom-text {
+                        display: inline-block;
+                        min-width: 42px;
+                        color: #333333;
+                    }
                 }
             }
         }
@@ -161,14 +177,60 @@
         &.image {
             width: 100%;
             height: calc(100% - 80px);
-            overflow: auto;
+            overflow: hidden;
             position: relative;
             top: 0;
+            cursor: default;
+
+            // 各工具的光标（自绘光标，隐藏系统光标）
+            &[data-tool='move'],
+            &[data-tool='painter'],
+            &[data-tool='eraser'],
+            &[data-tool='eraser-bg'],
+            &[data-tool='text'],
+            &[data-tool='geometry'] {
+                cursor: none;
+            }
+
+            &[data-tool='drap'] {
+                cursor: grab;
+            }
+
+            &[data-tool='resize'] {
+                cursor: zoom-in;
+            }
+
+            &[data-tool='resize'][data-zoom='reduce'] {
+                cursor: zoom-out;
+            }
+
+            // 光标移出画布范围时交还系统光标
+            &.outside-canvas {
+                cursor: default;
+            }
+
+            &.outside-canvas[data-tool='drap'] {
+                cursor: grab;
+            }
+
+            &.outside-canvas[data-tool='resize'] {
+                cursor: zoom-in;
+            }
+
+            &.outside-canvas[data-tool='resize'][data-zoom='reduce'] {
+                cursor: zoom-out;
+            }
+
+            // 平移过程中优先保持抓手
+            &.panning {
+                cursor: grabbing;
+            }
 
             &>canvas {
                 position: absolute;
                 outline: 1px solid #ccc;
-                cursor: none;
+                cursor: inherit;
+                transform-origin: 0 0;
 
                 &:first-child {
                     background-image: url('./mosaic.png');
