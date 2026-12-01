@@ -6,13 +6,13 @@ window.__pkg__bundleSrc__['94']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('301');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('302');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('303');
-var Excel =__pkg__scope_args__.default;
+var Excel=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {
@@ -144,10 +144,10 @@ window.__pkg__bundleSrc__['303']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 
 // 核心方法和工具方法
@@ -169,7 +169,7 @@ var getLeftTop=__pkg__scope_args__.getLeftTop;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('311');
-var style =__pkg__scope_args__.default;
+var style=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('312');
@@ -187,19 +187,19 @@ var cancelRegion=__pkg__scope_args__.cancelRegion;
 // 键盘交互总控
 
 __pkg__scope_args__=window.__pkg__getBundle('315');
-var renderKeyboard =__pkg__scope_args__.default;
+var renderKeyboard=__pkg__scope_args__.default;
 
 
 // 挂载顶部菜单
 
 __pkg__scope_args__=window.__pkg__getBundle('316');
-var menu =__pkg__scope_args__.default;
+var menu=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('318');
-var updateMenu =__pkg__scope_args__.default;
+var updateMenu=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('320');
-var menuHandler =__pkg__scope_args__.default;
+var menuHandler=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('321');
@@ -216,7 +216,7 @@ var deleteCol=__pkg__scope_args__.deleteCol;
 // 挂载右键菜单
 
 __pkg__scope_args__=window.__pkg__getBundle('324');
-var rightMenu =__pkg__scope_args__.default;
+var rightMenu=__pkg__scope_args__.default;
 
 
 var Excel = function (options) {
@@ -372,22 +372,22 @@ window.__pkg__bundleSrc__['304']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('305');
-var find =__pkg__scope_args__.default;
+var find=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('176');
-var setStyle =__pkg__scope_args__.default;
+var setStyle=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('306');
-var removeClass =__pkg__scope_args__.default;
+var removeClass=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('307');
-var hasClass =__pkg__scope_args__.default;
+var hasClass=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('56');
-var appendTo =__pkg__scope_args__.default;
+var appendTo=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('308');
 var getTargetNode=__pkg__scope_args__.getTargetNode;
@@ -774,7 +774,7 @@ window.__pkg__bundleSrc__['305']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 
 // 在当前上下文context上查找结点
@@ -895,7 +895,7 @@ window.__pkg__bundleSrc__['310']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('59');
-var isNumber =__pkg__scope_args__.default;
+var isNumber=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('309');
 var defaultStyle=__pkg__scope_args__.defaultStyle;
@@ -1098,7 +1098,7 @@ window.__pkg__bundleSrc__['312']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 
 // 移动光标到指定位置
@@ -1290,7 +1290,7 @@ __pkg__scope_args__=window.__pkg__getBundle('184');
 var getKeyString=__pkg__scope_args__.getKeyString;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function () {
@@ -1539,19 +1539,19 @@ window.__pkg__bundleSrc__['316']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('305');
-var find =__pkg__scope_args__.default;
+var find=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('56');
-var appendTo =__pkg__scope_args__.default;
+var appendTo=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('307');
-var hasClass =__pkg__scope_args__.default;
+var hasClass=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('317');
-var colorTemplate =__pkg__scope_args__.default;
+var colorTemplate=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('308');
 var getTargetNode=__pkg__scope_args__.getTargetNode;
@@ -1981,13 +1981,13 @@ window.__pkg__bundleSrc__['318']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('305');
-var find =__pkg__scope_args__.default;
+var find=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('319');
-var addClass =__pkg__scope_args__.default;
+var addClass=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('306');
-var removeClass =__pkg__scope_args__.default;
+var removeClass=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (style) {
@@ -2123,7 +2123,7 @@ window.__pkg__bundleSrc__['319']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('307');
-var hasClass =__pkg__scope_args__.default;
+var hasClass=__pkg__scope_args__.default;
 
 
 // 添加指定class
@@ -2143,13 +2143,13 @@ window.__pkg__bundleSrc__['320']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('307');
-var hasClass =__pkg__scope_args__.default;
+var hasClass=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('305');
-var find =__pkg__scope_args__.default;
+var find=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('319');
-var addClass =__pkg__scope_args__.default;
+var addClass=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (defType, node) {
@@ -2318,19 +2318,19 @@ window.__pkg__bundleSrc__['321']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('305');
-var find =__pkg__scope_args__.default;
+var find=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('322');
-var before =__pkg__scope_args__.default;
+var before=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('56');
-var appendTo =__pkg__scope_args__.default;
+var appendTo=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('182');
-var after =__pkg__scope_args__.default;
+var after=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.insertUp=function() {
@@ -2754,10 +2754,10 @@ window.__pkg__bundleSrc__['322']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('58');
-var toNode =__pkg__scope_args__.default;
+var toNode=__pkg__scope_args__.default;
 
 
 // 在被选元素之前插入内容
@@ -2777,10 +2777,10 @@ window.__pkg__bundleSrc__['182']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('58');
-var toNode =__pkg__scope_args__.default;
+var toNode=__pkg__scope_args__.default;
 
 
 // 在被指定元素之后插入节点
@@ -2801,10 +2801,10 @@ window.__pkg__bundleSrc__['323']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('305');
-var find =__pkg__scope_args__.default;
+var find=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('34');
-var remove =__pkg__scope_args__.default;
+var remove=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.deleteRow=function() {
@@ -2979,16 +2979,16 @@ window.__pkg__bundleSrc__['324']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('56');
-var appendTo =__pkg__scope_args__.default;
+var appendTo=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('305');
-var find =__pkg__scope_args__.default;
+var find=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('177');
-var stopPropagation =__pkg__scope_args__.default;
+var stopPropagation=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('308');
 var getTargetNode=__pkg__scope_args__.getTargetNode;

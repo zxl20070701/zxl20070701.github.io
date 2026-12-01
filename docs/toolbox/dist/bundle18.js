@@ -6,35 +6,35 @@ window.__pkg__bundleSrc__['83']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('191');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('192');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('193');
-var lazyDialogs =__pkg__scope_args__.default;
+var lazyDialogs=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('197');
-var lazyWins =__pkg__scope_args__.default;
+var lazyWins=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('200');
-var imageToCanvas =__pkg__scope_args__.default;
+var imageToCanvas=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('184');
-var getKeyCode =__pkg__scope_args__.default;
+var getKeyCode=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('34');
-var remove =__pkg__scope_args__.default;
+var remove=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('201');
@@ -49,13 +49,13 @@ var pickColor=__pkg__scope_args__.pickColor;
 var eraseSegment=__pkg__scope_args__.eraseSegment;
 
 __pkg__scope_args__=window.__pkg__getBundle('204');
-var drawShape =__pkg__scope_args__.default;
+var drawShape=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('205');
-var drawTextBlock =__pkg__scope_args__.default;
+var drawTextBlock=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('206');
-var composite =__pkg__scope_args__.default;
+var composite=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('207');
 var nearestVisibleIndex=__pkg__scope_args__.nearestVisibleIndex;
@@ -66,11 +66,11 @@ var contentOffset=__pkg__scope_args__.contentOffset;
 var resample=__pkg__scope_args__.resample;
 
 __pkg__scope_args__=window.__pkg__getBundle('209');
-var drawToolCursor =__pkg__scope_args__.default;
+var drawToolCursor=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('210');
 var zoomAnchor=__pkg__scope_args__.zoomAnchor;
-var fitView as fitViewCalc=__pkg__scope_args__.fitView as fitViewCalc;
+var fitViewCalc=__pkg__scope_args__.fitView;
 
 
 // 绑定事件并返回解绑方法
@@ -1832,7 +1832,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {

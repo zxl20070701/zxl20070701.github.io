@@ -6,20 +6,20 @@ window.__pkg__bundleSrc__['363']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('467');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('408');
-var ruler =__pkg__scope_args__.default;
+var ruler=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('137');
-var cardinal =__pkg__scope_args__.default;
+var cardinal=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('132');
-var animation =__pkg__scope_args__.default;
+var animation=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {
@@ -611,7 +611,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {
@@ -955,7 +955,7 @@ window.__pkg__bundleSrc__['137']=function(){
  */
 
 __pkg__scope_args__=window.__pkg__getBundle('138');
-var hermite =__pkg__scope_args__.default;
+var hermite=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (t) {

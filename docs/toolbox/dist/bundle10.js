@@ -6,7 +6,7 @@ window.__pkg__bundleSrc__['42']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('115');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('116');
 
@@ -15,19 +15,19 @@ __pkg__scope_args__=window.__pkg__getBundle('117');
 var formatColor=__pkg__scope_args__.formatColor;
 
 __pkg__scope_args__=window.__pkg__getBundle('118');
-var drawColorCanvas =__pkg__scope_args__.default;
+var drawColorCanvas=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('120');
-var mousePosition =__pkg__scope_args__.default;
+var mousePosition=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('119');
-var getColorByPosition =__pkg__scope_args__.default;
+var getColorByPosition=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('121');
-var getColorByDeep =__pkg__scope_args__.default;
+var getColorByDeep=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('122');
-var calcDeepWidthColor =__pkg__scope_args__.default;
+var calcDeepWidthColor=__pkg__scope_args__.default;
 
 
 var painter, isDown = false;
@@ -178,7 +178,7 @@ window.__pkg__bundleSrc__['117']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('24');
-var getStyle =__pkg__scope_args__.default;
+var getStyle=__pkg__scope_args__.default;
 
 
 // 把颜色统一转变成rgba(x,x,x,x)格式
@@ -214,7 +214,7 @@ window.__pkg__bundleSrc__['118']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('119');
-var getColorByPosition =__pkg__scope_args__.default;
+var getColorByPosition=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (painter, r, g, b) {

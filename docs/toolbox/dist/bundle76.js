@@ -6,23 +6,23 @@ window.__pkg__bundleSrc__['290']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('446');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('219');
-var ResizeObserver =__pkg__scope_args__.default;
+var ResizeObserver=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('329');
-var xhr =__pkg__scope_args__.default;
+var xhr=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('447');
-var toSankeyImageData =__pkg__scope_args__.default;
+var toSankeyImageData=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('405');
-var getLoopColors =__pkg__scope_args__.default;
+var getLoopColors=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj, props) {
@@ -512,7 +512,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {
@@ -735,10 +735,10 @@ window.__pkg__bundleSrc__['329']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('330');
-var toString =__pkg__scope_args__.default;
+var toString=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (settings, callback, errorback) {
@@ -813,10 +813,10 @@ window.__pkg__bundleSrc__['330']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('62');
-var isPlainObject =__pkg__scope_args__.default;
+var isPlainObject=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (data) {

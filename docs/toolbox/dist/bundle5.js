@@ -6,20 +6,20 @@ window.__pkg__bundleSrc__['36']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('73');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('74');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('75');
-var lazyWins =__pkg__scope_args__.default;
+var lazyWins=__pkg__scope_args__.default;
 
 
 var formatTimeItem = function (val) {

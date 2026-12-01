@@ -1,6 +1,6 @@
-var cacheName = 'toolbox-pwa-c44cf17fcd2d';
+var cacheName = 'toolbox-pwa-9de9d4628fd8';
 var cacheFiles = [
-    "./",
+    "./index.html",
     "../styles/normalize.css",
     "./add.png",
     "./api.png",
@@ -230,7 +230,12 @@ var cacheFiles = [
 self.addEventListener('install', function (e) {
     e.waitUntil(
         caches.open(cacheName).then(function (cache) {
-            return cache.addAll(cacheFiles);
+            // 逐个缓存：单个资源 404 不影响其余资源的预缓存
+            return Promise.all(cacheFiles.map(function (url) {
+                return cache.add(url).catch(function (err) {
+                    console.warn('[SW] 预缓存失败:', url, err);
+                });
+            }));
         })
     );
 });

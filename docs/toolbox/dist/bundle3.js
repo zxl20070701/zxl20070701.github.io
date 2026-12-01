@@ -6,13 +6,13 @@ window.__pkg__bundleSrc__['29']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('68');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('69');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('70');
-var copy =__pkg__scope_args__.default;
+var copy=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj, props) {
@@ -95,10 +95,10 @@ window.__pkg__bundleSrc__['70']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('56');
-var appendTo =__pkg__scope_args__.default;
+var appendTo=__pkg__scope_args__.default;
 
 
 // 复制到剪切板

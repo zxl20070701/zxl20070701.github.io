@@ -6,29 +6,29 @@ window.__pkg__bundleSrc__['288']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('433');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('219');
-var ResizeObserver =__pkg__scope_args__.default;
+var ResizeObserver=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('434');
-var data =__pkg__scope_args__.default;
+var data=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('408');
-var ruler =__pkg__scope_args__.default;
+var ruler=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('435');
-var throttle =__pkg__scope_args__.default;
+var throttle=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('436');
-var PointIn =__pkg__scope_args__.default;
+var PointIn=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bindEvent =__pkg__scope_args__.default;
+var bindEvent=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj, props) {
@@ -760,7 +760,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {
@@ -1153,16 +1153,16 @@ window.__pkg__bundleSrc__['436']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('437');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('438');
-var circle =__pkg__scope_args__.default;
+var circle=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('439');
-var polygon =__pkg__scope_args__.default;
+var polygon=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('440');
-var rect =__pkg__scope_args__.default;
+var rect=__pkg__scope_args__.default;
 
 
 var PointIn = function (x, y) {

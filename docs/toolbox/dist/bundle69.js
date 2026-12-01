@@ -6,23 +6,23 @@ window.__pkg__bundleSrc__['283']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('417');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('219');
-var ResizeObserver =__pkg__scope_args__.default;
+var ResizeObserver=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('132');
-var animation =__pkg__scope_args__.default;
+var animation=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('418');
-var drawPolarRuler =__pkg__scope_args__.default;
+var drawPolarRuler=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 
 var interval, stop = function () { };
@@ -682,7 +682,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {
@@ -908,7 +908,7 @@ window.__pkg__bundleSrc__['418']=function(){
 var initConfig=__pkg__scope_args__.initConfig;
 
 __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 
 /**

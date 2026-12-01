@@ -6,22 +6,22 @@ window.__pkg__bundleSrc__['92']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('274');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('275');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('31');
-var urlFormat =__pkg__scope_args__.default;
+var urlFormat=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('132');
-var animation =__pkg__scope_args__.default;
+var animation=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('276');
 
 __pkg__scope_args__=window.__pkg__getBundle('277');
-var lazyDialogs =__pkg__scope_args__.default;
+var lazyDialogs=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {

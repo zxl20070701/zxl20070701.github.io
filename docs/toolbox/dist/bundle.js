@@ -72,27 +72,27 @@ var platformName=__pkg__scope_args__.platformName;
 var _platformName = platformName();
 
 __pkg__scope_args__=window.__pkg__getBundle('2');
-var useTemplate =__pkg__scope_args__.default;
+var useTemplate=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('31');
-var urlFormat =__pkg__scope_args__.default;
+var urlFormat=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunctin =__pkg__scope_args__.default;
+var isFunctin=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('34');
-var remove =__pkg__scope_args__.default;
+var remove=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('35');
-var lazyLoad =__pkg__scope_args__.default;
+var lazyLoad=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('40');
-var lazyDialogs =__pkg__scope_args__.default;
+var lazyDialogs=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('45');
@@ -104,7 +104,7 @@ __pkg__scope_args__=window.__pkg__getBundle('46');
 
 // 调试后台
 __pkg__scope_args__=window.__pkg__getBundle('54');
-var runDebug =__pkg__scope_args__.default;
+var runDebug=__pkg__scope_args__.default;
 
 runDebug();
 
@@ -477,24 +477,24 @@ window.__pkg__bundleSrc__['2']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('3');
-var isObject =__pkg__scope_args__.default;
+var isObject=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('4');
-var isFunctin =__pkg__scope_args__.default;
+var isFunctin=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('6');
 var evalExpress=__pkg__scope_args__.evalExpress;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('12');
-var toNode =__pkg__scope_args__.default;
+var toNode=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('13');
-var setAttribute =__pkg__scope_args__.default;
+var setAttribute=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('14');
-var isValidKey =__pkg__scope_args__.default;
+var isValidKey=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('15');
 var ref=__pkg__scope_args__.ref;
@@ -507,19 +507,19 @@ var proxy=__pkg__scope_args__.proxy;
 
 // 公共指令
 __pkg__scope_args__=window.__pkg__getBundle('17');
-var uiBind =__pkg__scope_args__.default;
+var uiBind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('19');
-var uiModel =__pkg__scope_args__.default;
+var uiModel=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('20');
-var uiOn =__pkg__scope_args__.default;
+var uiOn=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('21');
-var uiDragdrop =__pkg__scope_args__.default;
+var uiDragdrop=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('25');
-var uiRightMenu =__pkg__scope_args__.default;
+var uiRightMenu=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function useTemplate(el, pagefactory, props) {
@@ -791,10 +791,10 @@ window.__pkg__bundleSrc__['4']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
-var getType =__pkg__scope_args__.default;
+var getType=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('3');
-var isObject =__pkg__scope_args__.default;
+var isObject=__pkg__scope_args__.default;
 
 
 /**
@@ -849,13 +849,13 @@ window.__pkg__bundleSrc__['6']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('7');
-var analyseExpress =__pkg__scope_args__.default;
+var analyseExpress=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('9');
-var toPath =__pkg__scope_args__.default;
+var toPath=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('11');
-var calcValue =__pkg__scope_args__.default;
+var calcValue=__pkg__scope_args__.default;
 
 
 // 解析一段表达式
@@ -912,7 +912,7 @@ window.__pkg__bundleSrc__['7']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('8');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 
 var blankReg = new RegExp("[\\x20\\t\\r\\n\\f]");
@@ -1172,7 +1172,7 @@ window.__pkg__bundleSrc__['8']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
-var getType =__pkg__scope_args__.default;
+var getType=__pkg__scope_args__.default;
 
 
 /**
@@ -1197,13 +1197,13 @@ window.__pkg__bundleSrc__['9']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('10');
-var evalValue =__pkg__scope_args__.default;
+var evalValue=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('11');
-var calcValue =__pkg__scope_args__.default;
+var calcValue=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('8');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 
 // 小括号去除方法
@@ -1624,7 +1624,7 @@ window.__pkg__bundleSrc__['15']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('3');
-var isObject =__pkg__scope_args__.default;
+var isObject=__pkg__scope_args__.default;
 
 
 var _ref = function (data) {
@@ -1725,10 +1725,10 @@ window.__pkg__bundleSrc__['17']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('8');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('18');
-var updateValue =__pkg__scope_args__.default;
+var updateValue=__pkg__scope_args__.default;
 
 
 var doit = function (el, binding) {
@@ -1805,7 +1805,7 @@ var setValue=__pkg__scope_args__.setValue;
 var evalExpress=__pkg__scope_args__.evalExpress;
 
 __pkg__scope_args__=window.__pkg__getBundle('18');
-var updateValue =__pkg__scope_args__.default;
+var updateValue=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= {
@@ -1907,13 +1907,13 @@ window.__pkg__bundleSrc__['21']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('23');
-var unbind =__pkg__scope_args__.default;
+var unbind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('24');
-var getStyle =__pkg__scope_args__.default;
+var getStyle=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('1');
 var platformName=__pkg__scope_args__.platformName;
@@ -2093,7 +2093,7 @@ window.__pkg__bundleSrc__['25']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('26');
-var lazyContextmenus =__pkg__scope_args__.default;
+var lazyContextmenus=__pkg__scope_args__.default;
 
 
 var rootEl = document.getElementById('contextmenu-root');
@@ -2234,7 +2234,7 @@ window.__pkg__bundleSrc__['32']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
-var getType =__pkg__scope_args__.default;
+var getType=__pkg__scope_args__.default;
 
 
 /**
@@ -2259,10 +2259,10 @@ window.__pkg__bundleSrc__['33']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
-var getType =__pkg__scope_args__.default;
+var getType=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('3');
-var isObject =__pkg__scope_args__.default;
+var isObject=__pkg__scope_args__.default;
 
 
 /**
@@ -3062,7 +3062,7 @@ window.__pkg__bundleSrc__['54']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('55');
-var showData =__pkg__scope_args__.default;
+var showData=__pkg__scope_args__.default;
 
 
 var console = window.console;
@@ -3203,25 +3203,25 @@ window.__pkg__bundleSrc__['55']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('56');
-var appendTo =__pkg__scope_args__.default;
+var appendTo=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('59');
-var isNumber =__pkg__scope_args__.default;
+var isNumber=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('60');
-var isBoolean =__pkg__scope_args__.default;
+var isBoolean=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('61');
-var toString =__pkg__scope_args__.default;
+var toString=__pkg__scope_args__.default;
 
 
 var doit = function (target, obj) {
@@ -3299,10 +3299,10 @@ window.__pkg__bundleSrc__['56']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('58');
-var toNode =__pkg__scope_args__.default;
+var toNode=__pkg__scope_args__.default;
 
 
 // 追加节点(内部结尾)
@@ -3336,7 +3336,7 @@ window.__pkg__bundleSrc__['58']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 
 // 变成结点
@@ -3379,7 +3379,7 @@ window.__pkg__bundleSrc__['59']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
-var getType =__pkg__scope_args__.default;
+var getType=__pkg__scope_args__.default;
 
 
 /**
@@ -3406,7 +3406,7 @@ window.__pkg__bundleSrc__['60']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
-var getType =__pkg__scope_args__.default;
+var getType=__pkg__scope_args__.default;
 
 
 /**
@@ -3431,7 +3431,7 @@ window.__pkg__bundleSrc__['61']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('62');
-var isPlainObject =__pkg__scope_args__.default;
+var isPlainObject=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (val) {
@@ -3465,7 +3465,7 @@ window.__pkg__bundleSrc__['62']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
-var getType =__pkg__scope_args__.default;
+var getType=__pkg__scope_args__.default;
 
 
 /**

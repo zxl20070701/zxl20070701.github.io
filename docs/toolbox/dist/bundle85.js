@@ -6,16 +6,16 @@ window.__pkg__bundleSrc__['344']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('464');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('465');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('466');
-var createSphereVertices =__pkg__scope_args__.default;
+var createSphereVertices=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('329');
-var xhr =__pkg__scope_args__.default;
+var xhr=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj, props) {
@@ -153,10 +153,10 @@ window.__pkg__bundleSrc__['329']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('330');
-var toString =__pkg__scope_args__.default;
+var toString=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (settings, callback, errorback) {
@@ -231,10 +231,10 @@ window.__pkg__bundleSrc__['330']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('62');
-var isPlainObject =__pkg__scope_args__.default;
+var isPlainObject=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (data) {

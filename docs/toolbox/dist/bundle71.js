@@ -6,26 +6,26 @@ window.__pkg__bundleSrc__['285']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('420');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('219');
-var ResizeObserver =__pkg__scope_args__.default;
+var ResizeObserver=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('132');
-var animation =__pkg__scope_args__.default;
+var animation=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('405');
-var getLoopColors =__pkg__scope_args__.default;
+var getLoopColors=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('408');
-var ruler =__pkg__scope_args__.default;
+var ruler=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('412');
-var drawRuler =__pkg__scope_args__.default;
+var drawRuler=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj, props) {
@@ -668,7 +668,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {
@@ -1055,7 +1055,7 @@ window.__pkg__bundleSrc__['412']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('413');
-var dotRender =__pkg__scope_args__.default;
+var dotRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('238');
 var initConfig=__pkg__scope_args__.initConfig;
@@ -1208,13 +1208,13 @@ window.__pkg__bundleSrc__['413']=function(){
 var initConfig=__pkg__scope_args__.initConfig;
 
 __pkg__scope_args__=window.__pkg__getBundle('414');
-var move =__pkg__scope_args__.default;
+var move=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('415');
-var scale =__pkg__scope_args__.default;
+var scale=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (config) {

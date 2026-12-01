@@ -6,20 +6,20 @@ window.__pkg__bundleSrc__['289']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('441');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('219');
-var ResizeObserver =__pkg__scope_args__.default;
+var ResizeObserver=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('329');
-var xhr =__pkg__scope_args__.default;
+var xhr=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('442');
-var TreeLayout =__pkg__scope_args__.default;
+var TreeLayout=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('327');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj, props) {
@@ -239,10 +239,10 @@ window.__pkg__bundleSrc__['329']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('330');
-var toString =__pkg__scope_args__.default;
+var toString=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (settings, callback, errorback) {
@@ -317,10 +317,10 @@ window.__pkg__bundleSrc__['330']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('62');
-var isPlainObject =__pkg__scope_args__.default;
+var isPlainObject=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (data) {
@@ -358,16 +358,16 @@ window.__pkg__bundleSrc__['442']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('443');
-var Tree =__pkg__scope_args__.default;
+var Tree=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('238');
 var initConfig=__pkg__scope_args__.initConfig;
 
 __pkg__scope_args__=window.__pkg__getBundle('132');
-var animation =__pkg__scope_args__.default;
+var animation=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 
 function TreeLayout(config) {
@@ -571,7 +571,7 @@ window.__pkg__bundleSrc__['443']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('444');
-var toPlainTree =__pkg__scope_args__.default;
+var toPlainTree=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('238');
 var initConfig=__pkg__scope_args__.initConfig;
@@ -602,7 +602,7 @@ window.__pkg__bundleSrc__['444']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('445');
-var toInnerTree =__pkg__scope_args__.default;
+var toInnerTree=__pkg__scope_args__.default;
 
 
 // 可以传递任意格式的树原始数据
@@ -967,10 +967,10 @@ window.__pkg__bundleSrc__['327']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('233');
-var assemble =__pkg__scope_args__.default;
+var assemble=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (canvas, width, height, isScale) {
@@ -1388,7 +1388,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {

@@ -6,19 +6,19 @@ window.__pkg__bundleSrc__['43']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('123');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('124');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('125');
-var lazyApiPages =__pkg__scope_args__.default;
+var lazyApiPages=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('2');
-var useTemplate =__pkg__scope_args__.default;
+var useTemplate=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('132');
-var animation =__pkg__scope_args__.default;
+var animation=__pkg__scope_args__.default;
 
 
 var preNavEl = null;

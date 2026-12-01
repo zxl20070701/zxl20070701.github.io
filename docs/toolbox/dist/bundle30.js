@@ -6,22 +6,22 @@ window.__pkg__bundleSrc__['95']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('325');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('326');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('327');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('31');
-var urlFormat =__pkg__scope_args__.default;
+var urlFormat=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('328');
-var getValue =__pkg__scope_args__.default;
+var getValue=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('331');
-var toValue =__pkg__scope_args__.default;
+var toValue=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {
@@ -226,10 +226,10 @@ window.__pkg__bundleSrc__['327']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('233');
-var assemble =__pkg__scope_args__.default;
+var assemble=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (canvas, width, height, isScale) {
@@ -647,7 +647,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {
@@ -903,7 +903,7 @@ window.__pkg__bundleSrc__['328']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('329');
-var xhr =__pkg__scope_args__.default;
+var xhr=__pkg__scope_args__.default;
 
 
 var date = new Date();
@@ -960,10 +960,10 @@ window.__pkg__bundleSrc__['329']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('330');
-var toString =__pkg__scope_args__.default;
+var toString=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (settings, callback, errorback) {
@@ -1038,10 +1038,10 @@ window.__pkg__bundleSrc__['330']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('62');
-var isPlainObject =__pkg__scope_args__.default;
+var isPlainObject=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (data) {

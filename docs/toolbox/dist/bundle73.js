@@ -6,30 +6,30 @@ window.__pkg__bundleSrc__['287']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('429');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('430');
 
 
 // 着色器
 __pkg__scope_args__=window.__pkg__getBundle('431');
-var vertexShader =__pkg__scope_args__.default;
+var vertexShader=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('432');
-var fragmentShader =__pkg__scope_args__.default;
+var fragmentShader=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('220');
-var webglRender =__pkg__scope_args__.default;
+var webglRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('236');
-var cylinderFactory =__pkg__scope_args__.default;
+var cylinderFactory=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('246');
-var sphereFactory =__pkg__scope_args__.default;
+var sphereFactory=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('226');
-var Matrix4 =__pkg__scope_args__.default;
+var Matrix4=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj, props) {
@@ -178,10 +178,10 @@ var linkImage=__pkg__scope_args__.linkImage;
 var linkCube=__pkg__scope_args__.linkCube;
 
 __pkg__scope_args__=window.__pkg__getBundle('224');
-var value =__pkg__scope_args__.default;
+var value=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('225');
-var painter =__pkg__scope_args__.default;
+var painter=__pkg__scope_args__.default;
 
 
 // 获取webgl上下文
@@ -742,13 +742,13 @@ window.__pkg__bundleSrc__['236']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('237');
-var getOption =__pkg__scope_args__.default;
+var getOption=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('239');
 var splitNum=__pkg__scope_args__.splitNum;
 
 __pkg__scope_args__=window.__pkg__getBundle('240');
-var prism =__pkg__scope_args__.default;
+var prism=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (option) {
@@ -842,19 +842,19 @@ window.__pkg__bundleSrc__['240']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('237');
-var getOption =__pkg__scope_args__.default;
+var getOption=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('241');
 var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
 
 __pkg__scope_args__=window.__pkg__getBundle('242');
-var rotateLineFactory =__pkg__scope_args__.default;
+var rotateLineFactory=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('243');
-var prismHorizontal =__pkg__scope_args__.default;
+var prismHorizontal=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('245');
-var prismVertical =__pkg__scope_args__.default;
+var prismVertical=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (option) {
@@ -999,7 +999,7 @@ window.__pkg__bundleSrc__['243']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 
 // 棱柱水平部分
@@ -1065,7 +1065,7 @@ window.__pkg__bundleSrc__['245']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('241');
 var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
@@ -1119,13 +1119,13 @@ window.__pkg__bundleSrc__['246']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('237');
-var getOption =__pkg__scope_args__.default;
+var getOption=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('241');
 var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
 
 __pkg__scope_args__=window.__pkg__getBundle('247');
-var sphereFragment =__pkg__scope_args__.default;
+var sphereFragment=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('239');
 var splitNum=__pkg__scope_args__.splitNum;
@@ -1166,7 +1166,7 @@ window.__pkg__bundleSrc__['247']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('241');
 var mergeArrayTo=__pkg__scope_args__.mergeArrayTo;
@@ -1235,16 +1235,16 @@ var _multiply = function (matrix4, param) {
 };
 
 __pkg__scope_args__=window.__pkg__getBundle('227');
-var _move =__pkg__scope_args__.default;
+var _move=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('228');
-var _rotate =__pkg__scope_args__.default;
+var _rotate=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('229');
-var _scale =__pkg__scope_args__.default;
+var _scale=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('230');
-var _transform =__pkg__scope_args__.default;
+var _transform=__pkg__scope_args__.default;
 
 
 // 列主序存储的4x4矩阵

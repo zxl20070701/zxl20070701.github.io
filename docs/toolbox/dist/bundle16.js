@@ -6,23 +6,23 @@ window.__pkg__bundleSrc__['81']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('159');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('160');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('161');
-var newFile =__pkg__scope_args__.default;
+var newFile=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('163');
-var audiobufferToWav =__pkg__scope_args__.default;
+var audiobufferToWav=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('164');
-var formatTime =__pkg__scope_args__.default;
+var formatTime=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('165');
-var lazyDialogs =__pkg__scope_args__.default;
+var lazyDialogs=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {
@@ -422,7 +422,7 @@ window.__pkg__bundleSrc__['161']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('162');
-var AudioContext =__pkg__scope_args__.default;
+var AudioContext=__pkg__scope_args__.default;
 
 
 var inputEl = document.createElement('input');

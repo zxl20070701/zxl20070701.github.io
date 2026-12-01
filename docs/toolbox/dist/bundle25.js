@@ -6,22 +6,22 @@ window.__pkg__bundleSrc__['90']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('266');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('267');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('268');
-var getBoundary =__pkg__scope_args__.default;
+var getBoundary=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('155');
-var canvasRender =__pkg__scope_args__.default;
+var canvasRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('269');
-var eoapFactory =__pkg__scope_args__.default;
+var eoapFactory=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('270');
-var drawGeometry =__pkg__scope_args__.default;
+var drawGeometry=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {
@@ -557,7 +557,7 @@ window.__pkg__bundleSrc__['156']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('157');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.initPainterConfig = {
@@ -859,7 +859,7 @@ window.__pkg__bundleSrc__['270']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('271');
-var drawPolygon =__pkg__scope_args__.default;
+var drawPolygon=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (map, painter, cx, cy, geometry) {

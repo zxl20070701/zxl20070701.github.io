@@ -6,17 +6,17 @@ window.__pkg__bundleSrc__['286']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('421');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('422');
-var svgRender =__pkg__scope_args__.default;
+var svgRender=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('132');
-var animation =__pkg__scope_args__.default;
+var animation=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 
 var stop = function () { };
@@ -216,7 +216,7 @@ var initRect=__pkg__scope_args__.initRect;
 var initArc=__pkg__scope_args__.initArc;
 
 __pkg__scope_args__=window.__pkg__getBundle('8');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('424');
 var toNode=__pkg__scope_args__.toNode;
@@ -227,7 +227,7 @@ var fill=__pkg__scope_args__.fill;
 var stroke=__pkg__scope_args__.stroke;
 
 __pkg__scope_args__=window.__pkg__getBundle('244');
-var rotate =__pkg__scope_args__.default;
+var rotate=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (svg) {
@@ -506,13 +506,13 @@ window.__pkg__bundleSrc__['423']=function(){
 var setAttribute=__pkg__scope_args__.setAttribute;
 
 __pkg__scope_args__=window.__pkg__getBundle('426');
-var setStyle =__pkg__scope_args__.default;
+var setStyle=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('427');
-var isNumber =__pkg__scope_args__.default;
+var isNumber=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('428');
-var arc =__pkg__scope_args__.default;
+var arc=__pkg__scope_args__.default;
 
 
 // 文字统一设置方法
@@ -734,7 +734,7 @@ window.__pkg__bundleSrc__['427']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('5');
-var getType =__pkg__scope_args__.default;
+var getType=__pkg__scope_args__.default;
 
 
 /**

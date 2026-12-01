@@ -6,12 +6,12 @@ window.__pkg__bundleSrc__['104']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('355');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('356');
 
 __pkg__scope_args__=window.__pkg__getBundle('172');
-var editorRender =__pkg__scope_args__.default;
+var editorRender=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {
@@ -289,20 +289,20 @@ window.__pkg__bundleSrc__['172']=function(){
     var __pkg__scope_args__;
     
 __pkg__scope_args__=window.__pkg__getBundle('173');
-var trigger =__pkg__scope_args__.default;
+var trigger=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('70');
-var copy =__pkg__scope_args__.default;
+var copy=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('32');
-var isString =__pkg__scope_args__.default;
+var isString=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 
 // 核心方法和工具方法
@@ -328,20 +328,20 @@ var cancelSelect=__pkg__scope_args__.cancelSelect;
 var deleteSelect=__pkg__scope_args__.deleteSelect;
 
 __pkg__scope_args__=window.__pkg__getBundle('183');
-var bindEvent =__pkg__scope_args__.default;
+var bindEvent=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('185');
-var diff =__pkg__scope_args__.default;
+var diff=__pkg__scope_args__.default;
 
 
 __pkg__scope_args__=window.__pkg__getBundle('186');
-var filterText =__pkg__scope_args__.default;
+var filterText=__pkg__scope_args__.default;
 
 
 // 内置着色器方法
 
 __pkg__scope_args__=window.__pkg__getBundle('187');
-var innerShader =__pkg__scope_args__.default;
+var innerShader=__pkg__scope_args__.default;
 
 
 var editor = function (options) {
@@ -581,10 +581,10 @@ window.__pkg__bundleSrc__['70']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('56');
-var appendTo =__pkg__scope_args__.default;
+var appendTo=__pkg__scope_args__.default;
 
 
 // 复制到剪切板
@@ -731,22 +731,22 @@ window.__pkg__bundleSrc__['175']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('176');
-var setStyle =__pkg__scope_args__.default;
+var setStyle=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('56');
-var appendTo =__pkg__scope_args__.default;
+var appendTo=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('177');
-var stopPropagation =__pkg__scope_args__.default;
+var stopPropagation=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('178');
-var preventDefault =__pkg__scope_args__.default;
+var preventDefault=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('179');
-var attr =__pkg__scope_args__.default;
+var attr=__pkg__scope_args__.default;
 
 
 // 初始化结点
@@ -948,19 +948,19 @@ window.__pkg__bundleSrc__['180']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('176');
-var setStyle =__pkg__scope_args__.default;
+var setStyle=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('179');
-var attr =__pkg__scope_args__.default;
+var attr=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('181');
-var prependTo =__pkg__scope_args__.default;
+var prependTo=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('182');
-var after =__pkg__scope_args__.default;
+var after=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('34');
-var remove =__pkg__scope_args__.default;
+var remove=__pkg__scope_args__.default;
 
 
 // 更新编辑器内容视图
@@ -1179,10 +1179,10 @@ window.__pkg__bundleSrc__['181']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('58');
-var toNode =__pkg__scope_args__.default;
+var toNode=__pkg__scope_args__.default;
 
 
 // 追加节点(内部开头)
@@ -1202,10 +1202,10 @@ window.__pkg__bundleSrc__['182']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('57');
-var isElement =__pkg__scope_args__.default;
+var isElement=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('58');
-var toNode =__pkg__scope_args__.default;
+var toNode=__pkg__scope_args__.default;
 
 
 // 在被指定元素之后插入节点
@@ -1229,22 +1229,22 @@ window.__pkg__bundleSrc__['183']=function(){
 var getKeyString=__pkg__scope_args__.getKeyString;
 
 __pkg__scope_args__=window.__pkg__getBundle('33');
-var isFunction =__pkg__scope_args__.default;
+var isFunction=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('22');
-var bind =__pkg__scope_args__.default;
+var bind=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('120');
-var mousePosition =__pkg__scope_args__.default;
+var mousePosition=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('70');
-var copy =__pkg__scope_args__.default;
+var copy=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('177');
-var stopPropagation =__pkg__scope_args__.default;
+var stopPropagation=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('178');
-var preventDefault =__pkg__scope_args__.default;
+var preventDefault=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('174');
 var getInputMessage=__pkg__scope_args__.getInputMessage;
@@ -2194,13 +2194,13 @@ var initConfig = function (init, data) {
 };
 
 __pkg__scope_args__=window.__pkg__getBundle('188');
-var _inner_HTML_shader =__pkg__scope_args__.default;
+var _inner_HTML_shader=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('189');
-var _inner_CSS_shader =__pkg__scope_args__.default;
+var _inner_CSS_shader=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('190');
-var _inner_ES_shader =__pkg__scope_args__.default;
+var _inner_ES_shader=__pkg__scope_args__.default;
 
 
 var _deafultColors_html = {
@@ -2276,10 +2276,10 @@ window.__pkg__bundleSrc__['188']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('189');
-var _inner_CSS_shader =__pkg__scope_args__.default;
+var _inner_CSS_shader=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('190');
-var _inner_ES_shader =__pkg__scope_args__.default;
+var _inner_ES_shader=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (textString, colors) {

@@ -6,13 +6,13 @@ window.__pkg__bundleSrc__['96']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('332');
-var template =__pkg__scope_args__.default;
+var template=__pkg__scope_args__.default;
 
 __pkg__scope_args__=window.__pkg__getBundle('333');
 
 
 __pkg__scope_args__=window.__pkg__getBundle('334');
-var snipping =__pkg__scope_args__.default;
+var snipping=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (obj) {
@@ -137,7 +137,7 @@ window.__pkg__bundleSrc__['334']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('335');
-var elToTemplate =__pkg__scope_args__.default;
+var elToTemplate=__pkg__scope_args__.default;
 
 
 __pkg__scope_bundle__.default= function (el) {
@@ -185,7 +185,7 @@ window.__pkg__bundleSrc__['335']=function(){
     var __pkg__scope_bundle__={};
     var __pkg__scope_args__;
     __pkg__scope_args__=window.__pkg__getBundle('24');
-var getStyle =__pkg__scope_args__.default;
+var getStyle=__pkg__scope_args__.default;
 
 
 var imgUrlWill = {};

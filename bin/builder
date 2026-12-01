@@ -166,7 +166,8 @@ cacheResources.forEach(function (resource) {
 });
 
 let cacheName = 'toolbox-pwa-' + contentHash.digest('hex').slice(0, 12);
-let cacheFiles = ['./'].concat(cacheResources.map(function (resource) {
+// 预缓存应用入口（静态服务器对目录地址返回 404，不能直接缓存 './'）
+let cacheFiles = ['./index.html'].concat(cacheResources.map(function (resource) {
     return resource.url;
 }));
 
